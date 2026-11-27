@@ -17,6 +17,7 @@ import {
   Tag,
   User,
 } from "lucide-react";
+import { CarCard } from "@/components/car-card";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { demoVehicles } from "@/lib/demo";
@@ -41,22 +42,37 @@ const trust = [
 export default function HomePage() {
   const { user, unread } = useAuth();
   const [cars, setCars] = useState<Vehicle[]>([]);
+  const [loadingCars, setLoadingCars] = useState(true);
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
     let active = true;
-    api
-      .vehicles({ pageSize: 8 })
-      .then(({ data }) => {
-        if (active) setCars(data);
-      })
-      .catch((err) => {
+
+    // The API pages results (48 max per page), so read every page to show all cars.
+    async function loadAllCars() {
+      try {
+        const all: Vehicle[] = [];
+        for (let page = 1; page <= 10; page += 1) {
+          const { data, meta } = await api.vehicles({ page, pageSize: 48, sort: "newest" });
+          all.push(...data);
+          if (!data.length || !meta || page >= meta.totalPages) break;
+        }
+        if (active) {
+          setCars(all);
+          setOffline(false);
+        }
+      } catch (err) {
         if (!active) return;
         if (isOffline(err)) {
           setOffline(true);
           setCars(demoVehicles);
         }
-      });
+      } finally {
+        if (active) setLoadingCars(false);
+      }
+    }
+
+    void loadAllCars();
     return () => {
       active = false;
     };
@@ -204,6 +220,34 @@ export default function HomePage() {
           </Link>
         </section>
       )}
+
+      <section className="mt-7 px-4">
+        <div className="flex items-end justify-between">
+          <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em]">
+            <span className="h-4 w-[3px] rounded-full bg-white" />
+            All Cars
+          </h2>
+          <span className="text-[11.5px] font-semibold text-white/70">{cars.length} available</span>
+        </div>
+
+        {loadingCars ? (
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-56 animate-pulse rounded-2xl bg-white/10" />
+            ))}
+          </div>
+        ) : cars.length ? (
+          <div className="mt-3 grid grid-cols-2 items-stretch gap-2.5">
+            {cars.map((c) => (
+              <CarCard key={c.id} car={c} />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 rounded-2xl bg-white/10 px-4 py-6 text-center text-[11.5px] text-white/70">
+            No cars are available right now.
+          </p>
+        )}
+      </section>
 
       <section className="mt-7 px-4">
         <h2 className="flex items-center gap-2 text-[16px] font-extrabold leading-tight tracking-[-0.02em]">

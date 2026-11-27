@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bell, CarFront, ChevronDown, ChevronRight, Loader2, RefreshCw, Search, SlidersHorizontal, Tag, User, X } from "lucide-react";
+import { Bell, CarFront, ChevronDown, ChevronRight, LayoutGrid, List, Loader2, RefreshCw, Search, SlidersHorizontal, Tag, User, X } from "lucide-react";
 import { CarCard } from "@/components/car-card";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
@@ -17,7 +17,7 @@ const PAGE_SIZE = 6;
 function CarsView() {
   const params = useSearchParams();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   const q = params.get("q") ?? "";
   const condition = params.get("condition") ?? "";
@@ -36,6 +36,7 @@ function CarsView() {
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
   const [search, setSearch] = useState(q);
+  const [view, setView] = useState<"grid" | "list">("grid");
   const [sheet, setSheet] = useState(false);
   const [priceOpen, setPriceOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -53,6 +54,15 @@ function CarsView() {
   });
 
   useEffect(() => setSearch(q), [q]);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("cars-view");
+    if (saved === "grid" || saved === "list") setView(saved);
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem("cars-view", view);
+  }, [view]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -75,7 +85,7 @@ function CarsView() {
       setCars(data);
       setMeta(m ?? null);
       setOffline(false);
-      if (mine && !user && !loading && data.length === 0) router.replace("/login?redirect=/cars?mine=true");
+      if (mine && !authLoading && !user && data.length === 0) router.replace("/login?redirect=/cars?mine=true");
     } catch (err) {
       if (isOffline(err)) {
         const filtered = demoVehicles.filter(
@@ -97,7 +107,7 @@ function CarsView() {
     } finally {
       setLoading(false);
     }
-  }, [q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, page, user, loading, router]);
+  }, [q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, page, user, authLoading, router]);
 
   useEffect(() => {
     void load();
@@ -268,16 +278,42 @@ function CarsView() {
           </p>
         )}
 
+        <div className="mt-3 flex items-center justify-end gap-1.5">
+          <span className="mr-auto text-[10px] font-semibold uppercase tracking-wide text-ink/45">View</span>
+          <button
+            type="button"
+            aria-label="Grid view"
+            aria-pressed={view === "grid"}
+            onClick={() => setView("grid")}
+            className={`grid size-7 place-items-center rounded-full border transition ${
+              view === "grid" ? "border-ink bg-ink text-white" : "border-ink/15 bg-white text-ink"
+            }`}
+          >
+            <LayoutGrid className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Single column view"
+            aria-pressed={view === "list"}
+            onClick={() => setView("list")}
+            className={`grid size-7 place-items-center rounded-full border transition ${
+              view === "list" ? "border-ink bg-ink text-white" : "border-ink/15 bg-white text-ink"
+            }`}
+          >
+            <List className="size-3.5" />
+          </button>
+        </div>
+
         {loading ? (
-          <div className="mt-3 grid grid-cols-2 gap-2.5">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-56 animate-pulse rounded-2xl bg-white" />
+          <div className={`mt-3 grid gap-2.5 ${view === "grid" ? "grid-cols-2" : "grid-cols-1"}`}>
+            {Array.from({ length: view === "grid" ? 4 : 2 }).map((_, i) => (
+              <div key={i} className={`animate-pulse rounded-2xl bg-white ${view === "grid" ? "h-56" : "h-36"}`} />
             ))}
           </div>
         ) : cars.length ? (
-          <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <div className={`mt-3 grid items-stretch gap-2.5 ${view === "grid" ? "grid-cols-2" : "grid-cols-1"}`}>
             {cars.map((c) => (
-              <CarCard key={c.id} car={c} />
+              <CarCard key={c.id} car={c} layout={view} />
             ))}
           </div>
         ) : (
