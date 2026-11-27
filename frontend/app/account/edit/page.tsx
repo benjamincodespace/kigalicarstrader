@@ -26,7 +26,7 @@ import type { NotificationPreferences, SavedSearch } from "@/lib/types";
 export default function EditProfilePage() {
   const { user, loading, refresh } = useAuth();
   const router = useRouter();
-  const [form, setForm] = useState({ name: "", email: "", bio: "", location: "", language: "en", currency: "RWF" });
+  const [form, setForm] = useState({ name: "", phone: "", email: "", bio: "", location: "", language: "en", currency: "RWF" });
   const [avatar, setAvatar] = useState<{ url: string; publicId: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -79,6 +79,7 @@ export default function EditProfilePage() {
 		if (!user) return;
     setForm({
       name: user.name,
+      phone: user.phone ?? "",
       email: user.email ?? "",
       bio: user.bio ?? "",
       location: user.location ?? "Kigali",
@@ -110,6 +111,7 @@ export default function EditProfilePage() {
     try {
       await api.updateMe({
         name: form.name,
+        phone: form.phone,
         email: form.email,
         bio: form.bio,
         location: form.location,
@@ -168,7 +170,7 @@ export default function EditProfilePage() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-extrabold">{form.name || "Your name"}</p>
-              <p className="text-[10.5px] text-ink/55">{user?.phone}</p>
+              <p className="text-[10.5px] text-ink/55">{form.phone || user?.phone}</p>
               <label className="mt-1.5 inline-flex h-7 cursor-pointer items-center rounded-full border border-ink px-3 text-[9.5px] font-bold">
                 {uploading ? "Uploading…" : "Change Photo"}
                 <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onAvatar} />
@@ -189,7 +191,16 @@ export default function EditProfilePage() {
             <label className="flex items-center gap-3 rounded-xl bg-[#F5F5F6] px-3 py-2.5">
               <Phone className="size-4" />
               <span className="w-24 text-[10.5px] font-semibold text-ink/60">Telephone</span>
-              <input value={user?.phone ?? ""} readOnly className="min-w-0 flex-1 bg-transparent text-right text-[11.5px] font-medium text-ink/60 outline-none" />
+              <input
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                type="tel"
+                autoComplete="tel"
+                required
+                maxLength={16}
+                placeholder="+250 7XX XXX XXX"
+                className="min-w-0 flex-1 bg-transparent text-right text-[11.5px] font-medium outline-none placeholder:text-ink/40"
+              />
             </label>
             <label className="flex items-center gap-3 rounded-xl bg-[#F5F5F6] px-3 py-2.5">
               <Mail className="size-4" />
@@ -244,7 +255,7 @@ export default function EditProfilePage() {
 
           <button
             onClick={save}
-            disabled={busy || uploading}
+            disabled={busy || uploading || !form.name.trim() || !form.phone.trim()}
             className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[12.5px] font-bold text-white disabled:opacity-60"
           >
             <Save className="size-4" /> {busy ? "Saving…" : "Save Changes"}

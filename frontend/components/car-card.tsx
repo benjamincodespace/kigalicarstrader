@@ -120,7 +120,7 @@ export function CarCard({
     return (
       <Link
         href={`/cars/${car.id}`}
-        className="group relative flex h-full gap-3 overflow-hidden rounded-2xl border border-black/[0.06] bg-white p-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)]"
+        className="group relative flex h-full gap-3 overflow-hidden rounded-2xl border border-black/[0.06] bg-white p-2.5 text-ink shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)]"
       >
         <div className="relative h-36 w-[46%] shrink-0 overflow-hidden rounded-xl bg-[#F4F4F5]">
           {media}
@@ -141,7 +141,7 @@ export function CarCard({
   return (
     <Link
       href={`/cars/${car.id}`}
-      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)]"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white text-ink shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)]"
     >
       {/* Photo fills the full card width; the badges sit over the image. */}
       <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-[#F4F4F5]">

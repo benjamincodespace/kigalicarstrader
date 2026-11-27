@@ -7,6 +7,8 @@ import {
   ArrowLeft,
   BadgeCheck,
   Bell,
+  Check,
+  CheckCheck,
   ChevronDown,
   Headphones,
   Loader2,
@@ -173,6 +175,17 @@ function MessagesView() {
               : c,
           ),
         );
+      }
+      if (event.type === "read" && String(payload.conversationId) === activeId) {
+        const reader = String(payload.userId ?? "");
+        if (reader && reader !== user?.id) {
+          // The other person opened the thread: turn our ticks blue.
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.senderId === user?.id && !m.readBy.includes(reader) ? { ...m, readBy: [...m.readBy, reader] } : m,
+            ),
+          );
+        }
       }
       if (event.type === "typing" && String(payload.conversationId) === activeId && String(payload.userId) !== user?.id) {
         setTypingLabel("typing…");
@@ -461,26 +474,36 @@ function MessagesView() {
             )}
           </header>
 
-          <div className="flex-1 space-y-2 overflow-y-auto bg-[#FAFAFA] px-4 py-4">
+          <div className="flex-1 space-y-1.5 overflow-y-auto bg-[#efeae2] px-3 py-4">
             {messages.map((m) => {
               const mine = m.senderId === user?.id;
+              // Read when the other participant is in readBy.
+              const read = mine && Boolean(active.otherUser.id) && (m.readBy ?? []).includes(active.otherUser.id);
               return (
                 <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                  <p
-                    className={`max-w-[75%] rounded-2xl px-3 py-2 text-[12px] leading-snug ${
-                      mine ? "rounded-br-sm bg-ink text-white" : "rounded-bl-sm bg-white text-ink shadow-sm"
+                  <div
+                    className={`max-w-[78%] rounded-2xl px-2.5 py-1.5 text-[12.5px] leading-snug shadow-[0_1px_1px_rgba(0,0,0,0.08)] ${
+                      mine
+                        ? "rounded-br-[4px] bg-[#d9fdd3] text-ink"
+                        : "rounded-bl-[4px] bg-white text-ink"
                     }`}
                   >
-                    {m.body}
-                    <span className={`ml-2 align-bottom text-[8px] ${mine ? "text-white/60" : "text-ink/40"}`}>
+                    <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                    <span className={`mt-0.5 flex items-center justify-end gap-1 text-[8.5px] ${mine ? "text-ink/45" : "text-ink/40"}`}>
                       {new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      {mine &&
+                        (read ? (
+                          <CheckCheck aria-label="Read" className="size-3 text-[#53bdeb]" strokeWidth={2.6} />
+                        ) : (
+                          <Check aria-label="Sent" className="size-3" strokeWidth={2.6} />
+                        ))}
                     </span>
-                  </p>
+                  </div>
                 </div>
               );
             })}
             {messages.length === 0 && (
-              <p className="pt-8 text-center text-[11px] text-ink/45">No messages yet — say hello to {active.otherUser.name}.</p>
+              <p className="pt-8 text-center text-[11px] text-ink/50">No messages yet — say hello to {active.otherUser.name}.</p>
             )}
             {typingLabel && <p className="text-[10px] italic text-ink/45">{typingLabel}</p>}
             <div ref={bottomRef} />

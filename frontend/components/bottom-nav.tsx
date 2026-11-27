@@ -69,6 +69,16 @@ export function BottomNav() {
           );
         })}
       </div>
+      <a
+        href="https://blobewebsite.blobeinc.workers.dev"
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`block pb-1 text-center text-[8px] font-semibold leading-tight hover:underline ${
+          dark ? "text-green-400" : "text-green-600"
+        }`}
+      >
+        Powered by Blobe Inc
+      </a>
     </nav>
   );
 }

@@ -191,8 +191,13 @@ function CarsView() {
               <button aria-label="Search" onClick={() => document.getElementById("cars-search")?.focus()} className="grid size-9 place-items-center">
                 <Search className="size-[21px]" strokeWidth={2} />
               </button>
-              <Link href={user ? "/account" : "/login"} aria-label="Account" className="grid size-9 place-items-center rounded-full bg-white text-ink">
-                <User className="size-5" strokeWidth={2.2} />
+              <Link href={user ? "/account" : "/login"} aria-label="Account" className="grid size-9 place-items-center overflow-hidden rounded-full bg-white text-ink">
+                {user?.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <User className="size-5" strokeWidth={2.2} />
+                )}
               </Link>
             </div>
           </div>

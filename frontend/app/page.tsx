@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -78,7 +78,27 @@ export default function HomePage() {
     };
   }, []);
 
-  const featured = cars.find((c) => c.model === "RAV4" && c.condition === "used") ?? cars[0];
+  const [featuredIndex, setFeaturedIndex] = useState(0);
+
+  // Start on the highlight car when it exists, then rotate through every car.
+  const preferredFeatured = useMemo(() => {
+    const i = cars.findIndex((c) => c.model === "RAV4" && c.condition === "used");
+    return i >= 0 ? i : 0;
+  }, [cars]);
+
+  useEffect(() => {
+    setFeaturedIndex(preferredFeatured);
+  }, [preferredFeatured]);
+
+  useEffect(() => {
+    if (cars.length < 2) return;
+    const timer = setInterval(() => {
+      setFeaturedIndex((prev) => (prev + 1) % cars.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [cars.length]);
+
+  const featured = cars[featuredIndex] ?? cars[0];
 
   return (
     <main className="app-column-dark relative text-white">
@@ -102,8 +122,13 @@ export default function HomePage() {
                   <span className="absolute right-0.5 top-0.5 size-2 rounded-full bg-[#e8352b]" />
                 )}
               </Link>
-              <Link href={user ? "/account" : "/login"} aria-label="Account" className="grid size-9 place-items-center rounded-full bg-white text-ink">
-                <User className="size-5" strokeWidth={2.2} />
+              <Link href={user ? "/account" : "/login"} aria-label="Account" className="grid size-9 place-items-center overflow-hidden rounded-full bg-white text-ink">
+                {user?.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <User className="size-5" strokeWidth={2.2} />
+                )}
               </Link>
             </div>
           </div>
@@ -187,37 +212,68 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <Link
-            href={`/cars/${featured.id}`}
-            className="mt-3 flex gap-3 rounded-[22px] bg-white p-3 text-ink shadow-[0_10px_30px_rgba(0,0,0,0.35)]"
+          <motion.div
+            key={featured.id}
+            initial={{ opacity: 0, x: 18 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.35, ease: "easeOut" }}
           >
-            <div className="w-[47%] shrink-0">
-              <div className="aspect-[4/3] w-full">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={featured.images[0]?.url} alt={`${featured.make} ${featured.model}`} className="h-full w-full object-contain" />
+            <Link
+              href={`/cars/${featured.id}`}
+              className="mt-3 flex gap-3 rounded-[22px] bg-white p-3 text-ink shadow-[0_10px_30px_rgba(0,0,0,0.35)]"
+            >
+              <div className="w-[47%] shrink-0">
+                <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#F4F4F5]">
+                  {featured.images[0] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={featured.images[0].url} alt={`${featured.make} ${featured.model}`} className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="grid h-full w-full place-items-center text-ink/30">
+                      <CarFront className="size-9" />
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className="mt-1 flex justify-center gap-1.5">
-                {[0, 1, 2].map((i) => (
-                  <span key={i} className={`size-1.5 rounded-full ${i === 0 ? "bg-ink" : "bg-ink/25"}`} />
-                ))}
+              <div className="flex min-w-0 flex-1 flex-col py-0.5">
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="truncate text-[17px] font-extrabold tracking-[-0.02em]">
+                    {featured.make} {featured.model}
+                  </h3>
+                  <Heart className="size-5 shrink-0 text-ink/75" strokeWidth={2} />
+                </div>
+                <p className="mt-0.5 truncate text-[11.5px] text-ink/60">
+                  {[featured.year, featured.transmission, featured.fuel].filter(Boolean).join(" • ")}
+                </p>
+                <p className="mt-2 text-[15.5px] font-extrabold tracking-[-0.02em]">{formatRwf(featured.priceRwf)}</p>
+                <span className="mt-auto inline-flex h-8 items-center justify-center gap-1 rounded-full bg-ink text-[11px] font-semibold text-white">
+                  View Details <ArrowRight className="size-3.5" />
+                </span>
               </div>
+            </Link>
+          </motion.div>
+
+          {cars.length > 1 && (
+            <div className="mt-2.5 flex items-center justify-center gap-1.5">
+              {cars.length <= 8 ? (
+                cars.map((c, i) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setFeaturedIndex(i)}
+                    aria-label={`Show ${c.make} ${c.model} as featured`}
+                    aria-pressed={i === featuredIndex}
+                    className={`h-1.5 rounded-full transition-all ${
+                      i === featuredIndex ? "w-5 bg-white" : "w-1.5 bg-white/35 hover:bg-white/60"
+                    }`}
+                  />
+                ))
+              ) : (
+                <span className="text-[9.5px] font-semibold text-white/70">
+                  {featuredIndex + 1} / {cars.length}
+                </span>
+              )}
             </div>
-            <div className="flex min-w-0 flex-1 flex-col py-0.5">
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="truncate text-[17px] font-extrabold tracking-[-0.02em]">
-                  {featured.make} {featured.model}
-                </h3>
-                <Heart className="size-5 shrink-0 text-ink/75" strokeWidth={2} />
-              </div>
-              <p className="mt-0.5 truncate text-[11.5px] text-ink/60">
-                {[featured.year, featured.transmission, featured.fuel].filter(Boolean).join(" • ")}
-              </p>
-              <p className="mt-2 text-[15.5px] font-extrabold tracking-[-0.02em]">{formatRwf(featured.priceRwf)}</p>
-              <span className="mt-auto inline-flex h-8 items-center justify-center gap-1 rounded-full bg-ink text-[11px] font-semibold text-white">
-                View Details <ArrowRight className="size-3.5" />
-              </span>
-            </div>
-          </Link>
+          )}
         </section>
       )}
 

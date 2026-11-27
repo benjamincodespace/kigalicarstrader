@@ -4,8 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, useRef, useState } from "react";
 import {
-  Camera,
-  Check,
   ChevronDown,
   Fuel,
   Gauge,
@@ -30,7 +28,6 @@ export default function SellPage() {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const [step, setStep] = useState(1);
   const [images, setImages] = useState<VehicleImage[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -140,33 +137,9 @@ export default function SellPage() {
       </section>
 
       <div className="px-3">
-        <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 text-ink">
-          {[
-            { n: 1, label: "Add Photos", icon: Camera },
-            { n: 2, label: "Car Details", icon: Tag },
-            { n: 3, label: "Publish Ad", icon: Check },
-          ].map((s, i) => {
-            const Icon = s.icon;
-            const active = step === s.n;
-            return (
-              <div key={s.n} className="flex flex-1 items-center">
-                <button onClick={() => setStep(s.n)} className="flex flex-col items-center gap-1">
-                  <span
-                    className={`grid size-8 place-items-center rounded-full ${
-                      active ? "bg-ink text-white ring-2 ring-ink ring-offset-2" : "border border-ink/25 text-ink/70"
-                    }`}
-                  >
-                    {active ? <Icon className="size-4" /> : <span className="text-[11px] font-bold">{s.n}</span>}
-                  </span>
-                  <span className={`text-center text-[9px] font-semibold ${active ? "text-ink" : "text-ink/45"}`}>{s.label}</span>
-                </button>
-                {i < 2 && <span className="mx-2 h-px flex-1 bg-ink/15" />}
-              </div>
-            );
-          })}
-        </div>
+        <div className="pt-3" />
 
-        <div className="mt-3 rounded-2xl bg-white p-4 text-ink">
+        <div className="rounded-2xl bg-white p-4 text-ink">
           <div className="flex items-center gap-2">
             <Tag className="size-5" strokeWidth={2.2} />
             <div>

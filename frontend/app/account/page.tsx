@@ -93,8 +93,13 @@ export default function AccountPage() {
           </div>
 
           <div className="mt-5 flex items-center gap-3">
-            <span className="grid size-16 place-items-center rounded-full border-2 border-white/80 bg-white/10">
-              <User className="size-9" strokeWidth={1.8} />
+            <span className="grid size-16 place-items-center overflow-hidden rounded-full border-2 border-white/80 bg-white/10">
+              {user?.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <User className="size-9" strokeWidth={1.8} />
+              )}
             </span>
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1.5 truncate text-[19px] font-extrabold">
