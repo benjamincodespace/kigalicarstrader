@@ -97,6 +97,17 @@ export default function VehiclePage() {
     };
   }, [id]);
 
+  useEffect(() => {
+    if (!full) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setFull(false);
+      if (e.key === "ArrowRight") setIdx((i) => (i + 1) % Math.max(detail?.vehicle.images.length ?? 1, 1));
+      if (e.key === "ArrowLeft") setIdx((i) => (i - 1 + Math.max(detail?.vehicle.images.length ?? 1, 1)) % Math.max(detail?.vehicle.images.length ?? 1, 1));
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [full, detail]);
+
   function flash(message: string, ok = false) {
     setNotice(message);
     setNoticeOk(ok);
@@ -574,12 +585,63 @@ export default function VehiclePage() {
       </div>
 
       {full && images[idx] && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink p-4" onClick={() => setFull(false)}>
-          <button aria-label="Close" className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-white/15 text-white">
-            <X className="size-5" />
-          </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={images[idx]!.url} alt={name} className="max-h-full max-w-full rounded-2xl object-contain" />
+        <div className="fixed inset-0 z-50 flex flex-col bg-ink/95 backdrop-blur" onClick={() => setFull(false)}>
+          <div className="flex items-center justify-between px-4 pb-2 pt-[max(16px,env(safe-area-inset-top))] text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
+              <Camera className="size-3.5" /> {idx + 1} / {images.length}
+            </span>
+            <button aria-label="Close" className="grid size-10 place-items-center rounded-full bg-white/15 text-white">
+              <X className="size-5" />
+            </button>
+          </div>
+
+          <div className="relative flex min-h-0 flex-1 items-center justify-center px-3" onClick={(e) => e.stopPropagation()}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={images[idx]!.url} alt={name} className="max-h-full max-w-full rounded-2xl object-contain" />
+            {images.length > 1 && (
+              <>
+                <button
+                  onClick={() => setIdx((i) => (i - 1 + images.length) % images.length)}
+                  aria-label="Previous photo"
+                  className="absolute left-2 grid size-10 place-items-center rounded-full bg-black/50 text-white backdrop-blur"
+                >
+                  <ArrowLeft className="size-5" />
+                </button>
+                <button
+                  onClick={() => setIdx((i) => (i + 1) % images.length)}
+                  aria-label="Next photo"
+                  className="absolute right-2 grid size-10 place-items-center rounded-full bg-black/50 text-white backdrop-blur"
+                >
+                  <ArrowRight className="size-5" />
+                </button>
+              </>
+            )}
+          </div>
+
+          {images.length > 1 && (
+            <div
+              className="flex gap-2 overflow-x-auto px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 no-scrollbar"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {images.map((img, i) => (
+                <button
+                  key={`preview-${img.url}-${i}`}
+                  onClick={() => setIdx(i)}
+                  aria-label={`Preview photo ${i + 1}`}
+                  aria-current={i === idx}
+                  className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 ${
+                    i === idx ? "border-white" : "border-white/25 opacity-70"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={img.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  <span className="absolute bottom-0.5 right-0.5 grid size-4 place-items-center rounded-full bg-black/70 text-[8px] font-bold text-white">
+                    {i + 1}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
