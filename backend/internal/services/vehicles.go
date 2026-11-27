@@ -1,0 +1,274 @@
+package services
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo"
+
+	"github.com/kigalicarstrader/backend/internal/models"
+	"github.com/kigalicarstrader/backend/internal/repositories"
+)
+
+type VehicleInput struct {
+	Make         string         `json:"make"`
+	Model        string         `json:"model"`
+	Year         int            `json:"year"`
+	PriceRwf     int64          `json:"priceRwf"`
+	Condition    string         `json:"condition"`
+	Fuel         string         `json:"fuel"`
+	Transmission string         `json:"transmission"`
+	MileageKm    int            `json:"mileageKm"`
+	Engine       string         `json:"engine"`
+	Color        string         `json:"color"`
+	BodyType     string         `json:"bodyType"`
+	Description  string         `json:"description"`
+	Location     string         `json:"location"`
+	Images       []models.Image `json:"images"`
+	Featured     *bool          `json:"featured,omitempty"`
+}
+
+func (in *VehicleInput) validate() error {
+	in.Make = strings.TrimSpace(in.Make)
+	in.Model = strings.TrimSpace(in.Model)
+	if in.Make == "" || in.Model == "" {
+		return ErrInvalid
+	}
+	if in.Year < 1950 || in.Year > 2100 {
+		return ErrInvalid
+	}
+	if in.PriceRwf <= 0 {
+		return ErrInvalid
+	}
+	if in.Condition != "new" && in.Condition != "used" {
+		return ErrInvalid
+	}
+	if len(in.Images) > 8 {
+		return ErrInvalid
+	}
+	for _, img := range in.Images {
+		if !strings.HasPrefix(img.URL, "https://") {
+			return ErrInvalid
+		}
+	}
+	if in.Description != "" && len(in.Description) > 2000 {
+		return ErrInvalid
+	}
+	return nil
+}
+
+type VehicleDetail struct {
+	Vehicle    models.Vehicle             `json:"vehicle"`
+	Seller     models.PublicUser          `json:"seller"`
+	Rating     repositories.RatingSummary `json:"rating"`
+	IsFavorite bool                       `json:"isFavorite"`
+}
+
+func (s *Service) ListVehicles(ctx context.Context, f repositories.VehicleFilter, viewer primitive.ObjectID) ([]models.Vehicle, int64, error) {
+	if f.Status == "" {
+		f.Status = models.StatusActive
+	}
+	if f.Page < 1 {
+		f.Page = 1
+	}
+	if f.PageSize < 1 || f.PageSize > 48 {
+		f.PageSize = 12
+	}
+	items, total, err := s.Store.ListVehicles(ctx, f)
+	if err != nil {
+		return nil, 0, err
+	}
+	if viewer != primitive.NilObjectID && len(items) > 0 {
+		ids := make([]primitive.ObjectID, 0, len(items))
+		for i := range items {
+			ids = append(ids, items[i].ID)
+		}
+		if favored, err := s.Store.FavoriteVehicleIDs(ctx, viewer, ids); err == nil {
+			for i := range items {
+				items[i].IsFavorite = favored[items[i].ID]
+			}
+		}
+	}
+	return items, total, nil
+}
+
+func (s *Service) MyVehicles(ctx context.Context, sellerID primitive.ObjectID, page, pageSize int) ([]models.Vehicle, int64, error) {
+	return s.Store.ListVehicles(ctx, repositories.VehicleFilter{
+		SellerID: sellerID,
+		Page:     page,
+		PageSize: pageSize,
+		Sort:     repositories.SortNewest,
+	})
+}
+
+func (s *Service) VehicleDetail(ctx context.Context, id primitive.ObjectID, viewer primitive.ObjectID) (*VehicleDetail, error) {
+	v, err := s.Store.VehicleByID(ctx, id)
+	if err != nil {
+		if err == mongo.ErrNoDocuments {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	seller, err := s.Store.UserByID(ctx, v.SellerID)
+	if err != nil && err != mongo.ErrNoDocuments {
+		return nil, err
+	}
+
+	detail := &VehicleDetail{Vehicle: *v}
+	if seller != nil {
+		detail.Seller = seller.ToPublic(true)
+	}
+	if rating, err := s.Store.RatingFor(ctx, v.SellerID); err == nil {
+		detail.Rating = rating
+	}
+	if viewer != primitive.NilObjectID {
+		if fav, err := s.Store.IsFavorite(ctx, viewer, v.ID); err == nil {
+			detail.IsFavorite = fav
+		}
+	}
+	return detail, nil
+}
+
+func (s *Service) CreateVehicle(ctx context.Context, sellerID primitive.ObjectID, in VehicleInput) (*models.Vehicle, error) {
+	if err := in.validate(); err != nil {
+		return nil, err
+	}
+	seller, err := s.Store.UserByID(ctx, sellerID)
+	if err != nil {
+		return nil, ErrNotFound
+	}
+	expires := time.Now().UTC().AddDate(0, 0, 60)
+	v := &models.Vehicle{
+		SellerID:     sellerID,
+		Make:         in.Make,
+		Model:        in.Model,
+		Year:         in.Year,
+		PriceRwf:     in.PriceRwf,
+		Condition:    in.Condition,
+		Fuel:         in.Fuel,
+		Transmission: in.Transmission,
+		MileageKm:    in.MileageKm,
+		Engine:       in.Engine,
+		Color:        in.Color,
+		BodyType:     in.BodyType,
+		Description:  in.Description,
+		Location:     defaultString(in.Location, "Kigali"),
+		Images:       in.Images,
+		Status:       models.StatusActive,
+		Featured:     seller.Role == models.RoleAdmin && in.Featured != nil && *in.Featured,
+		ExpiresAt:    &expires,
+	}
+	if err := s.Store.CreateVehicle(ctx, v); err != nil {
+		return nil, err
+	}
+	// Notify matching users after the write has succeeded.
+	go s.FanoutNewVehicle(v)
+	return v, nil
+}
+
+func (s *Service) UpdateVehicle(ctx context.Context, id, sellerID primitive.ObjectID, in VehicleInput) (*models.Vehicle, error) {
+	if err := in.validate(); err != nil {
+		return nil, err
+	}
+	previous, _ := s.Store.VehicleByID(ctx, id)
+	update := bson.M{
+		"make": in.Make, "model": in.Model, "year": in.Year, "priceRwf": in.PriceRwf,
+		"condition": in.Condition, "fuel": in.Fuel, "transmission": in.Transmission,
+		"mileageKm": in.MileageKm, "engine": in.Engine, "color": in.Color,
+		"bodyType": in.BodyType, "description": in.Description,
+		"location": defaultString(in.Location, "Kigali"), "images": in.Images,
+	}
+	v, err := s.Store.UpdateVehicle(ctx, id, sellerID, update)
+	if err == mongo.ErrNoDocuments {
+		if _, findErr := s.Store.VehicleByID(ctx, id); findErr == nil {
+			return nil, ErrForbidden
+		}
+		return nil, ErrNotFound
+	}
+	if err == nil && previous != nil && v.PriceRwf < previous.PriceRwf {
+		go s.NotifyPriceDrop(v, previous.PriceRwf)
+	}
+	return v, err
+}
+
+func (s *Service) DeleteVehicle(ctx context.Context, id, sellerID primitive.ObjectID) error {
+	v, err := s.Store.DeleteVehicle(ctx, id, sellerID)
+	if err != nil {
+		if err == mongo.ErrNoDocuments {
+			if _, findErr := s.Store.VehicleByID(ctx, id); findErr == nil {
+				return ErrForbidden
+			}
+			return ErrNotFound
+		}
+		return err
+	}
+	for _, img := range v.Images {
+		_ = s.Cloud.Delete(ctx, img.PublicID)
+	}
+	return nil
+}
+
+func (s *Service) MarkSold(ctx context.Context, id, sellerID primitive.ObjectID, sold bool) (*models.Vehicle, error) {
+	status := models.StatusActive
+	if sold {
+		status = models.StatusSold
+	}
+	owner, err := s.Store.VehicleOwner(ctx, id)
+	if err != nil {
+		if err == mongo.ErrNoDocuments {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	if owner != sellerID {
+		return nil, ErrForbidden
+	}
+	return s.Store.SetVehicleStatus(ctx, id, status)
+}
+
+func (s *Service) RecordView(ctx context.Context, vehicleID primitive.ObjectID, viewer primitive.ObjectID, ip string) {
+	owner, err := s.Store.VehicleOwner(ctx, vehicleID)
+	if err != nil {
+		return
+	}
+	// Sellers browsing their own listing are not genuine buyer views.
+	if viewer != primitive.NilObjectID && viewer == owner {
+		return
+	}
+	if seen, err := s.Store.HasRecentView(ctx, vehicleID, viewer, ip, time.Now().UTC().Add(-6*time.Hour)); err == nil && seen {
+		return
+	}
+	view := &models.VehicleView{VehicleID: vehicleID, IP: ip}
+	if viewer != primitive.NilObjectID {
+		view.UserID = &viewer
+	}
+	_ = s.Store.RecordView(ctx, view)
+	_ = s.Store.IncrementVehicleViews(ctx, vehicleID)
+}
+
+func (s *Service) RecordContact(ctx context.Context, vehicleID primitive.ObjectID, viewer primitive.ObjectID, channel string) error {
+	if channel != "call" && channel != "whatsapp" {
+		return ErrInvalid
+	}
+	if _, err := s.Store.VehicleByID(ctx, vehicleID); err != nil {
+		if err == mongo.ErrNoDocuments {
+			return ErrNotFound
+		}
+		return err
+	}
+	event := &models.ContactEvent{VehicleID: vehicleID, Channel: channel}
+	if viewer != primitive.NilObjectID {
+		event.UserID = &viewer
+	}
+	return s.Store.RecordContact(ctx, event)
+}
+
+func defaultString(v, fallback string) string {
+	if strings.TrimSpace(v) == "" {
+		return fallback
+	}
+	return strings.TrimSpace(v)
+}

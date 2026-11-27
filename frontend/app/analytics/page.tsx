@@ -1,0 +1,220 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, Car, Eye, Heart, MessageCircle, Phone, Share2 } from "lucide-react";
+import { api, isOffline } from "@/lib/api";
+import { demoAnalytics } from "@/lib/demo";
+import { useAuth } from "@/lib/auth";
+import { formatCompact, formatRwf } from "@/lib/format";
+import type { AnalyticsOverview } from "@/lib/types";
+
+const RANGES = [
+  { label: "Last 7 Days", days: 7 },
+  { label: "Last 30 Days", days: 30 },
+  { label: "Last 90 Days", days: 90 },
+];
+
+function TrendChart({ points }: { points: { date: string; count: number }[] }) {
+  const width = 320;
+  const height = 130;
+  const pad = 8;
+  const max = Math.max(1, ...points.map((p) => p.count));
+  const coords = points.map((p, i) => {
+    const x = pad + (i * (width - pad * 2)) / Math.max(1, points.length - 1);
+    const y = height - pad - (p.count / max) * (height - pad * 2 - 12);
+    return { x, y, ...p };
+  });
+  const line = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+  const area = `${line} L${coords[coords.length - 1]?.x ?? pad},${height - pad} L${pad},${height - pad} Z`;
+
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} className="mt-3 w-full" role="img" aria-label="Views trend">
+      <defs>
+        <linearGradient id="trend" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="rgba(0,0,0,0.18)" />
+          <stop offset="100%" stopColor="rgba(0,0,0,0)" />
+        </linearGradient>
+      </defs>
+      <path d={area} fill="url(#trend)" />
+      <path d={line} fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" />
+      {coords.map((c, i) => (
+        <circle key={i} cx={c.x} cy={c.y} r={i === coords.length - 3 ? 4 : 2.6} fill="var(--ink)" />
+      ))}
+      {coords.length > 2 && (
+        <>
+          <text x={coords[0]!.x} y={height - 1} fontSize="7" fill="rgba(0,0,0,0.45)">
+            {coords[0]!.date}
+          </text>
+          <text x={coords[Math.floor(coords.length / 2)]!.x} y={height - 1} fontSize="7" fill="rgba(0,0,0,0.45)" textAnchor="middle">
+            {coords[Math.floor(coords.length / 2)]!.date}
+          </text>
+          <text x={coords[coords.length - 1]!.x} y={height - 1} fontSize="7" fill="rgba(0,0,0,0.45)" textAnchor="end">
+            {coords[coords.length - 1]!.date}
+          </text>
+        </>
+      )}
+    </svg>
+  );
+}
+
+export default function AnalyticsPage() {
+  const { user, loading } = useAuth();
+  const [range, setRange] = useState(30);
+  const [data, setData] = useState<AnalyticsOverview>(demoAnalytics);
+  const [offline, setOffline] = useState(false);
+  const [shareNote, setShareNote] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    api
+      .analytics(range)
+      .then(({ data: d }) => {
+        setData(d);
+        setOffline(false);
+      })
+      .catch((err) => {
+        if (isOffline(err)) {
+          setData(demoAnalytics);
+          setOffline(true);
+        }
+      });
+  }, [user, range]);
+
+  const peak = useMemo(() => (data.trend.length ? Math.max(...data.trend.map((t) => t.count)) : 0), [data.trend]);
+
+  async function shareSummary() {
+    const text = `${data.stats.totalViews} views · ${data.stats.favorites} favourites · ${data.stats.comments} comments on Kigali Car's Trade.`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "My Kigali Car's Trade analytics", text, url: window.location.href });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text} ${window.location.href}`);
+      setShareNote("Summary copied to clipboard");
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setShareNote("Could not share your summary");
+    }
+  }
+
+  if (!loading && !user) {
+    return (
+      <main className="app-column flex min-h-screen flex-col items-center justify-center px-6 text-center">
+        <Eye className="size-9" />
+        <h1 className="mt-4 text-xl font-extrabold">Sign in to view your analytics</h1>
+        <Link href="/login?redirect=/analytics" className="mt-4 rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white">
+          Login
+        </Link>
+      </main>
+    );
+  }
+
+  return (
+    <main className="app-column bg-[#F4F4F5] pb-24">
+      <header className="flex items-center gap-3 bg-white px-4 py-4">
+        <Link href="/account" aria-label="Back" className="grid size-8 place-items-center">
+          <ArrowLeft className="size-5" />
+        </Link>
+        <h1 className="flex-1 text-center text-[16px] font-extrabold">Detailed Analytics</h1>
+        <button onClick={() => void shareSummary()} aria-label="Share analytics summary" className="grid size-8 place-items-center">
+          <Share2 className="size-5" />
+        </button>
+      </header>
+
+      {shareNote && <p className="bg-ink px-4 py-1.5 text-center text-[10px] font-medium text-white">{shareNote}</p>}
+
+      <div className="px-3.5 pt-2">
+        <div className="flex justify-end">
+          <select
+            value={range}
+            onChange={(e) => setRange(Number(e.target.value))}
+            aria-label="Date range"
+            className="rounded-full border border-ink/15 bg-white px-3 py-1.5 text-[10px] font-semibold outline-none"
+          >
+            {RANGES.map((r) => (
+              <option key={r.days} value={r.days}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {offline && (
+          <p className="mt-3 rounded-full bg-white px-3 py-1.5 text-center text-[9.5px] text-ink/60">
+            Showing sample analytics — the API is offline
+          </p>
+        )}
+
+        <div className="mt-3 grid grid-cols-4 gap-1.5">
+          {[
+            { icon: Eye, v: formatCompact(data.stats.totalViews), l: "Views" },
+            { icon: MessageCircle, v: String(data.stats.comments), l: "Comments" },
+            { icon: Heart, v: formatCompact(data.stats.favorites), l: "Favorites" },
+            { icon: Phone, v: String(data.stats.contacts), l: "Contacts" },
+          ].map((s) => {
+            const Icon = s.icon;
+            return (
+              <div key={s.l} className="rounded-2xl bg-white px-1 py-3 text-center">
+                <Icon className="mx-auto size-4" strokeWidth={2} />
+                <p className="mt-1.5 text-[14px] font-extrabold leading-none">{s.v}</p>
+                <p className="mt-1 text-[8.5px] text-ink/50">{s.l}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-3 rounded-2xl bg-white p-4">
+          <div className="flex items-center justify-between">
+            <p className="text-[13px] font-extrabold">Views Trend</p>
+            <span className="rounded-full bg-ink px-2 py-0.5 text-[8.5px] font-bold text-white">
+              peak {formatCompact(peak)}
+            </span>
+          </div>
+          <TrendChart points={data.trend.length ? data.trend : demoAnalytics.trend} />
+        </div>
+
+        {data.topVehicle && (
+          <div className="mt-3 rounded-2xl bg-white p-4">
+            <p className="text-[11.5px] font-extrabold">Top Performing Car</p>
+            <div className="mt-2 flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={data.topVehicle.image} alt="" className="h-14 w-20 rounded-xl object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[12px] font-extrabold">
+                  {data.topVehicle.make} {data.topVehicle.model}
+                </p>
+                <p className="text-[9.5px] text-ink/50">
+                  {formatCompact(data.topVehicle.views)} views · {formatRwf(data.topVehicle.priceRwf)}
+                </p>
+              </div>
+              <Link
+                href={`/cars/${data.topVehicle.id}`}
+                className="inline-flex items-center gap-1 rounded-full border border-ink px-2.5 py-1 text-[9px] font-bold"
+              >
+                View Details <ArrowRight className="size-2.5" />
+              </Link>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-3 grid grid-cols-3 gap-1.5">
+          {[
+            { l: "Cars Sold", v: data.stats.carsSold, icon: Car },
+            { l: "Active", v: data.stats.activeVehicles, icon: Car },
+            { l: "Success", v: `${Math.round(data.stats.successRate)}%`, icon: ArrowRight },
+          ].map((s) => {
+            const Icon = s.icon;
+            return (
+              <div key={s.l} className="rounded-2xl bg-ink px-2 py-3 text-center text-white">
+                <Icon className="mx-auto size-4" />
+                <p className="mt-1 text-[13px] font-extrabold">{s.v}</p>
+                <p className="text-[8px] text-white/55">{s.l}</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </main>
+  );
+}

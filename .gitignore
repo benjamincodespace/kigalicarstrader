@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+frontend/node_modules/
+
+# next.js
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+
+# environment
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+frontend/.env.local
+
+# go
+backend/bin/
+backend/api
+*.test
+*.out
+
+# logs & OS
+*.log
+.DS_Store
+npm-debug.log*

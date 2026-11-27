@@ -1,0 +1,142 @@
+# KIGALI CAR'S TRADE
+
+Mobile-first automotive marketplace for Kigali: discover, compare, buy and sell cars,
+with real-time buyer/seller chat, seller analytics and moderation.
+
+- **`frontend/`** — Next.js (App Router) + React + TypeScript + Tailwind CSS + Framer Motion + Lucide
+- **`backend/`** — Go + Gin + MongoDB (official driver) + JWT + WebSockets + Cloudinary
+
+The Go service owns all business logic and database access. The Next.js app only renders
+and calls `/api/v1/*` (proxied to the Go API by a rewrite, so the httpOnly session cookie
+stays same-origin). There are no Next.js API routes duplicating backend logic.
+
+## Features
+
+- Home (hero, search, category tiles, featured cars, sell banner), All Cars with filter sheet
+  (brand, condition, price range, year, fuel, body type, location, sorting, pagination)
+- Car detail with gallery, specs, seller card, comments, contact actions, share
+- Sell wizard with signed Cloudinary uploads and progress
+- Login / signup / forgot password, session context, protected routes
+- Favorites, notifications, account dashboard, edit profile
+- Buyer ↔ seller messaging: conversation list, unread counts, typing indicators, read
+  receipts, presence, live delivery over WebSockets
+- Public seller profile with reviews, rating summary and review form
+- Seller analytics (views trend, top vehicles, contacts, favourites, success rate)
+- Admin dashboard with users, listings and moderation actions
+
+## Structure
+
+```
+backend/
+  cmd/api            server entrypoint
+  cmd/seed           demo data
+  internal/          config, database, models, repositories, services,
+                     handlers, middleware, routes, websocket, cloudinary, utils
+  migrations/        index reference
+  Dockerfile
+  docker-compose.yml
+frontend/
+  app/               routes (App Router)
+  components/        UI pieces
+  lib/               api client, auth context, realtime hook, types, formatters
+  public/images/     demo photography
+```
+
+## Run locally
+
+### 1. MongoDB
+
+Use MongoDB Atlas (free tier) or a local `mongod`. With Docker:
+
+```bash
+cd backend && docker compose up mongo
+```
+
+### 2. API
+
+```bash
+cd backend
+cp .env.example .env      # fill MONGODB_URI, JWT_SECRET, Cloudinary keys
+go run ./cmd/api          # http://localhost:8080
+go run ./cmd/seed         # optional demo data
+```
+
+`JWT_SECRET` must be at least 32 characters. Without Cloudinary credentials the server
+still runs; only the upload-signature endpoint answers `503`.
+
+### 3. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev               # http://localhost:3000
+```
+
+Environment (`frontend/.env.local`), both optional:
+
+```
+BACKEND_URL=http://localhost:8080                  # server-side proxy target
+NEXT_PUBLIC_WS_URL=ws://localhost:8080/api/v1/ws   # browser WebSocket endpoint
+```
+
+If `NEXT_PUBLIC_WS_URL` is unset the client derives it from the page host on port 8080,
+which is what local development needs. When the API is deployed on another origin, set
+`NEXT_PUBLIC_WS_URL` to its `wss://` URL.
+
+### Demo accounts (after `go run ./cmd/seed`)
+
+| Role | Phone | Password |
+| --- | --- | --- |
+| Seller — Jean Claude | `+250788123456` | `Password123!` |
+| Buyer — Aline Mukamana | `+250788223344` | `Password123!` |
+| Admin | `+250788000000` | `Password123!` |
+
+## Configuration
+
+Backend `.env` (see `backend/.env.example`):
+
+```
+PORT=8080
+MONGODB_URI=
+MONGODB_DATABASE=kigalicarstrader
+JWT_SECRET=
+JWT_TTL_HOURS=168
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+FRONTEND_URL=http://localhost:3000
+```
+
+Never commit real secrets; `.env` files are git-ignored.
+
+## Testing status
+
+Verified in this workspace against a real MongoDB 7 instance and the built frontend:
+
+- `go build ./...`, `go vet ./...`, `go test ./...` pass.
+- Seeded data, health, list/detail vehicles, phone+password login, session cookie,
+  `users/me`, favorites, conversation creation, REST messages, comments, reviews,
+  seller analytics aggregation, notification/unread counters.
+- Status codes: `401` unauthenticated, `403` non-admin on `/admin/*` and on a foreign
+  conversation, `400` invalid signup, `503` upload signature without Cloudinary keys.
+- WebSocket: two authenticated sockets, REST→socket delivery, socket→socket delivery with
+  persistence, typing indicator, unauthorized socket rejected.
+- `next build` and `tsc --noEmit` pass; pages render live MongoDB data and the login form
+  signs in through the proxy.
+
+Not verified here:
+
+- **Cloudinary uploads** — no account credentials in this environment, so uploads were not
+  executed end to end. The signature is unit-tested against Cloudinary's documented
+  parameter ordering; set the three keys to enable real uploads.
+- **Password reset email delivery** — no email provider is wired. The endpoint creates a
+  token; in development it is returned in the response, in production only the request is
+  acknowledged.
+- **WebSocket through the cloud preview host** — the preview exposes only port 3000, so the
+  browser cannot reach `:8080`; chat realtime works against a directly reachable API (as
+  tested) and in local development. Deploy the API behind `wss://` and set
+  `NEXT_PUBLIC_WS_URL`.
+- Rate limiting is in-process (per instance), and `docker compose` images were not built
+  in this environment.
+
+The Go API contract is documented in [`backend/README.md`](backend/README.md).

@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-line: var(--ink-line);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-fg);
+  --color-line: var(--line);
+}
+
+:root {
+  --ink: oklch(0.18 0.004 265);
+  --ink-2: oklch(0.22 0.006 265);
+  --ink-3: oklch(0.27 0.007 265);
+  --ink-line: oklch(0.34 0.008 265);
+  --muted: oklch(0.95 0.002 265);
+  --muted-fg: oklch(0.47 0.006 265);
+  --line: oklch(0.89 0.003 265);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: oklch(0.92 0.002 265);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  button {
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .app-column {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 460px;
+    min-height: 100vh;
+    background: white;
+  }
+  .app-column-dark {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 460px;
+    min-height: 100vh;
+    background: var(--ink);
+  }
+  .safe-bottom {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}

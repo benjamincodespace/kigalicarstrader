@@ -1,0 +1,110 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/kigalicarstrader/backend/internal/cloudinary"
+	"github.com/kigalicarstrader/backend/internal/config"
+	"github.com/kigalicarstrader/backend/internal/database"
+	"github.com/kigalicarstrader/backend/internal/handlers"
+	"github.com/kigalicarstrader/backend/internal/middleware"
+	"github.com/kigalicarstrader/backend/internal/repositories"
+	"github.com/kigalicarstrader/backend/internal/routes"
+	"github.com/kigalicarstrader/backend/internal/services"
+	"github.com/kigalicarstrader/backend/internal/websocket"
+)
+
+func main() {
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("configuration: %v", err)
+	}
+	if cfg.IsProduction() {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	db, disconnect, err := database.Connect(ctx, cfg.MongoURI, cfg.MongoDatabase)
+	if err != nil {
+		log.Fatalf("mongodb: %v", err)
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = disconnect(shutdownCtx)
+	}()
+
+	if err := database.EnsureIndexes(ctx, db); err != nil {
+		log.Fatalf("mongodb indexes: %v", err)
+	}
+
+	cloud := cloudinary.New(cfg.CloudinaryCloudName, cfg.CloudinaryAPIKey, cfg.CloudinaryAPISecret)
+	if !cloud.Enabled() {
+		log.Println("cloudinary: credentials missing — image uploads will be unavailable")
+	}
+
+	hub := websocket.NewHub()
+	store := repositories.New(db)
+	svc := services.New(store, cfg, cloud)
+	svc.Notifier = hub
+	h := handlers.New(svc, hub, cfg)
+
+	router := gin.New()
+	router.Use(gin.Logger(), gin.Recovery())
+	router.Use(middleware.Security())
+	router.Use(middleware.CORS(cfg.FrontendURLs))
+	router.Use(middleware.RateLimit(240, time.Minute))
+	router.SetTrustedProxies(nil)
+
+	routes.Register(router, h, cfg)
+
+	// Background maintenance: warn sellers before their listing expires.
+	go func() {
+		ticker := time.NewTicker(6 * time.Hour)
+		defer ticker.Stop()
+		for {
+			if err := svc.NotifyExpiringVehicles(context.Background()); err != nil {
+				log.Printf("expiry notifications: %v", err)
+			}
+			<-ticker.C
+		}
+	}()
+
+	server := &http.Server{
+		Addr:              ":" + cfg.Port,
+		Handler:           router,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+
+	go func() {
+		log.Printf("API listening on :%s (env=%s)", cfg.Port, cfg.Env)
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("http server: %v", err)
+		}
+	}()
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
+	<-stop
+
+	log.Println("shutting down API")
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer shutdownCancel()
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		log.Printf("shutdown: %v", err)
+	}
+}

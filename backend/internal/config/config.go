@@ -1,0 +1,114 @@
+package config
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/joho/godotenv"
+)
+
+// Config holds every runtime setting. Values come from the environment only;
+// secrets are never committed.
+type Config struct {
+	Env  string
+	Port string
+
+	MongoURI      string
+	MongoDatabase string
+
+	JWTSecret   string
+	JWTTTL      time.Duration
+	WSTicketTTL time.Duration
+
+	CloudinaryCloudName string
+	CloudinaryAPIKey    string
+	CloudinaryAPISecret string
+
+	FrontendURLs []string
+
+	MaxUploadBytes int64
+}
+
+// Load reads .env (when present) then the process environment.
+func Load() (*Config, error) {
+	_ = godotenv.Load()
+
+	cfg := &Config{
+		Env:                 env("APP_ENV", "development"),
+		Port:                env("PORT", "8080"),
+		MongoURI:            strings.TrimSpace(os.Getenv("MONGODB_URI")),
+		MongoDatabase:       env("MONGODB_DATABASE", "kigalicarstrader"),
+		JWTSecret:           strings.TrimSpace(os.Getenv("JWT_SECRET")),
+		JWTTTL:              envDuration("JWT_TTL_HOURS", 24*7*time.Hour),
+		WSTicketTTL:         envDuration("WS_TICKET_TTL_SECONDS", 60*time.Second),
+		CloudinaryCloudName: strings.TrimSpace(os.Getenv("CLOUDINARY_CLOUD_NAME")),
+		CloudinaryAPIKey:    strings.TrimSpace(os.Getenv("CLOUDINARY_API_KEY")),
+		CloudinaryAPISecret: strings.TrimSpace(os.Getenv("CLOUDINARY_API_SECRET")),
+		FrontendURLs:        splitList(env("FRONTEND_URL", "http://localhost:3000")),
+		MaxUploadBytes:      5 << 20, // 5 MiB per image, enforced by the signature policy
+	}
+
+	var missing []string
+	if cfg.MongoURI == "" {
+		missing = append(missing, "MONGODB_URI")
+	}
+	if len(cfg.JWTSecret) < 32 {
+		missing = append(missing, "JWT_SECRET (at least 32 characters)")
+	}
+	if len(missing) > 0 {
+		return nil, fmt.Errorf("missing or invalid configuration: %s", strings.Join(missing, ", "))
+	}
+	return cfg, nil
+}
+
+// CloudinaryEnabled reports whether image uploads can be signed.
+func (c *Config) CloudinaryEnabled() bool {
+	return c.CloudinaryCloudName != "" && c.CloudinaryAPIKey != "" && c.CloudinaryAPISecret != ""
+}
+
+// IsProduction reports whether strict cookie/security settings apply.
+func (c *Config) IsProduction() bool {
+	return strings.EqualFold(c.Env, "production")
+}
+
+func env(key, fallback string) string {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func envDuration(key string, fallback time.Duration) time.Duration {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return fallback
+	}
+	if n, err := strconv.Atoi(v); err == nil {
+		return time.Duration(n) * time.Second
+	}
+	if d, err := time.ParseDuration(v); err == nil {
+		return d
+	}
+	return fallback
+}
+
+func splitList(v string) []string {
+	parts := strings.Split(v, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	if len(out) == 0 {
+		return []string{"http://localhost:3000"}
+	}
+	return out
+}
+
+// ErrNotConfigured is returned by optional integrations that lack credentials.
+var ErrNotConfigured = errors.New("integration is not configured")

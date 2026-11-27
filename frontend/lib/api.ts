@@ -1,0 +1,211 @@
+import type {
+  AnalyticsOverview,
+  CommentItem,
+  Conversation,
+  Message,
+  Meta,
+  NotificationItem,
+  NotificationPreferences,
+  PublicUser,
+  SavedSearch,
+  RatingSummary,
+  CommentPage,
+  ReportItem,
+  ReviewItem,
+  UploadParams,
+  Vehicle,
+  VehicleDetail,
+} from "./types";
+
+const BASE = "/api/v1";
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  fields?: Record<string, string>;
+
+  constructor(status: number, code: string, message: string, fields?: Record<string, string>) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.fields = fields;
+  }
+}
+
+interface Envelope<T> {
+  success: boolean;
+  data: T;
+  meta?: Meta;
+  error?: { code: string; message: string; fields?: Record<string, string> };
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<{ data: T; meta?: Meta }> {
+  const res = await fetch(`${BASE}${path}`, {
+    ...init,
+    credentials: "include",
+    headers: {
+      ...(init.body ? { "Content-Type": "application/json" } : {}),
+      ...(init.headers ?? {}),
+    },
+    cache: "no-store",
+  });
+
+  if (res.status === 204) return { data: undefined as T };
+
+  const text = await res.text();
+  let body: Envelope<T> | null = null;
+  try {
+    body = text ? (JSON.parse(text) as Envelope<T>) : null;
+  } catch {
+    body = null;
+  }
+
+  if (!res.ok || !body?.success) {
+    throw new ApiError(
+      res.status,
+      body?.error?.code ?? "request_failed",
+      body?.error?.message ?? "The request could not be completed",
+      body?.error?.fields,
+    );
+  }
+  return { data: body.data, meta: body.meta };
+}
+
+export const api = {
+  // auth
+  signup: (input: { name: string; phone: string; password: string }) =>
+    request<{ user: PublicUser; token: string }>("/auth/signup", { method: "POST", body: JSON.stringify(input) }),
+  login: (input: { phone: string; password: string }) =>
+    request<{ user: PublicUser; token: string }>("/auth/login", { method: "POST", body: JSON.stringify(input) }),
+  logout: () => request<{ message: string }>("/auth/logout", { method: "POST" }),
+  forgotPassword: (phone: string) =>
+    request<{ message: string; resetToken?: string }>("/auth/forgot-password", { method: "POST", body: JSON.stringify({ phone }) }),
+  me: () => request<PublicUser>("/users/me"),
+  updateMe: (patch: Partial<PublicUser> & { avatarPublicId?: string }) =>
+    request<PublicUser>("/users/me", { method: "PATCH", body: JSON.stringify(patch) }),
+  wsTicket: () => request<{ ticket: string; expiresAt: string }>("/auth/ws-ticket"),
+  unread: () => request<{ messages: number; notifications: number }>("/unread"),
+
+  // vehicles
+  vehicles: (params: Record<string, string | number | boolean | undefined> = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== "") qs.set(k, String(v));
+    });
+    return request<Vehicle[]>(`/vehicles${qs.size ? `?${qs}` : ""}`);
+  },
+  vehicle: (id: string) => request<VehicleDetail>(`/vehicles/${id}`),
+  createVehicle: (input: unknown) => request<Vehicle>("/vehicles", { method: "POST", body: JSON.stringify(input) }),
+  updateVehicle: (id: string, input: unknown) =>
+    request<Vehicle>(`/vehicles/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+  deleteVehicle: (id: string) => request<void>(`/vehicles/${id}`, { method: "DELETE" }),
+  markSold: (id: string, sold: boolean) =>
+    request<Vehicle>(`/vehicles/${id}/sold`, { method: "PATCH", body: JSON.stringify({ sold }) }),
+  myVehicles: () => request<Vehicle[]>("/users/me/vehicles"),
+  recordContact: (id: string, channel: "call" | "whatsapp") =>
+    request<{ recorded: boolean }>(`/vehicles/${id}/contact`, { method: "POST", body: JSON.stringify({ channel }) }),
+
+  // favorites
+  favorites: () => request<Vehicle[]>("/favorites"),
+  addFavorite: (vehicleId: string) => request<{ favorite: boolean }>(`/favorites/${vehicleId}`, { method: "POST" }),
+  removeFavorite: (vehicleId: string) => request<{ favorite: boolean }>(`/favorites/${vehicleId}`, { method: "DELETE" }),
+
+  // messaging
+  conversations: () => request<Conversation[]>("/conversations"),
+  startConversation: (vehicleId: string) =>
+    request<{ id: string }>("/conversations", { method: "POST", body: JSON.stringify({ vehicleId }) }),
+  messages: (conversationId: string) => request<Message[]>(`/conversations/${conversationId}/messages`),
+  sendMessage: (conversationId: string, body: string) =>
+    request<Message>(`/conversations/${conversationId}/messages`, { method: "POST", body: JSON.stringify({ body }) }),
+  readConversation: (conversationId: string) =>
+    request<{ updated: number }>(`/conversations/${conversationId}/read`, { method: "PATCH" }),
+
+  // notifications
+  notifications: (unreadOnly = false) =>
+    request<{ items: NotificationItem[]; unreadMessages: number; unreadNotifications: number }>(
+      `/notifications${unreadOnly ? "?unread=true" : ""}`,
+    ),
+  readNotification: (id: string) => request<{ read: boolean }>(`/notifications/${id}/read`, { method: "PATCH" }),
+  readAllNotifications: () => request<{ updated: number }>("/notifications/read-all", { method: "PATCH" }),
+  deleteNotification: (id: string) => request<{ deleted: boolean }>(`/notifications/${id}`, { method: "DELETE" }),
+  unreadCount: () => request<{ messages: number; notifications: number }>("/notifications/unread-count"),
+
+  // notification preferences & saved searches
+  notificationPreferences: () => request<NotificationPreferences>("/users/me/notification-preferences"),
+  updateNotificationPreferences: (prefs: NotificationPreferences) =>
+    request<NotificationPreferences>("/users/me/notification-preferences", { method: "PUT", body: JSON.stringify(prefs) }),
+  savedSearches: () => request<SavedSearch[]>("/users/me/saved-searches"),
+  createSavedSearch: (name: string, params: Record<string, string>) =>
+    request<SavedSearch>("/users/me/saved-searches", { method: "POST", body: JSON.stringify({ name, params }) }),
+  deleteSavedSearch: (id: string) => request<void>(`/users/me/saved-searches/${id}`, { method: "DELETE" }),
+
+  adminUsers: (q = "") => request<PublicUser[]>(`/admin/users?pageSize=20${q ? `&q=${encodeURIComponent(q)}` : ""}`),
+  adminVerifyUser: (id: string, verified: boolean) =>
+    request<PublicUser>(`/admin/users/${id}/verify`, { method: "PATCH", body: JSON.stringify({ verified }) }),
+
+  // comments & reviews
+  comments: (vehicleId: string, page = 1, pageSize = 10) =>
+    request<CommentPage>(`/vehicles/${vehicleId}/comments?page=${page}&pageSize=${pageSize}`),
+  addComment: (vehicleId: string, body: string) =>
+    request<CommentItem>(`/vehicles/${vehicleId}/comments`, { method: "POST", body: JSON.stringify({ body }) }),
+  updateComment: (id: string, body: string) =>
+    request<CommentItem>(`/comments/${id}`, { method: "PUT", body: JSON.stringify({ body }) }),
+  deleteComment: (id: string) =>
+    request<{ deleted: number }>(`/comments/${id}`, { method: "DELETE" }),
+  replyToComment: (id: string, body: string) =>
+    request<CommentItem>(`/comments/${id}/replies`, { method: "POST", body: JSON.stringify({ body }) }),
+  reportComment: (id: string, reason: string) =>
+    request<{ reported: boolean }>(`/comments/${id}/report`, { method: "POST", body: JSON.stringify({ reason }) }),
+  reportVehicle: (vehicleId: string, reason: string) =>
+    request<{ reported: boolean }>(`/vehicles/${vehicleId}/report`, { method: "POST", body: JSON.stringify({ reason }) }),
+  user: (id: string) => request<PublicUser>(`/users/${id}`),
+
+  // admin moderation
+  adminReports: (status = "open") =>
+    request<ReportItem[]>(`/admin/reports?status=${status}&pageSize=24`),
+  adminResolveReport: (id: string, status: "resolved" | "dismissed") =>
+    request<{ status: string }>(`/admin/reports/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  adminSetVehicleStatus: (id: string, status: string) =>
+    request<Vehicle>(`/admin/vehicles/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  reviews: (userId: string, page = 1, pageSize = 48) =>
+    request<{ items: ReviewItem[]; summary: RatingSummary }>(`/users/${userId}/reviews?page=${page}&pageSize=${pageSize}`),
+  addReview: (userId: string, rating: number, body: string) =>
+    request<{ message: string }>(`/users/${userId}/reviews`, { method: "POST", body: JSON.stringify({ rating, body }) }),
+
+  // analytics
+  analytics: (days = 30) => request<AnalyticsOverview>(`/analytics/overview?days=${days}`),
+  vehicleAnalytics: (id: string, days = 30) =>
+    request<{ stats: AnalyticsOverview["stats"]; trend: AnalyticsOverview["trend"] }>(`/analytics/vehicles/${id}?days=${days}`),
+
+  // uploads
+  uploadSignature: (folder: "kigalicarstrader/vehicles" | "kigalicarstrader/avatars") =>
+    request<UploadParams>(`/uploads/signature?folder=${encodeURIComponent(folder)}`, { method: "POST" }),
+};
+
+/** Uploads one image straight to Cloudinary using the backend signature. */
+export async function uploadImage(file: File, params: UploadParams): Promise<{ url: string; publicId: string }> {
+  if (file.size > params.maxBytes) {
+    throw new ApiError(400, "file_too_large", `Each photo must be smaller than ${Math.round(params.maxBytes / (1024 * 1024))} MB`);
+  }
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (!params.allowedFormats.includes(extension)) {
+    throw new ApiError(400, "invalid_type", `Only ${params.allowedFormats.join(", ").toUpperCase()} images are allowed`);
+  }
+  const form = new FormData();
+  form.set("file", file);
+  form.set("api_key", params.apiKey);
+  form.set("timestamp", String(params.timestamp));
+  form.set("signature", params.signature);
+  form.set("folder", params.folder);
+
+  const res = await fetch(params.uploadUrl, { method: "POST", body: form });
+  const body = (await res.json()) as { secure_url?: string; public_id?: string; error?: { message: string } };
+  if (!res.ok || !body.secure_url || !body.public_id) {
+    throw new ApiError(res.status, "upload_failed", body.error?.message ?? "Image upload failed");
+  }
+  return { url: body.secure_url, publicId: body.public_id };
+}
+
+export function isOffline(err: unknown): boolean {
+  return !(err instanceof ApiError) || err.status >= 500;
+}
