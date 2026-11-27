@@ -119,8 +119,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // One authenticated socket keeps the header badges live. Notifications are
   // persisted server-side first, so a reconnect replays the stored unread count.
+  // Keyed on the account id so a profile refresh does not restart the socket.
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) return;
     let closed = false;
     let socket: WebSocket | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -152,7 +153,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           retry = setTimeout(connect, Math.min(1000 * 2 ** attempt, 15_000));
           attempt += 1;
         };
-        socket.onerror = () => socket?.close();
+        // Let the close event drive the retry: closing a socket that is still
+        // CONNECTING aborts the handshake and reports "closed before the
+        // connection was established" instead of the handshake's status.
+        socket.onerror = () => {
+          if (socket?.readyState === WebSocket.OPEN) socket.close();
+        };
       } catch {
         if (!closed) retry = setTimeout(connect, 5000);
       }
@@ -165,7 +171,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       socket?.close();
       socket = null;
     };
-  }, [user]);
+  }, [user?.id]);
 
   const signIn = useCallback(async (phone: string, password: string) => {
     const { data } = await api.login({ phone, password });

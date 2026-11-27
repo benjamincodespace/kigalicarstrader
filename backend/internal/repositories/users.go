@@ -97,7 +97,8 @@ func (s *Store) ListUsers(ctx context.Context, page, pageSize int, q string) ([]
 		return nil, 0, err
 	}
 	defer cur.Close(ctx)
-	var out []models.User
+	// Empty pages serialise as [] (never null) so the admin list can map them.
+	out := make([]models.User, 0, pageSize)
 	if err := cur.All(ctx, &out); err != nil {
 		return nil, 0, err
 	}

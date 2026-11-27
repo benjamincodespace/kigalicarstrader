@@ -57,4 +57,8 @@ func TestOriginAllowed(t *testing.T) {
 	if originAllowed("http://evil.example", []string{"http://localhost:3000"}) {
 		t.Fatal("expected origin to be rejected")
 	}
+	// A trailing slash in FRONTEND_URL must not reject the browser's origin.
+	if !originAllowed("https://cars-trader.vercel.app", []string{"https://cars-trader.vercel.app/"}) {
+		t.Fatal("expected trailing slash to be ignored")
+	}
 }

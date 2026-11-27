@@ -41,6 +41,13 @@ interface Envelope<T> {
   error?: { code: string; message: string; fields?: Record<string, string> };
 }
 
+// Collection payloads are validated before they reach React state: an empty list
+// is [] on the wire, and anything else (null from an older API, a malformed
+// envelope) becomes [] instead of crashing a .map() during render.
+function asList<T>(value: T[] | null | undefined): T[] {
+  return Array.isArray(value) ? value : [];
+}
+
 // Failed attempts on these endpoints must not clear an existing session.
 const AUTH_PATHS = ["/auth/login", "/auth/signup", "/auth/forgot-password", "/auth/reset-password"];
 
@@ -133,15 +140,23 @@ export const api = {
   removeFavorite: (vehicleId: string) => request<{ favorite: boolean }>(`/favorites/${vehicleId}`, { method: "DELETE" }),
 
   // messaging
-  conversations: () => request<Conversation[]>("/conversations"),
+  conversations: () =>
+    request<Conversation[]>("/conversations").then(({ data, meta }) => ({ data: asList(data), meta })),
   // Public people directory used by the Messages screen.
   chatUsers: (page = 1, pageSize = 24) =>
-    request<ChatDirectoryUser[]>(`/chat/users?page=${page}&pageSize=${pageSize}`),
+    request<ChatDirectoryUser[]>(`/chat/users?page=${page}&pageSize=${pageSize}`).then(({ data, meta }) => ({
+      data: asList(data),
+      meta,
+    })),
   startConversation: (vehicleId: string) =>
     request<{ id: string }>("/conversations", { method: "POST", body: JSON.stringify({ vehicleId }) }),
   startDirectConversation: (userId: string) =>
     request<{ id: string }>("/conversations", { method: "POST", body: JSON.stringify({ userId }) }),
-  messages: (conversationId: string) => request<Message[]>(`/conversations/${conversationId}/messages`),
+  messages: (conversationId: string) =>
+    request<Message[]>(`/conversations/${conversationId}/messages`).then(({ data, meta }) => ({
+      data: asList(data).map((m) => ({ ...m, readBy: asList(m.readBy) })),
+      meta,
+    })),
   sendMessage: (conversationId: string, body: string) =>
     request<Message>(`/conversations/${conversationId}/messages`, { method: "POST", body: JSON.stringify({ body }) }),
   readConversation: (conversationId: string) =>

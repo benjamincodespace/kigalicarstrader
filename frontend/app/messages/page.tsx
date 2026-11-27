@@ -35,6 +35,7 @@ function MessagesView() {
   const [offline, setOffline] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(initial);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [loadingMessages, setLoadingMessages] = useState(false);
   const [draft, setDraft] = useState("");
   const [typingLabel, setTypingLabel] = useState("");
   const [sending, setSending] = useState(false);
@@ -144,13 +145,22 @@ function MessagesView() {
 
   useEffect(() => {
     if (!activeId || !user || offline) return;
+    let active = true;
+    setLoadingMessages(true);
     api
       .messages(activeId)
       .then(({ data }) => {
+        // data is always an array (the API sends [] and the client validates it);
+        // never replace the list with null.
+        if (!active) return;
         setMessages(data);
         void api.readConversation(activeId).catch(() => undefined);
       })
-      .catch(() => setMessages([]));
+      .catch(() => active && setMessages([]))
+      .finally(() => active && setLoadingMessages(false));
+    return () => {
+      active = false;
+    };
   }, [activeId, user, offline]);
 
   useEffect(() => {
@@ -162,8 +172,11 @@ function MessagesView() {
       const payload = event.payload ?? {};
       if (event.type === "message") {
         const conversationId = String(payload.conversationId ?? "");
-        const message = payload.message as Message | undefined;
-        if (!message) return;
+        const incoming = payload.message as Message | undefined;
+        if (!incoming || !conversationId) return;
+        // Realtime frames bypass the API client, so read receipts arriving on a
+        // socket are normalised the same way (an old message can have a null readBy).
+        const message: Message = { ...incoming, readBy: Array.isArray(incoming.readBy) ? incoming.readBy : [] };
         if (conversationId === activeId) {
           setMessages((prev) => (prev.some((m) => m.id === message.id) ? prev : [...prev, message]));
           if (message.senderId !== user?.id) void api.readConversation(conversationId).catch(() => undefined);
@@ -181,9 +194,10 @@ function MessagesView() {
         if (reader && reader !== user?.id) {
           // The other person opened the thread: turn our ticks blue.
           setMessages((prev) =>
-            prev.map((m) =>
-              m.senderId === user?.id && !m.readBy.includes(reader) ? { ...m, readBy: [...m.readBy, reader] } : m,
-            ),
+            prev.map((m) => {
+              const readBy = m.readBy ?? [];
+              return m.senderId === user?.id && !readBy.includes(reader) ? { ...m, readBy: [...readBy, reader] } : m;
+            }),
           );
         }
       }
@@ -205,6 +219,7 @@ function MessagesView() {
   function openConversation(id: string) {
     setActiveId(id);
     setMessages([]);
+    setLoadingMessages(true);
     setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, unread: 0 } : c)));
   }
 
@@ -502,7 +517,7 @@ function MessagesView() {
                 </div>
               );
             })}
-            {messages.length === 0 && (
+            {!loadingMessages && messages.length === 0 && (
               <p className="pt-8 text-center text-[11px] text-ink/50">No messages yet — say hello to {active.otherUser.name}.</p>
             )}
             {typingLabel && <p className="text-[10px] italic text-ink/45">{typingLabel}</p>}

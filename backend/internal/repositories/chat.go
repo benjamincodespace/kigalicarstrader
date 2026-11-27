@@ -167,7 +167,9 @@ func (s *Store) ListConversations(ctx context.Context, userID primitive.ObjectID
 	}
 	defer cur.Close(ctx)
 
-	var out []ConversationView
+	// Always an allocated slice: an empty list must serialise as [] and never as
+	// null, because the client renders conversation lists with .map().
+	out := make([]ConversationView, 0, pageSize)
 	if err := cur.All(ctx, &out); err != nil {
 		return nil, 0, err
 	}
@@ -217,13 +219,22 @@ func (s *Store) ListMessages(ctx context.Context, conversationID primitive.Objec
 		return nil, 0, err
 	}
 	defer cur.Close(ctx)
-	var out []models.Message
+	// A thread with no messages must answer with [] rather than null: the client
+	// renders the list with .map() and rejects a null payload.
+	out := make([]models.Message, 0, pageSize)
 	if err := cur.All(ctx, &out); err != nil {
 		return nil, 0, err
 	}
 	// Return oldest-first for chat rendering.
 	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
 		out[i], out[j] = out[j], out[i]
+	}
+	// Messages written before read receipts existed can hold a null readBy; hand
+	// the client an empty array so read-state checks never run on null.
+	for i := range out {
+		if out[i].ReadBy == nil {
+			out[i].ReadBy = make([]primitive.ObjectID, 0)
+		}
 	}
 	return out, total, nil
 }
