@@ -58,6 +58,7 @@ export default function VehiclePage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [idx, setIdx] = useState(0);
+  const [photoDir, setPhotoDir] = useState<1 | -1>(1);
   const [full, setFull] = useState(false);
   const [liked, setLiked] = useState(false);
   const [notice, setNotice] = useState("");
@@ -101,8 +102,14 @@ export default function VehiclePage() {
     if (!full) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") setFull(false);
-      if (e.key === "ArrowRight") setIdx((i) => (i + 1) % Math.max(detail?.vehicle.images.length ?? 1, 1));
-      if (e.key === "ArrowLeft") setIdx((i) => (i - 1 + Math.max(detail?.vehicle.images.length ?? 1, 1)) % Math.max(detail?.vehicle.images.length ?? 1, 1));
+      if (e.key === "ArrowRight") {
+        setPhotoDir(1);
+        setIdx((i) => (i + 1) % Math.max(detail?.vehicle.images.length ?? 1, 1));
+      }
+      if (e.key === "ArrowLeft") {
+        setPhotoDir(-1);
+        setIdx((i) => (i - 1 + Math.max(detail?.vehicle.images.length ?? 1, 1)) % Math.max(detail?.vehicle.images.length ?? 1, 1));
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -141,6 +148,10 @@ export default function VehiclePage() {
   const { vehicle, seller, rating } = detail;
   const name = `${vehicle.make} ${vehicle.model}`;
   const images = vehicle.images;
+  const showPhoto = (next: number) => {
+    setPhotoDir(next >= idx ? 1 : -1);
+    setIdx(next);
+  };
   const isOwner = user?.id === seller.id;
   const isAdmin = user?.role === "admin";
   const canManage = isOwner || isAdmin;
@@ -597,18 +608,25 @@ export default function VehiclePage() {
 
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-3" onClick={(e) => e.stopPropagation()}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={images[idx]!.url} alt={name} className="max-h-full max-w-full rounded-2xl object-contain" />
+            <img
+              key={`${idx}-${images[idx]!.url}`}
+              src={images[idx]!.url}
+              alt={name}
+              className={`max-h-full max-w-full rounded-2xl object-contain ${
+                photoDir === 1 ? "photo-in-next" : "photo-in-prev"
+              }`}
+            />
             {images.length > 1 && (
               <>
                 <button
-                  onClick={() => setIdx((i) => (i - 1 + images.length) % images.length)}
+                  onClick={() => showPhoto((idx - 1 + images.length) % images.length)}
                   aria-label="Previous photo"
                   className="absolute left-2 grid size-10 place-items-center rounded-full bg-black/50 text-white backdrop-blur"
                 >
                   <ArrowLeft className="size-5" />
                 </button>
                 <button
-                  onClick={() => setIdx((i) => (i + 1) % images.length)}
+                  onClick={() => showPhoto((idx + 1) % images.length)}
                   aria-label="Next photo"
                   className="absolute right-2 grid size-10 place-items-center rounded-full bg-black/50 text-white backdrop-blur"
                 >
@@ -626,7 +644,7 @@ export default function VehiclePage() {
               {images.map((img, i) => (
                 <button
                   key={`preview-${img.url}-${i}`}
-                  onClick={() => setIdx(i)}
+                  onClick={() => showPhoto(i)}
                   aria-label={`Preview photo ${i + 1}`}
                   aria-current={i === idx}
                   className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 ${

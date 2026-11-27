@@ -137,7 +137,7 @@ export default function SellPage() {
       </section>
 
       <div className="px-3">
-        <div className="pt-6" />
+        <div className="pt-7" />
 
         <div className="rounded-2xl bg-white p-4 text-ink">
           <div className="flex items-center gap-2">
