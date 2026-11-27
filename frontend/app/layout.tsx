@@ -39,6 +39,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <AuthProvider>
           {children}
+          <footer className="mx-auto w-full max-w-[460px] pb-[calc(80px+env(safe-area-inset-bottom))] pt-4 text-center">
+            <a
+              href="https://blobewebsite.blobeinc.workers.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[10px] font-semibold text-green-600 hover:underline"
+            >
+              Powered by Blobe Inc
+            </a>
+          </footer>
           <BottomNav />
         </AuthProvider>
       </body>

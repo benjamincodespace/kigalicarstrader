@@ -34,13 +34,13 @@ export default function AdminPage() {
       .analytics(30)
       .catch(() => undefined)
       .finally(() => undefined);
-    fetch("/api/v1/admin/dashboard", { credentials: "include" })
-      .then((r) => r.json())
-      .then((body) => setDashboard(body.data as Dashboard))
+    api
+      .adminDashboard()
+      .then(({ data }) => setDashboard(data as Dashboard))
       .catch(() => setError("Could not load the dashboard"));
-    fetch("/api/v1/admin/vehicles?pageSize=12", { credentials: "include" })
-      .then((r) => r.json())
-      .then((body) => setVehicles((body.data as Vehicle[]) ?? []))
+    api
+      .adminVehicles()
+      .then(({ data }) => setVehicles(data ?? []))
       .catch(() => undefined);
     api.adminReports("open").then(({ data }) => setReports(data)).catch(() => undefined);
     api.adminUsers().then(({ data }) => setPeople(data)).catch(() => undefined);
@@ -102,13 +102,7 @@ export default function AdminPage() {
 
   async function setStatus(id: string, status: string) {
     try {
-      const res = await fetch(`/api/v1/admin/vehicles/${id}/status`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      if (!res.ok) throw new Error("failed");
+      await api.adminSetVehicleStatus(id, status);
       setVehicles((prev) => prev.map((v) => (v.id === id ? { ...v, status: status as Vehicle["status"] } : v)));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not update the listing");

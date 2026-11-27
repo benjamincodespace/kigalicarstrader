@@ -33,16 +33,7 @@ export default function ForgotPasswordPage() {
     setBusy(true);
     setError("");
     try {
-      await fetch("/api/v1/auth/reset-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, password }),
-      }).then(async (r) => {
-        if (!r.ok) {
-          const body = await r.json();
-          throw new Error(body?.error?.message ?? "Could not reset the password");
-        }
-      });
+      await api.resetPassword(token, password);
       setMessage("Password updated. You can log in now.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not reset the password");

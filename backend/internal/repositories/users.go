@@ -108,6 +108,35 @@ func (s *Store) CountUsers(ctx context.Context) (int64, error) {
 	return s.users().CountDocuments(ctx, bson.M{})
 }
 
+// ListChatUsers returns the public directory used to start a conversation.
+// Only display-safe fields are projected; phone numbers are never exposed.
+func (s *Store) ListChatUsers(ctx context.Context, excludeID primitive.ObjectID, q string, page, pageSize int) ([]ChatUser, int64, error) {
+	filter := bson.M{}
+	if !excludeID.IsZero() {
+		filter["_id"] = bson.M{"$ne": excludeID}
+	}
+	if q != "" {
+		filter["name"] = bson.M{"$regex": primitive.Regex{Pattern: q, Options: "i"}}
+	}
+	total, err := s.users().CountDocuments(ctx, filter)
+	if err != nil {
+		return nil, 0, err
+	}
+	opts := paginate(page, pageSize).
+		SetSort(bson.M{"createdAt": -1}).
+		SetProjection(bson.M{"name": 1, "avatarUrl": 1, "verified": 1})
+	cur, err := s.users().Find(ctx, filter, opts)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer cur.Close(ctx)
+	out := make([]ChatUser, 0, pageSize)
+	if err := cur.All(ctx, &out); err != nil {
+		return nil, 0, err
+	}
+	return out, total, nil
+}
+
 // IsDuplicateKey reports whether an error is a unique-index violation.
 func IsDuplicateKey(err error) bool {
 	return mongo.IsDuplicateKeyError(err)

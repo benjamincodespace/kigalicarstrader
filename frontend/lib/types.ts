@@ -74,10 +74,18 @@ export interface ChatUser {
   verified: boolean;
 }
 
+export interface ChatDirectoryUser {
+  id: string;
+  name: string;
+  avatarUrl?: string;
+  verified: boolean;
+}
+
 export interface Conversation {
   id: string;
   otherUser: ChatUser;
-  vehicle: {
+  // Direct person-to-person chats have no vehicle.
+  vehicle?: {
     id: string;
     make: string;
     model: string;

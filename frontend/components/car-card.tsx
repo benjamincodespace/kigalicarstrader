@@ -50,14 +50,14 @@ export function CarCard({
 
   const media = (
     <>
-      <span className="absolute left-2 top-2 z-10 rounded-full bg-ink px-2.5 py-0.5 text-[10px] font-bold capitalize text-white">
+      <span className="absolute left-2 top-2 z-10 rounded-full bg-ink/90 px-2.5 py-0.5 text-[10px] font-bold capitalize text-white shadow-sm backdrop-blur">
         {car.condition}
       </span>
       <button
         type="button"
         aria-label={liked ? "Remove from favourites" : "Add to favourites"}
         onClick={toggleFavorite}
-        className="absolute right-1 top-1 z-10 grid size-7 place-items-center rounded-full text-ink/70"
+        className="absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full bg-white/90 text-ink/70 shadow-sm backdrop-blur"
       >
         <Heart className={`size-4 ${liked ? "fill-ink text-ink" : ""}`} strokeWidth={2} />
       </button>
@@ -67,11 +67,11 @@ export function CarCard({
           src={car.images[0].url}
           alt={`${car.make} ${car.model}`}
           loading="lazy"
-          className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.03]"
+          className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center rounded-xl bg-muted text-ink/40">
-          <Car className="size-8" />
+        <div className="flex h-full w-full items-center justify-center bg-muted text-ink/40">
+          <Car className="size-10" />
         </div>
       )}
     </>
@@ -120,9 +120,11 @@ export function CarCard({
     return (
       <Link
         href={`/cars/${car.id}`}
-        className="group relative flex h-full gap-3 rounded-2xl border border-black/[0.06] bg-white p-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)]"
+        className="group relative flex h-full gap-3 overflow-hidden rounded-2xl border border-black/[0.06] bg-white p-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)]"
       >
-        <div className="relative h-28 w-[42%] shrink-0">{media}</div>
+        <div className="relative h-36 w-[46%] shrink-0 overflow-hidden rounded-xl bg-[#F4F4F5]">
+          {media}
+        </div>
         <div className="flex min-w-0 flex-1 flex-col py-0.5">
           {details}
           {error && (
@@ -130,7 +132,7 @@ export function CarCard({
               {error}
             </span>
           )}
-          {action}
+          <div className="mt-2 flex flex-1 flex-col justify-end">{action}</div>
         </div>
       </Link>
     );
@@ -139,16 +141,21 @@ export function CarCard({
   return (
     <Link
       href={`/cars/${car.id}`}
-      className="group relative flex h-full flex-col rounded-2xl border border-black/[0.06] bg-white p-2.5 pt-8 shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)]"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)]"
     >
-      <div className="relative h-28 w-full shrink-0">{media}</div>
-      {details}
-      {error && (
-        <span role="alert" className="mt-1 text-[8.5px] font-medium text-red-600">
-          {error}
-        </span>
-      )}
-      <div className="mt-2 flex flex-1 flex-col justify-end">{action}</div>
+      {/* Photo fills the full card width; the badges sit over the image. */}
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-[#F4F4F5]">
+        {media}
+      </div>
+      <div className="flex flex-1 flex-col p-2.5">
+        {details}
+        {error && (
+          <span role="alert" className="mt-1 text-[8.5px] font-medium text-red-600">
+            {error}
+          </span>
+        )}
+        <div className="mt-2 flex flex-1 flex-col justify-end">{action}</div>
+      </div>
     </Link>
   );
 }

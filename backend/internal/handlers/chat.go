@@ -19,12 +19,46 @@ func (h *Handler) Conversations(c *gin.Context) {
 	utils.Paged(c, items, page, pageSize, total)
 }
 
+// ChatUsers is the public people directory. Signed-out visitors can browse it;
+// the optional token only hides the viewer's own card.
+func (h *Handler) ChatUsers(c *gin.Context) {
+	page, pageSize := pageParams(c)
+	if pageSize > 24 {
+		pageSize = 24
+	}
+	items, total, err := h.Svc.ChatDirectory(c.Request.Context(), optionalUser(c), c.Query("q"), page, pageSize)
+	if err != nil {
+		utils.Internal(c)
+		return
+	}
+	utils.Paged(c, items, page, pageSize, total)
+}
+
 func (h *Handler) CreateConversation(c *gin.Context) {
 	var req struct {
-		VehicleID string `json:"vehicleId" binding:"required"`
+		VehicleID string `json:"vehicleId"`
+		UserID    string `json:"userId"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		utils.InvalidInput(c, "vehicleId is required")
+		utils.InvalidInput(c, "Choose a car or a person to start a chat")
+		return
+	}
+	if req.UserID != "" {
+		userID, ok := utils.ObjectID(req.UserID)
+		if !ok {
+			utils.InvalidInput(c, "Invalid userId")
+			return
+		}
+		conv, err := h.Svc.StartDirectConversation(c.Request.Context(), currentUser(c), userID)
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		utils.Created(c, conv)
+		return
+	}
+	if req.VehicleID == "" {
+		utils.InvalidInput(c, "vehicleId or userId is required")
 		return
 	}
 	vehicleID, ok := utils.ObjectID(req.VehicleID)

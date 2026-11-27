@@ -2,19 +2,31 @@
 
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Bell, ChevronDown, Headphones, Menu, MessageCircle, Send, User } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Bell,
+  ChevronDown,
+  Headphones,
+  Loader2,
+  Menu,
+  MessageCircle,
+  Send,
+  User,
+} from "lucide-react";
 import { Logo } from "@/components/logo";
-import { api, isOffline } from "@/lib/api";
+import { api, ApiError, isOffline } from "@/lib/api";
 import { demoConversations } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/format";
 import { useRealtime } from "@/lib/realtime";
-import type { Conversation, Message } from "@/lib/types";
+import type { ChatDirectoryUser, Conversation, Message } from "@/lib/types";
 
 function MessagesView() {
   const { user, loading } = useAuth();
   const params = useSearchParams();
+  const router = useRouter();
   const initial = params.get("c");
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -26,12 +38,19 @@ function MessagesView() {
   const [sending, setSending] = useState(false);
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [filterOpen, setFilterOpen] = useState(false);
+  const [people, setPeople] = useState<ChatDirectoryUser[]>([]);
+  const [peopleLoading, setPeopleLoading] = useState(true);
+  const [peoplePage, setPeoplePage] = useState(1);
+  const [peoplePages, setPeoplePages] = useState(1);
+  const [loadingMorePeople, setLoadingMorePeople] = useState(false);
+  const [openingChat, setOpeningChat] = useState("");
+  const [chatError, setChatError] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (loading) return;
     if (!user) {
-      setConversations(demoConversations);
+      setConversations([]);
       return;
     }
     api
@@ -49,6 +68,77 @@ function MessagesView() {
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, loading]);
+
+  // The people directory is public: signed-out visitors can see who is on the
+  // marketplace, and tapping a person takes them to login/signup.
+  useEffect(() => {
+    let active = true;
+    api
+      .chatUsers(1)
+      .then(({ data, meta }) => {
+        if (!active) return;
+        setPeople(data);
+        setPeoplePage(1);
+        setPeoplePages(meta?.totalPages ?? 1);
+      })
+      .catch(() => undefined)
+      .finally(() => active && setPeopleLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  async function loadMorePeople() {
+    if (loadingMorePeople) return;
+    setLoadingMorePeople(true);
+    try {
+      const next = peoplePage + 1;
+      const { data, meta } = await api.chatUsers(next);
+      setPeople((prev) => [...prev, ...data.filter((p) => !prev.some((x) => x.id === p.id))]);
+      setPeoplePage(next);
+      setPeoplePages(meta?.totalPages ?? 1);
+    } catch {
+      /* keep what is already listed */
+    } finally {
+      setLoadingMorePeople(false);
+    }
+  }
+
+  async function chatWithPerson(person: ChatDirectoryUser) {
+    if (!user) {
+      router.push("/login?redirect=/messages");
+      return;
+    }
+    setChatError("");
+    setOpeningChat(person.id);
+    try {
+      const { data } = await api.startDirectConversation(person.id);
+      let list: Conversation[] = [];
+      try {
+        list = (await api.conversations()).data;
+      } catch {
+        list = [];
+      }
+      if (!list.some((c) => c.id === data.id)) {
+        list = [
+          {
+            id: data.id,
+            otherUser: { id: person.id, name: person.name, avatarUrl: person.avatarUrl, verified: person.verified },
+            lastMessage: "",
+            lastMessageAt: new Date().toISOString(),
+            unread: 0,
+          },
+          ...list,
+        ];
+      }
+      setConversations(list);
+      openConversation(data.id);
+    } catch (err) {
+      setChatError(err instanceof ApiError ? err.message : "Could not start this chat");
+    } finally {
+      setOpeningChat("");
+    }
+  }
 
   useEffect(() => {
     if (!activeId || !user || offline) return;
@@ -94,6 +184,9 @@ function MessagesView() {
 
   	  const { connected, send } = useRealtime(onEvent, Boolean(user) && !offline);
 	  const active = conversations.find((c) => c.id === activeId) ?? null;
+	  // Direct chats come back with a zero ObjectID, not a real car.
+	  const activeVehicle =
+	    active?.vehicle?.id && active.vehicle.id !== "000000000000000000000000" ? active.vehicle : null;
 	  const visible = filter === "unread" ? conversations.filter((c) => c.unread > 0) : conversations;
 
   function openConversation(id: string) {
@@ -118,19 +211,6 @@ function MessagesView() {
     } finally {
       setSending(false);
     }
-  }
-
-  if (!loading && !user) {
-    return (
-      <main className="app-column flex min-h-screen flex-col items-center justify-center px-6 text-center">
-        <MessageCircle className="size-10" />
-        <h1 className="mt-4 text-2xl font-extrabold">Sign in to see your messages</h1>
-        <p className="mt-2 text-sm text-ink/60">Chat with buyers and sellers in real time.</p>
-        <Link href="/login?redirect=/messages" className="mt-5 rounded-full bg-ink px-6 py-2.5 text-sm font-bold text-white">
-          Login
-        </Link>
-      </main>
-    );
   }
 
   return (
@@ -218,9 +298,9 @@ function MessagesView() {
               }`}
             >
               <span className="relative shrink-0">
-                {t.otherUser.avatarUrl || t.vehicle.image ? (
+                {t.otherUser.avatarUrl || t.vehicle?.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={t.otherUser.avatarUrl ?? t.vehicle.image} alt="" className="size-12 rounded-full object-cover grayscale" />
+                  <img src={t.otherUser.avatarUrl ?? t.vehicle?.image} alt="" className="size-12 rounded-full object-cover grayscale" />
                 ) : (
                   <span className="grid size-12 place-items-center rounded-full bg-ink text-white">
                     <User className="size-7" strokeWidth={2.2} />
@@ -243,14 +323,109 @@ function MessagesView() {
               </span>
             </button>
           ))}
-          	          {visible.length === 0 && (
+          	          {visible.length === 0 && user && (
 	            <p className="rounded-2xl border border-dashed border-ink/15 p-8 text-center text-[12px] text-ink/55">
 	              {conversations.length === 0
-	                ? "No conversations yet. Message a seller from any listing."
+	                ? "No conversations yet. Pick someone below or message a seller from any listing."
 	                : "No unread conversations. You're all caught up."}
 	            </p>
 	          )}
         </div>
+
+        {!loading && !user && (
+          <div className="mt-4 rounded-2xl bg-[#F7F7F8] p-4 text-center">
+            <MessageCircle className="mx-auto size-7 text-ink/40" />
+            <p className="mt-2 text-[13.5px] font-extrabold">Sign in to see your chats</p>
+            <p className="mt-1 text-[10.5px] text-ink/55">
+              You can browse everyone below. Sign in to start a conversation.
+            </p>
+            <div className="mt-3 flex justify-center gap-2">
+              <Link href="/login?redirect=/messages" className="inline-flex h-8 items-center rounded-full bg-ink px-4 text-[10.5px] font-bold text-white">
+                Login
+              </Link>
+              <Link href="/signup" className="inline-flex h-8 items-center rounded-full border border-ink px-4 text-[10.5px] font-bold">
+                Sign up
+              </Link>
+            </div>
+          </div>
+        )}
+
+        <section className="mt-5">
+          <div className="flex items-end justify-between gap-2">
+            <h2 className="text-[15px] font-extrabold tracking-[-0.02em]">People on Kigali Car&apos;s Trade</h2>
+            <span className="shrink-0 text-[10px] font-medium text-ink/50">
+              {people.length} shown
+            </span>
+          </div>
+          <p className="mt-1 text-[10.5px] text-ink/55">Tap anyone to start a chat.</p>
+
+          {chatError && (
+            <p role="alert" className="mt-2 rounded-lg bg-red-50 px-2.5 py-1.5 text-[10px] font-medium text-red-600">
+              {chatError}
+            </p>
+          )}
+
+          {peopleLoading ? (
+            <div className="mt-2 space-y-2">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex items-center gap-3 rounded-2xl bg-[#F7F7F8] px-3 py-2.5">
+                  <span className="size-10 animate-pulse rounded-full bg-black/10" />
+                  <span className="h-3 w-32 animate-pulse rounded bg-black/10" />
+                </div>
+              ))}
+            </div>
+          ) : people.length ? (
+            <div className="mt-2 overflow-hidden rounded-2xl border border-ink/10 bg-white">
+              {people.map((person, i) => (
+                <button
+                  key={person.id}
+                  type="button"
+                  onClick={() => void chatWithPerson(person)}
+                  disabled={openingChat === person.id}
+                  className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-black/[0.03] disabled:opacity-60 ${
+                    i > 0 ? "border-t border-ink/[0.06]" : ""
+                  }`}
+                >
+                  <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-white">
+                    {person.avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={person.avatarUrl} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <User className="size-5" strokeWidth={2} />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1 truncate text-[12.5px] font-extrabold">
+                      <span className="truncate">{person.name}</span>
+                      {person.verified && <BadgeCheck className="size-3.5 shrink-0" strokeWidth={2.6} />}
+                    </span>
+                    <span className="mt-0.5 block text-[9.5px] text-ink/50">Registered member</span>
+                  </span>
+                  {openingChat === person.id ? (
+                    <Loader2 className="size-4 shrink-0 animate-spin" />
+                  ) : (
+                    <span className="shrink-0 rounded-full bg-ink px-3 py-1 text-[9.5px] font-bold text-white">Chat</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-2 rounded-2xl border border-dashed border-ink/15 p-6 text-center text-[11px] text-ink/55">
+              No other members to chat with yet.
+            </p>
+          )}
+
+          {peoplePage < peoplePages && (
+            <button
+              onClick={() => void loadMorePeople()}
+              disabled={loadingMorePeople}
+              className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-ink/20 text-[10.5px] font-bold disabled:opacity-50"
+            >
+              {loadingMorePeople ? <Loader2 className="size-3.5 animate-spin" /> : null}
+              {loadingMorePeople ? "Loading…" : "Show more people"}
+            </button>
+          )}
+        </section>
 
         <div className="mt-4 flex items-center gap-3 rounded-3xl bg-[#F1F1F3] px-4 py-4">
           <MessageCircle className="size-8 shrink-0" strokeWidth={1.7} />
@@ -273,13 +448,17 @@ function MessagesView() {
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13.5px] font-extrabold">{active.otherUser.name}</p>
               <p className="truncate text-[10px] text-ink/55">
-                {active.vehicle.make} {active.vehicle.model} · {active.vehicle.year}
+                {activeVehicle
+                  ? `${activeVehicle.make} ${activeVehicle.model} · ${activeVehicle.year}`
+                  : "Direct message"}
                 {connected ? " · online" : ""}
               </p>
             </div>
-            <Link href={`/cars/${active.vehicle.id}`} className="rounded-full bg-[#F2F2F3] px-3 py-1.5 text-[10px] font-bold">
-              View car
-            </Link>
+            {activeVehicle && (
+              <Link href={`/cars/${activeVehicle.id}`} className="rounded-full bg-[#F2F2F3] px-3 py-1.5 text-[10px] font-bold">
+                View car
+              </Link>
+            )}
           </header>
 
           <div className="flex-1 space-y-2 overflow-y-auto bg-[#FAFAFA] px-4 py-4">
