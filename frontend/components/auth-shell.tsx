@@ -23,9 +23,9 @@ export function AuthShell({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/images/hero-home.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[72%_center]" />
         <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(0,0,0,0.95)_0%,rgba(0,0,0,0.86)_40%,rgba(0,0,0,0.25)_100%)]" />
-        <div className="relative flex flex-col items-center px-5 pt-5 text-white">
+        <div className="relative flex flex-col items-center px-5 pt-5 text-white md:px-10 md:pt-8">
           <Logo />
-          <div className="mt-9 w-full max-w-[300px] self-start">
+          <div className="mt-9 w-full max-w-[300px] self-start md:mt-12 md:max-w-[520px] md:self-center">
             <h1 className="text-[36px] font-extrabold leading-[0.98] tracking-[-0.04em]">{heading}</h1>
             <p className="mt-2 text-[13.5px] leading-snug text-white/85">{subtitle}</p>
             <svg viewBox="0 0 120 10" className="mt-4 h-3 w-32" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
@@ -35,7 +35,7 @@ export function AuthShell({
         </div>
       </div>
 
-      <div className="relative -mt-10 rounded-t-[34px] bg-white px-5 pb-8 pt-12">
+      <div className="relative -mt-10 rounded-t-[34px] bg-white px-5 pb-8 pt-12 md:mx-auto md:mb-10 md:max-w-[520px] md:rounded-[34px] md:px-8 md:pb-10">
         <div className="absolute -top-7 left-1/2 grid size-14 -translate-x-1/2 place-items-center rounded-full bg-ink text-white ring-4 ring-white">
           <Icon className="size-6" strokeWidth={2.2} />
         </div>

@@ -99,7 +99,7 @@ export default function SellerPage() {
 
       {notice && <p className="bg-ink/90 px-4 py-1.5 text-center text-[10px] font-medium text-white">{notice}</p>}
 
-      <div className="px-3.5 pt-4">
+      <div className="px-3.5 pt-4 md:px-6 md:pt-6 lg:px-8">
         <div className="rounded-2xl bg-white p-5 text-center">
           <span className="mx-auto grid size-20 place-items-center overflow-hidden rounded-full bg-[#F1F1F2]">
             {seller.avatarUrl ? (
@@ -186,7 +186,7 @@ export default function SellerPage() {
         )}
 
         <p className="mb-2 mt-4 text-[12px] font-extrabold">Listings</p>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
           {cars.map((car) => (
             <CarCard key={car.id} car={car} />
           ))}

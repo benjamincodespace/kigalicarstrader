@@ -43,7 +43,7 @@ func Load() (*Config, error) {
 		MongoURI:            strings.TrimSpace(os.Getenv("MONGODB_URI")),
 		MongoDatabase:       env("MONGODB_DATABASE", "kigalicarstrader"),
 		JWTSecret:           strings.TrimSpace(os.Getenv("JWT_SECRET")),
-		JWTTTL:              envHours("JWT_TTL_HOURS", 24*7*time.Hour),
+		JWTTTL:              envDuration("JWT_TTL_HOURS", 24*7*time.Hour),
 		WSTicketTTL:         envDuration("WS_TICKET_TTL_SECONDS", 60*time.Second),
 		CloudinaryCloudName: strings.TrimSpace(os.Getenv("CLOUDINARY_CLOUD_NAME")),
 		CloudinaryAPIKey:    strings.TrimSpace(os.Getenv("CLOUDINARY_API_KEY")),
@@ -91,27 +91,6 @@ func envDuration(key string, fallback time.Duration) time.Duration {
 		return time.Duration(n) * time.Second
 	}
 	if d, err := time.ParseDuration(v); err == nil {
-		return d
-	}
-	return fallback
-}
-
-// envHours parses hour-based settings. A bare number means hours (the unit in
-// the variable name), so JWT_TTL_HOURS=168 is a week - not 168 seconds, which
-// would silently expire every session minutes after login. An explicit
-// duration such as "168h" or "7d" is honoured when parseable.
-func envHours(key string, fallback time.Duration) time.Duration {
-	v := strings.TrimSpace(os.Getenv(key))
-	if v == "" {
-		return fallback
-	}
-	if n, err := strconv.Atoi(v); err == nil {
-		if n <= 0 {
-			return fallback
-		}
-		return time.Duration(n) * time.Hour
-	}
-	if d, err := time.ParseDuration(v); err == nil && d > 0 {
 		return d
 	}
 	return fallback

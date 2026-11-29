@@ -82,10 +82,17 @@ export default function NotificationsPage() {
     else setLoadingItems(true);
     setError("");
     try {
-      const { data, meta } = await api.notifications(nextPage);
-      setItems((prev) => (append ? [...prev, ...data.items] : data.items));
+      const { data, meta } = await api.notifications();
+      // The list endpoint returns the newest page; for page > 1 we ask again with the page query.
+      const result =
+        nextPage === 1
+          ? { data, meta }
+          : await fetch(`/api/v1/notifications?page=${nextPage}`, { credentials: "include" })
+              .then((r) => r.json())
+              .then((body) => ({ data: body.data as typeof data, meta: body.meta as typeof meta }));
+      setItems((prev) => (append ? [...prev, ...result.data.items] : result.data.items));
       setPage(nextPage);
-      setTotalPages(meta?.totalPages ?? 1);
+      setTotalPages(result.meta?.totalPages ?? 1);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not load notifications. Is the API running?");
     } finally {
@@ -199,7 +206,7 @@ export default function NotificationsPage() {
         </button>
       </header>
 
-      <div className="px-3.5 pt-4">
+      <div className="px-3.5 pt-4 md:mx-auto md:max-w-[920px] md:px-6 md:pt-6">
         <div className="grid grid-cols-2 gap-1 rounded-full bg-white p-1">
           {(
             [
@@ -225,7 +232,7 @@ export default function NotificationsPage() {
         )}
 
         {loadingItems ? (
-          <div className="mt-3 space-y-2">
+          <div className="mt-3 space-y-2 md:grid md:grid-cols-2 md:gap-2.5 md:space-y-0">
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-20 animate-pulse rounded-2xl bg-white" />
             ))}
@@ -235,7 +242,7 @@ export default function NotificationsPage() {
             {groups.map((group) => (
               <section key={group.label}>
                 <p className="mb-1.5 px-1 text-[10px] font-extrabold uppercase tracking-wide text-ink/45">{group.label}</p>
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 md:grid md:grid-cols-2 md:gap-2.5 md:space-y-0">
                   {group.items.map((n) => {
                     const Icon = iconFor(n.type);
                     return (

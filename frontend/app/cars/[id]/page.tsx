@@ -58,7 +58,6 @@ export default function VehiclePage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [idx, setIdx] = useState(0);
-  const [photoDir, setPhotoDir] = useState<1 | -1>(1);
   const [full, setFull] = useState(false);
   const [liked, setLiked] = useState(false);
   const [notice, setNotice] = useState("");
@@ -98,23 +97,6 @@ export default function VehiclePage() {
     };
   }, [id]);
 
-  useEffect(() => {
-    if (!full) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setFull(false);
-      if (e.key === "ArrowRight") {
-        setPhotoDir(1);
-        setIdx((i) => (i + 1) % Math.max(detail?.vehicle.images.length ?? 1, 1));
-      }
-      if (e.key === "ArrowLeft") {
-        setPhotoDir(-1);
-        setIdx((i) => (i - 1 + Math.max(detail?.vehicle.images.length ?? 1, 1)) % Math.max(detail?.vehicle.images.length ?? 1, 1));
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [full, detail]);
-
   function flash(message: string, ok = false) {
     setNotice(message);
     setNoticeOk(ok);
@@ -148,10 +130,6 @@ export default function VehiclePage() {
   const { vehicle, seller, rating } = detail;
   const name = `${vehicle.make} ${vehicle.model}`;
   const images = vehicle.images;
-  const showPhoto = (next: number) => {
-    setPhotoDir(next >= idx ? 1 : -1);
-    setIdx(next);
-  };
   const isOwner = user?.id === seller.id;
   const isAdmin = user?.role === "admin";
   const canManage = isOwner || isAdmin;
@@ -288,7 +266,8 @@ export default function VehiclePage() {
   const message = `Hello, I'm interested in your ${vehicle.year} ${name} on Kigali Car's Trade.`;
 
   return (
-    <main className="app-column relative bg-white pb-28">
+    <main className="app-column relative bg-white pb-28 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:px-8 lg:pb-12 lg:pt-6">
+      <div className="lg:sticky lg:top-6 lg:overflow-hidden lg:rounded-3xl">
       <div className="relative bg-ink">
         {images[idx] ? (
           <button onClick={() => setFull(true)} className="block w-full" aria-label="View photo full screen">
@@ -347,8 +326,9 @@ export default function VehiclePage() {
           ))}
         </div>
       )}
+      </div>
 
-      <div className="px-5 pt-4">
+      <div className="px-5 pt-4 lg:px-0 lg:pt-0">
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-[27px] font-extrabold leading-tight tracking-[-0.035em]">{name}</h1>
           {seller.verified && (
@@ -586,7 +566,7 @@ export default function VehiclePage() {
         <div className="h-4" />
       </div>
 
-      <div className="fixed bottom-0 left-1/2 z-30 w-full max-w-[460px] -translate-x-1/2 border-t border-ink/10 bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+      <div className="fixed bottom-0 left-1/2 z-30 w-full max-w-[460px] -translate-x-1/2 border-t border-ink/10 bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 lg:hidden">
         <button
           onClick={() => (isOwner ? router.push("/messages") : void messageSeller())}
           className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-bold text-white"
@@ -596,76 +576,18 @@ export default function VehiclePage() {
       </div>
 
       {full && images[idx] && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-ink/95 backdrop-blur" onClick={() => setFull(false)}>
-          <div className="flex items-center justify-between px-4 pb-2 pt-[max(16px,env(safe-area-inset-top))] text-white">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
-              <Camera className="size-3.5" /> {idx + 1} / {images.length}
-            </span>
-            <button aria-label="Close" className="grid size-10 place-items-center rounded-full bg-white/15 text-white">
-              <X className="size-5" />
-            </button>
-          </div>
-
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-3" onClick={(e) => e.stopPropagation()}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              key={`${idx}-${images[idx]!.url}`}
-              src={images[idx]!.url}
-              alt={name}
-              className={`max-h-full max-w-full rounded-2xl object-contain ${
-                photoDir === 1 ? "photo-in-next" : "photo-in-prev"
-              }`}
-            />
-            {images.length > 1 && (
-              <>
-                <button
-                  onClick={() => showPhoto((idx - 1 + images.length) % images.length)}
-                  aria-label="Previous photo"
-                  className="absolute left-2 grid size-10 place-items-center rounded-full bg-black/50 text-white backdrop-blur"
-                >
-                  <ArrowLeft className="size-5" />
-                </button>
-                <button
-                  onClick={() => showPhoto((idx + 1) % images.length)}
-                  aria-label="Next photo"
-                  className="absolute right-2 grid size-10 place-items-center rounded-full bg-black/50 text-white backdrop-blur"
-                >
-                  <ArrowRight className="size-5" />
-                </button>
-              </>
-            )}
-          </div>
-
-          {images.length > 1 && (
-            <div
-              className="flex gap-2 overflow-x-auto px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 no-scrollbar"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {images.map((img, i) => (
-                <button
-                  key={`preview-${img.url}-${i}`}
-                  onClick={() => showPhoto(i)}
-                  aria-label={`Preview photo ${i + 1}`}
-                  aria-current={i === idx}
-                  className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 ${
-                    i === idx ? "border-white" : "border-white/25 opacity-70"
-                  }`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img.url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                  <span className="absolute bottom-0.5 right-0.5 grid size-4 place-items-center rounded-full bg-black/70 text-[8px] font-bold text-white">
-                    {i + 1}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink p-4" onClick={() => setFull(false)}>
+          <button aria-label="Close" className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-white/15 text-white">
+            <X className="size-5" />
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={images[idx]!.url} alt={name} className="max-h-full max-w-full rounded-2xl object-contain" />
         </div>
       )}
 
       {reportOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-end bg-black/50" onClick={() => setReportOpen(false)}>
-          <div className="w-full max-w-[460px] rounded-t-3xl bg-white p-5 pb-8 sm:mx-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 grid place-items-end bg-black/50 md:place-items-center md:p-6" onClick={() => setReportOpen(false)}>
+          <div className="w-full max-w-[460px] rounded-t-3xl bg-white p-5 pb-8 sm:mx-auto md:max-w-[560px] md:rounded-3xl md:p-7" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="text-[15px] font-extrabold">Report this listing</h3>
               <button aria-label="Close report dialog" onClick={() => setReportOpen(false)} className="grid size-8 place-items-center rounded-full bg-black/5">

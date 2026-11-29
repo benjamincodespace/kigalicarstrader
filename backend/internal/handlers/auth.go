@@ -1,9 +1,7 @@
 package handlers
 
 import (
-	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -17,27 +15,12 @@ const sessionCookie = "kct_token"
 
 func (h *Handler) setSession(c *gin.Context, token string) {
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(sessionCookie, token, int(h.Cfg.JWTTTL.Seconds()), "/", "", secureRequest(c), true)
+	c.SetCookie(sessionCookie, token, int(h.Cfg.JWTTTL.Seconds()), "/", "", h.Cfg.IsProduction(), true)
 }
 
 func (h *Handler) clearSession(c *gin.Context) {
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(sessionCookie, "", -1, "/", "", secureRequest(c), true)
-}
-
-// secureRequest decides the Secure cookie flag from the actual request scheme
-// instead of APP_ENV. A production-mode backend reached over plain HTTP (local
-// development, an internal proxy, a health check) would otherwise set a cookie
-// the browser silently refuses, making every action look unauthenticated.
-func secureRequest(c *gin.Context) bool {
-	if c.Request.TLS != nil {
-		return true
-	}
-	proto := c.GetHeader("X-Forwarded-Proto")
-	if i := strings.IndexByte(proto, ','); i >= 0 {
-		proto = proto[:i]
-	}
-	return strings.EqualFold(strings.TrimSpace(proto), "https")
+	c.SetCookie(sessionCookie, "", -1, "/", "", h.Cfg.IsProduction(), true)
 }
 
 type signupRequest struct {
@@ -93,13 +76,6 @@ func (h *Handler) Logout(c *gin.Context) {
 func (h *Handler) Me(c *gin.Context) {
 	u, err := h.Svc.Me(c.Request.Context(), currentUser(c))
 	if err != nil {
-		// A token for a deleted account is not a valid session: expire it so the
-		// client drops its cached identity instead of retrying forever.
-		if errors.Is(err, services.ErrNotFound) {
-			h.clearSession(c)
-			utils.Unauthorized(c, "Your account is no longer available. Please sign in again.")
-			return
-		}
 		fail(c, err)
 		return
 	}

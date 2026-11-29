@@ -1,7 +1,5 @@
-import { clearSessionToken, getSessionToken } from "./session";
 import type {
   AnalyticsOverview,
-  ChatDirectoryUser,
   CommentItem,
   Conversation,
   Message,
@@ -41,38 +39,16 @@ interface Envelope<T> {
   error?: { code: string; message: string; fields?: Record<string, string> };
 }
 
-// Collection payloads are validated before they reach React state: an empty list
-// is [] on the wire, and anything else (null from an older API, a malformed
-// envelope) becomes [] instead of crashing a .map() during render.
-function asList<T>(value: T[] | null | undefined): T[] {
-  return Array.isArray(value) ? value : [];
-}
-
-// Failed attempts on these endpoints must not clear an existing session.
-const AUTH_PATHS = ["/auth/login", "/auth/signup", "/auth/forgot-password", "/auth/reset-password"];
-
 async function request<T>(path: string, init: RequestInit = {}): Promise<{ data: T; meta?: Meta }> {
-  const token = AUTH_PATHS.some((prefix) => path.startsWith(prefix)) ? null : getSessionToken();
-
-  const send = (authToken: string | null) =>
-    fetch(`${BASE}${path}`, {
-      ...init,
-      credentials: "include",
-      headers: {
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
-        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-        ...(init.headers ?? {}),
-      },
-      cache: "no-store",
-    });
-
-  let res = await send(token);
-
-  // A stale stored token must not mask a valid cookie session, so retry once
-  // without it before declaring the session expired.
-  if (res.status === 401 && token) {
-    res = await send(null);
-  }
+  const res = await fetch(`${BASE}${path}`, {
+    ...init,
+    credentials: "include",
+    headers: {
+      ...(init.body ? { "Content-Type": "application/json" } : {}),
+      ...(init.headers ?? {}),
+    },
+    cache: "no-store",
+  });
 
   if (res.status === 204) return { data: undefined as T };
 
@@ -85,9 +61,6 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<{ data:
   }
 
   if (!res.ok || !body?.success) {
-    // Both the token and the cookie were rejected: drop stale client state so
-    // the UI stops showing a signed-in account that the server no longer knows.
-    if (res.status === 401 && token) clearSessionToken();
     throw new ApiError(
       res.status,
       body?.error?.code ?? "request_failed",
@@ -107,8 +80,6 @@ export const api = {
   logout: () => request<{ message: string }>("/auth/logout", { method: "POST" }),
   forgotPassword: (phone: string) =>
     request<{ message: string; resetToken?: string }>("/auth/forgot-password", { method: "POST", body: JSON.stringify({ phone }) }),
-  resetPassword: (token: string, password: string) =>
-    request<{ message: string }>("/auth/reset-password", { method: "POST", body: JSON.stringify({ token, password }) }),
   me: () => request<PublicUser>("/users/me"),
   updateMe: (patch: Partial<PublicUser> & { avatarPublicId?: string }) =>
     request<PublicUser>("/users/me", { method: "PATCH", body: JSON.stringify(patch) }),
@@ -140,36 +111,20 @@ export const api = {
   removeFavorite: (vehicleId: string) => request<{ favorite: boolean }>(`/favorites/${vehicleId}`, { method: "DELETE" }),
 
   // messaging
-  conversations: () =>
-    request<Conversation[]>("/conversations").then(({ data, meta }) => ({ data: asList(data), meta })),
-  // Public people directory used by the Messages screen.
-  chatUsers: (page = 1, pageSize = 24) =>
-    request<ChatDirectoryUser[]>(`/chat/users?page=${page}&pageSize=${pageSize}`).then(({ data, meta }) => ({
-      data: asList(data),
-      meta,
-    })),
+  conversations: () => request<Conversation[]>("/conversations"),
   startConversation: (vehicleId: string) =>
     request<{ id: string }>("/conversations", { method: "POST", body: JSON.stringify({ vehicleId }) }),
-  startDirectConversation: (userId: string) =>
-    request<{ id: string }>("/conversations", { method: "POST", body: JSON.stringify({ userId }) }),
-  messages: (conversationId: string) =>
-    request<Message[]>(`/conversations/${conversationId}/messages`).then(({ data, meta }) => ({
-      data: asList(data).map((m) => ({ ...m, readBy: asList(m.readBy) })),
-      meta,
-    })),
+  messages: (conversationId: string) => request<Message[]>(`/conversations/${conversationId}/messages`),
   sendMessage: (conversationId: string, body: string) =>
     request<Message>(`/conversations/${conversationId}/messages`, { method: "POST", body: JSON.stringify({ body }) }),
   readConversation: (conversationId: string) =>
     request<{ updated: number }>(`/conversations/${conversationId}/read`, { method: "PATCH" }),
 
   // notifications
-  notifications: (page = 1, unreadOnly = false) => {
-    const qs = new URLSearchParams({ page: String(page) });
-    if (unreadOnly) qs.set("unread", "true");
-    return request<{ items: NotificationItem[]; unreadMessages: number; unreadNotifications: number }>(
-      `/notifications?${qs}`,
-    );
-  },
+  notifications: (unreadOnly = false) =>
+    request<{ items: NotificationItem[]; unreadMessages: number; unreadNotifications: number }>(
+      `/notifications${unreadOnly ? "?unread=true" : ""}`,
+    ),
   readNotification: (id: string) => request<{ read: boolean }>(`/notifications/${id}/read`, { method: "PATCH" }),
   readAllNotifications: () => request<{ updated: number }>("/notifications/read-all", { method: "PATCH" }),
   deleteNotification: (id: string) => request<{ deleted: boolean }>(`/notifications/${id}`, { method: "DELETE" }),
@@ -184,12 +139,6 @@ export const api = {
     request<SavedSearch>("/users/me/saved-searches", { method: "POST", body: JSON.stringify({ name, params }) }),
   deleteSavedSearch: (id: string) => request<void>(`/users/me/saved-searches/${id}`, { method: "DELETE" }),
 
-  adminDashboard: () => request<unknown>("/admin/dashboard"),
-  adminVehicles: (status = "", pageSize = 12) => {
-    const qs = new URLSearchParams({ pageSize: String(pageSize) });
-    if (status) qs.set("status", status);
-    return request<Vehicle[]>(`/admin/vehicles?${qs}`);
-  },
   adminUsers: (q = "") => request<PublicUser[]>(`/admin/users?pageSize=20${q ? `&q=${encodeURIComponent(q)}` : ""}`),
   adminVerifyUser: (id: string, verified: boolean) =>
     request<PublicUser>(`/admin/users/${id}/verify`, { method: "PATCH", body: JSON.stringify({ verified }) }),

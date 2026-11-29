@@ -22,7 +22,6 @@ export function socketBase(): string {
  */
 export function useRealtime(onEvent: (event: RealtimeEvent) => void, enabled = true) {
   const { user } = useAuth();
-  const userId = user?.id ?? null;
   const handlerRef = useRef(onEvent);
   const socketRef = useRef<WebSocket | null>(null);
   const [connected, setConnected] = useState(false);
@@ -31,10 +30,8 @@ export function useRealtime(onEvent: (event: RealtimeEvent) => void, enabled = t
     handlerRef.current = onEvent;
   }, [onEvent]);
 
-  // Keyed on the account id, not the user object: a profile refresh replaces the
-  // object with an equal copy and must not tear down a socket mid-handshake.
   useEffect(() => {
-    if (!userId || !enabled) return;
+    if (!user || !enabled) return;
     let closed = false;
     let attempt = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -65,13 +62,7 @@ export function useRealtime(onEvent: (event: RealtimeEvent) => void, enabled = t
             timer = setTimeout(connect, delay);
           }
         };
-        // A rejected handshake (bad ticket, origin not allowed) fires error and
-        // then close, which schedules the retry. Closing a CONNECTING socket here
-        // aborts the handshake and reports "closed before the connection was
-        // established", hiding the real status code.
-        ws.onerror = () => {
-          if (ws.readyState === WebSocket.OPEN) ws.close();
-        };
+        ws.onerror = () => ws.close();
       } catch {
         if (!closed) timer = setTimeout(connect, 5000);
       }
@@ -84,7 +75,7 @@ export function useRealtime(onEvent: (event: RealtimeEvent) => void, enabled = t
       socketRef.current?.close();
       socketRef.current = null;
     };
-  }, [userId, enabled]);
+  }, [user, enabled]);
 
   const send = useCallback((payload: Record<string, unknown>) => {
     const ws = socketRef.current;

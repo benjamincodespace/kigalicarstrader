@@ -74,9 +74,7 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	me.POST("/favorites/:vehicleId", h.AddFavorite)
 	me.DELETE("/favorites/:vehicleId", h.RemoveFavorite)
 
-	// Messaging. The people directory is public so signed-out visitors can see
-	// who is on the marketplace; starting a chat still requires an account.
-	api.GET("/chat/users", optional, h.ChatUsers)
+	// Messaging
 	me.GET("/conversations", h.Conversations)
 	me.POST("/conversations", h.CreateConversation)
 	me.GET("/conversations/:id/messages", h.ConversationMessages)

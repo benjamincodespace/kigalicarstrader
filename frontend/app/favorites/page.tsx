@@ -48,7 +48,7 @@ export default function FavoritesPage() {
         <Heart className="size-5 fill-white" />
       </header>
 
-      <div className="px-3.5 pt-4">
+      <div className="px-3.5 pt-4 md:px-6 md:pt-6 lg:px-8">
         {!loading && !user ? (
           <div className="rounded-2xl bg-white p-8 text-center">
             <p className="text-sm font-bold">Sign in to save cars</p>
@@ -58,7 +58,7 @@ export default function FavoritesPage() {
             </Link>
           </div>
         ) : loadingCars ? (
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-56 animate-pulse rounded-2xl bg-white" />
             ))}
@@ -70,7 +70,7 @@ export default function FavoritesPage() {
                 Showing sample favourites — the API is offline
               </p>
             )}
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
               {cars.map((car) => (
                 <CarCard key={car.id} car={car} onFavoriteChange={load} />
               ))}

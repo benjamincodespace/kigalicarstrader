@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, useRef, useState } from "react";
 import {
+  Camera,
+  Check,
   ChevronDown,
   Fuel,
   Gauge,
@@ -28,6 +30,7 @@ export default function SellPage() {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [step, setStep] = useState(1);
   const [images, setImages] = useState<VehicleImage[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -114,14 +117,14 @@ export default function SellPage() {
     <main className="app-column-dark relative overflow-hidden pb-24 text-white">
       <section className="relative">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/hero-cars.jpg" alt="" className="absolute inset-0 h-[260px] w-full object-cover object-[70%_center] opacity-80" />
-        <div className="absolute inset-0 h-[260px] bg-[linear-gradient(90deg,rgba(0,0,0,0.96)_0%,rgba(0,0,0,0.86)_45%,rgba(0,0,0,0.25)_100%)]" />
-        <div className="relative px-4 pb-4 pt-4">
+        <img src="/images/hero-cars.jpg" alt="" className="absolute inset-0 h-[260px] w-full object-cover object-[70%_center] opacity-80 md:h-[340px]" />
+        <div className="absolute inset-0 h-[260px] bg-[linear-gradient(90deg,rgba(0,0,0,0.96)_0%,rgba(0,0,0,0.86)_45%,rgba(0,0,0,0.25)_100%)] md:h-[340px]" />
+        <div className="relative px-4 pb-4 pt-4 md:px-10 md:pb-8 md:pt-6">
           <div className="flex items-start justify-between">
             <Logo size="sm" />
           </div>
-          <div className="mt-6 max-w-[240px]">
-            <h1 className="text-[33px] font-extrabold leading-[0.98] tracking-[-0.04em]">
+          <div className="mt-6 max-w-[240px] md:mt-10 md:max-w-[420px]">
+            <h1 className="text-[33px] font-extrabold leading-[0.98] tracking-[-0.04em] md:text-[48px]">
               Sell Your Car
               <br />
               in Minutes!
@@ -136,10 +139,34 @@ export default function SellPage() {
         </div>
       </section>
 
-      <div className="px-3">
-        <div className="pt-7" />
+      <div className="px-3 md:mx-auto md:max-w-[860px] md:px-6">
+        <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 text-ink">
+          {[
+            { n: 1, label: "Add Photos", icon: Camera },
+            { n: 2, label: "Car Details", icon: Tag },
+            { n: 3, label: "Publish Ad", icon: Check },
+          ].map((s, i) => {
+            const Icon = s.icon;
+            const active = step === s.n;
+            return (
+              <div key={s.n} className="flex flex-1 items-center">
+                <button onClick={() => setStep(s.n)} className="flex flex-col items-center gap-1">
+                  <span
+                    className={`grid size-8 place-items-center rounded-full ${
+                      active ? "bg-ink text-white ring-2 ring-ink ring-offset-2" : "border border-ink/25 text-ink/70"
+                    }`}
+                  >
+                    {active ? <Icon className="size-4" /> : <span className="text-[11px] font-bold">{s.n}</span>}
+                  </span>
+                  <span className={`text-center text-[9px] font-semibold ${active ? "text-ink" : "text-ink/45"}`}>{s.label}</span>
+                </button>
+                {i < 2 && <span className="mx-2 h-px flex-1 bg-ink/15" />}
+              </div>
+            );
+          })}
+        </div>
 
-        <div className="rounded-2xl bg-white p-4 text-ink">
+        <div className="mt-3 rounded-2xl bg-white p-4 text-ink">
           <div className="flex items-center gap-2">
             <Tag className="size-5" strokeWidth={2.2} />
             <div>

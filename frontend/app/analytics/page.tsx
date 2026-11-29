@@ -124,7 +124,7 @@ export default function AnalyticsPage() {
 
       {shareNote && <p className="bg-ink px-4 py-1.5 text-center text-[10px] font-medium text-white">{shareNote}</p>}
 
-      <div className="px-3.5 pt-2">
+      <div className="px-3.5 pt-2 md:mx-auto md:max-w-[920px] md:px-6 md:pt-5">
         <div className="flex justify-end">
           <select
             value={range}

@@ -128,7 +128,7 @@ export default function ReviewsPage() {
         </select>
       </header>
 
-      <div className="px-3.5 pt-3">
+      <div className="px-3.5 pt-3 md:mx-auto md:max-w-[900px] md:px-6 md:pt-5">
         {offline && (
           <p className="mb-3 rounded-full bg-white px-3 py-1.5 text-center text-[9.5px] text-ink/60">
             Showing showroom examples — the API is offline
@@ -195,7 +195,7 @@ export default function ReviewsPage() {
           )}
         </div>
 
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 space-y-2 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
           {sorted.map((r) => (
             <div key={r.id} className="flex items-start gap-3 rounded-2xl bg-white p-3">
               <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#F1F1F2] text-[10px] font-bold">

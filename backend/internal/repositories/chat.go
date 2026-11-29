@@ -74,38 +74,6 @@ func (s *Store) FindOrCreateConversation(ctx context.Context, a, b, vehicleID pr
 	return &conv, nil
 }
 
-// FindOrCreateDirectConversation returns the thread between two people that is
-// not tied to a vehicle, creating it on first contact.
-func (s *Store) FindOrCreateDirectConversation(ctx context.Context, a, b primitive.ObjectID) (*models.Conversation, error) {
-	filter := bson.M{
-		"participants": bson.M{"$all": []primitive.ObjectID{a, b}, "$size": 2},
-		"vehicleId":    primitive.NilObjectID,
-	}
-	var existing models.Conversation
-	err := s.conversations().FindOne(ctx, filter).Decode(&existing)
-	if err == nil {
-		return &existing, nil
-	}
-	if err != mongo.ErrNoDocuments {
-		return nil, err
-	}
-
-	now := time.Now().UTC()
-	conv := models.Conversation{
-		Participants:  []primitive.ObjectID{a, b},
-		VehicleID:     primitive.NilObjectID,
-		LastMessageAt: now,
-		CreatedAt:     now,
-		UpdatedAt:     now,
-	}
-	res, err := s.conversations().InsertOne(ctx, conv)
-	if err != nil {
-		return nil, err
-	}
-	conv.ID = res.InsertedID.(primitive.ObjectID)
-	return &conv, nil
-}
-
 func (s *Store) ConversationByID(ctx context.Context, id primitive.ObjectID) (*models.Conversation, error) {
 	var c models.Conversation
 	if err := s.conversations().FindOne(ctx, bson.M{"_id": id}).Decode(&c); err != nil {
@@ -167,9 +135,7 @@ func (s *Store) ListConversations(ctx context.Context, userID primitive.ObjectID
 	}
 	defer cur.Close(ctx)
 
-	// Always an allocated slice: an empty list must serialise as [] and never as
-	// null, because the client renders conversation lists with .map().
-	out := make([]ConversationView, 0, pageSize)
+	var out []ConversationView
 	if err := cur.All(ctx, &out); err != nil {
 		return nil, 0, err
 	}
@@ -219,22 +185,13 @@ func (s *Store) ListMessages(ctx context.Context, conversationID primitive.Objec
 		return nil, 0, err
 	}
 	defer cur.Close(ctx)
-	// A thread with no messages must answer with [] rather than null: the client
-	// renders the list with .map() and rejects a null payload.
-	out := make([]models.Message, 0, pageSize)
+	var out []models.Message
 	if err := cur.All(ctx, &out); err != nil {
 		return nil, 0, err
 	}
 	// Return oldest-first for chat rendering.
 	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
 		out[i], out[j] = out[j], out[i]
-	}
-	// Messages written before read receipts existed can hold a null readBy; hand
-	// the client an empty array so read-state checks never run on null.
-	for i := range out {
-		if out[i].ReadBy == nil {
-			out[i].ReadBy = make([]primitive.ObjectID, 0)
-		}
 	}
 	return out, total, nil
 }

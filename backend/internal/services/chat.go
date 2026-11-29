@@ -27,26 +27,6 @@ func (s *Service) StartConversation(ctx context.Context, buyerID, vehicleID prim
 	return s.Store.FindOrCreateConversation(ctx, buyerID, v.SellerID, vehicleID)
 }
 
-// StartDirectConversation opens (or reuses) a vehicle-free thread between two
-// accounts so any registered member can be messaged directly.
-func (s *Service) StartDirectConversation(ctx context.Context, senderID, recipientID primitive.ObjectID) (*models.Conversation, error) {
-	if senderID.IsZero() || recipientID.IsZero() || senderID == recipientID {
-		return nil, ErrInvalid
-	}
-	if _, err := s.Store.UserByID(ctx, recipientID); err != nil {
-		if err == mongo.ErrNoDocuments {
-			return nil, ErrNotFound
-		}
-		return nil, err
-	}
-	return s.Store.FindOrCreateDirectConversation(ctx, senderID, recipientID)
-}
-
-// ChatDirectory lists the registered accounts a user can start a chat with.
-func (s *Service) ChatDirectory(ctx context.Context, viewerID primitive.ObjectID, q string, page, pageSize int) ([]repositories.ChatUser, int64, error) {
-	return s.Store.ListChatUsers(ctx, viewerID, strings.TrimSpace(q), page, pageSize)
-}
-
 func (s *Service) Conversations(ctx context.Context, userID primitive.ObjectID, page, pageSize int) ([]repositories.ConversationView, int64, error) {
 	return s.Store.ListConversations(ctx, userID, page, pageSize)
 }

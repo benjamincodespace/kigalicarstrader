@@ -3,7 +3,6 @@ package websocket
 import (
 	"log"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -122,10 +121,6 @@ var upgrader = websocket.Upgrader{
 func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, userID string, allowedOrigins []string) (*Client, error) {
 	origin := r.Header.Get("Origin")
 	if origin != "" && !originAllowed(origin, allowedOrigins) {
-		// Browsers always send Origin on a WebSocket handshake, so a stale
-		// FRONTEND_URL rejects every socket while the proxied REST calls keep
-		// working. Log it: this is the only place the mismatch is visible.
-		log.Printf("websocket: rejected handshake from origin %q (FRONTEND_URL allows %v)", origin, allowedOrigins)
 		http.Error(w, "origin not allowed", http.StatusForbidden)
 		return nil, ErrOrigin
 	}
@@ -203,20 +198,10 @@ func (c *Client) Send(payload interface{}) {
 }
 
 func originAllowed(origin string, allowed []string) bool {
-	want := normalizeOrigin(origin)
 	for _, a := range allowed {
-		if a == "*" {
-			return true
-		}
-		if normalizeOrigin(a) == want {
+		if a == origin || a == "*" {
 			return true
 		}
 	}
 	return false
-}
-
-// normalizeOrigin keeps the comparison insensitive to the spellings deployment
-// configs drift on: letter case and a trailing slash.
-func normalizeOrigin(v string) string {
-	return strings.ToLower(strings.TrimRight(strings.TrimSpace(v), "/"))
 }

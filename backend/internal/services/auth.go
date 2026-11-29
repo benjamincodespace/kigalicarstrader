@@ -114,7 +114,6 @@ func (s *Service) Me(ctx context.Context, userID primitive.ObjectID) (*models.Us
 
 type ProfileUpdate struct {
 	Name      *string `json:"name"`
-	Phone     *string `json:"phone"`
 	Email     *string `json:"email"`
 	Bio       *string `json:"bio"`
 	Location  *string `json:"location"`
@@ -132,13 +131,6 @@ func (s *Service) UpdateProfile(ctx context.Context, userID primitive.ObjectID, 
 			return nil, ErrInvalid
 		}
 		update["name"] = name
-	}
-	if in.Phone != nil {
-		phone := utils.NormalizePhone(*in.Phone)
-		if phone == "" {
-			return nil, ErrInvalid
-		}
-		update["phone"] = phone
 	}
 	if in.Email != nil {
 		email := strings.TrimSpace(*in.Email)
@@ -169,15 +161,7 @@ func (s *Service) UpdateProfile(ctx context.Context, userID primitive.ObjectID, 
 	if len(update) == 0 {
 		return nil, ErrInvalid
 	}
-	u, err := s.Store.UpdateUser(ctx, userID, update)
-	if err != nil {
-		// The phone number is the account identifier and stays unique.
-		if repositories.IsDuplicateKey(err) {
-			return nil, ErrConflict
-		}
-		return nil, err
-	}
-	return u, nil
+	return s.Store.UpdateUser(ctx, userID, update)
 }
 
 // RequestPasswordReset stores a hashed, expiring token. Email delivery is not

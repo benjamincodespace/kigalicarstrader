@@ -29,7 +29,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className={`fixed bottom-0 left-1/2 z-40 w-full max-w-[460px] -translate-x-1/2 border-t pb-[env(safe-area-inset-bottom)] ${
+      className={`fixed bottom-0 left-1/2 z-40 w-full max-w-[460px] -translate-x-1/2 border-t pb-[env(safe-area-inset-bottom)] sm:max-w-[600px] md:bottom-4 md:max-w-[560px] md:rounded-full md:border md:px-2 md:pb-1 md:shadow-[0_12px_36px_rgba(0,0,0,0.22)] ${
         dark ? "border-white/15 bg-ink" : "border-black/10 bg-white"
       }`}
     >
@@ -69,16 +69,6 @@ export function BottomNav() {
           );
         })}
       </div>
-      <a
-        href="https://blobewebsite.blobeinc.workers.dev"
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`block pb-1 text-center text-[8px] font-semibold leading-tight hover:underline ${
-          dark ? "text-green-400" : "text-green-600"
-        }`}
-      >
-        Powered by Blobe Inc
-      </a>
     </nav>
   );
 }

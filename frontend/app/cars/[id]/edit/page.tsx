@@ -202,7 +202,7 @@ export default function EditVehiclePage() {
         <span className="w-8" />
       </header>
 
-      <div className="px-3.5 pt-4">
+      <div className="px-3.5 pt-4 md:mx-auto md:max-w-[860px] md:px-6 md:pt-6">
         <div className="rounded-2xl bg-white p-4">
           <p className="text-[12px] font-extrabold">
             {detail.vehicle.make} {detail.vehicle.model}

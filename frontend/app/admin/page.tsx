@@ -34,13 +34,13 @@ export default function AdminPage() {
       .analytics(30)
       .catch(() => undefined)
       .finally(() => undefined);
-    api
-      .adminDashboard()
-      .then(({ data }) => setDashboard(data as Dashboard))
+    fetch("/api/v1/admin/dashboard", { credentials: "include" })
+      .then((r) => r.json())
+      .then((body) => setDashboard(body.data as Dashboard))
       .catch(() => setError("Could not load the dashboard"));
-    api
-      .adminVehicles()
-      .then(({ data }) => setVehicles(data ?? []))
+    fetch("/api/v1/admin/vehicles?pageSize=12", { credentials: "include" })
+      .then((r) => r.json())
+      .then((body) => setVehicles((body.data as Vehicle[]) ?? []))
       .catch(() => undefined);
     api.adminReports("open").then(({ data }) => setReports(data)).catch(() => undefined);
     api.adminUsers().then(({ data }) => setPeople(data)).catch(() => undefined);
@@ -102,7 +102,13 @@ export default function AdminPage() {
 
   async function setStatus(id: string, status: string) {
     try {
-      await api.adminSetVehicleStatus(id, status);
+      const res = await fetch(`/api/v1/admin/vehicles/${id}/status`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) throw new Error("failed");
       setVehicles((prev) => prev.map((v) => (v.id === id ? { ...v, status: status as Vehicle["status"] } : v)));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not update the listing");
@@ -132,9 +138,9 @@ export default function AdminPage() {
         <span className="text-[9px] text-white/50">v1</span>
       </header>
 
-      <div className="px-3.5 pt-4">
+      <div className="px-3.5 pt-4 md:mx-auto md:max-w-[920px] md:px-6 md:pt-6">
         {error && <p className="mb-2 text-center text-[10.5px] text-red-600">{error}</p>}
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5 md:grid-cols-6 md:gap-3">
           {[
             { icon: Users, v: dashboard?.users ?? 0, l: "Users" },
             { icon: Car, v: dashboard?.vehicles ?? 0, l: "Vehicles" },
@@ -155,7 +161,7 @@ export default function AdminPage() {
         </div>
 
         <p className="mb-2 mt-4 text-[12px] font-extrabold">Moderate Listings</p>
-        <div className="space-y-2">
+        <div className="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0">
           {vehicles.map((v) => (
             <div key={v.id} className="flex items-center gap-3 rounded-2xl bg-white p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}

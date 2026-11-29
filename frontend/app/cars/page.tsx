@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bell, CarFront, ChevronDown, ChevronRight, LayoutGrid, List, Loader2, RefreshCw, Search, SlidersHorizontal, Tag, User, X } from "lucide-react";
+import { Bell, CarFront, ChevronDown, ChevronRight, Loader2, RefreshCw, Search, SlidersHorizontal, Tag, User, X } from "lucide-react";
 import { CarCard } from "@/components/car-card";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
@@ -17,7 +17,7 @@ const PAGE_SIZE = 6;
 function CarsView() {
   const params = useSearchParams();
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user } = useAuth();
 
   const q = params.get("q") ?? "";
   const condition = params.get("condition") ?? "";
@@ -36,7 +36,6 @@ function CarsView() {
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
   const [search, setSearch] = useState(q);
-  const [view, setView] = useState<"grid" | "list">("grid");
   const [sheet, setSheet] = useState(false);
   const [priceOpen, setPriceOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -54,15 +53,6 @@ function CarsView() {
   });
 
   useEffect(() => setSearch(q), [q]);
-
-  useEffect(() => {
-    const saved = window.localStorage.getItem("cars-view");
-    if (saved === "grid" || saved === "list") setView(saved);
-  }, []);
-
-  useEffect(() => {
-    window.localStorage.setItem("cars-view", view);
-  }, [view]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -85,7 +75,7 @@ function CarsView() {
       setCars(data);
       setMeta(m ?? null);
       setOffline(false);
-      if (mine && !authLoading && !user && data.length === 0) router.replace("/login?redirect=/cars?mine=true");
+      if (mine && !user && !loading && data.length === 0) router.replace("/login?redirect=/cars?mine=true");
     } catch (err) {
       if (isOffline(err)) {
         const filtered = demoVehicles.filter(
@@ -107,7 +97,7 @@ function CarsView() {
     } finally {
       setLoading(false);
     }
-  }, [q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, page, user, authLoading, router]);
+  }, [q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, page, user, loading, router]);
 
   useEffect(() => {
     void load();
@@ -184,27 +174,22 @@ function CarsView() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/images/hero-cars.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[62%_center] opacity-90" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.85)_0%,rgba(0,0,0,0.35)_38%,rgba(0,0,0,0.78)_100%)]" />
-        <div className="relative px-4 pb-7 pt-4">
+        <div className="relative px-4 pb-7 pt-4 md:px-8 md:pb-10 md:pt-6 lg:px-10">
           <div className="flex items-start justify-between">
             <Logo size="sm" />
             <div className="flex items-center gap-2 pt-0.5">
               <button aria-label="Search" onClick={() => document.getElementById("cars-search")?.focus()} className="grid size-9 place-items-center">
                 <Search className="size-[21px]" strokeWidth={2} />
               </button>
-              <Link href={user ? "/account" : "/login"} aria-label="Account" className="grid size-9 place-items-center overflow-hidden rounded-full bg-white text-ink">
-                {user?.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <User className="size-5" strokeWidth={2.2} />
-                )}
+              <Link href={user ? "/account" : "/login"} aria-label="Account" className="grid size-9 place-items-center rounded-full bg-white text-ink">
+                <User className="size-5" strokeWidth={2.2} />
               </Link>
             </div>
           </div>
 
-          <div className="mt-9">
-            <h1 className="text-[38px] font-extrabold leading-none tracking-[-0.045em]">{mine ? "My Listings" : "All Cars"}</h1>
-            <p className="mt-2 max-w-[175px] text-[14.5px] font-medium italic leading-[1.2]">
+          <div className="mt-9 md:mt-14">
+            <h1 className="text-[38px] font-extrabold leading-none tracking-[-0.045em] md:text-[56px]">{mine ? "My Listings" : "All Cars"}</h1>
+            <p className="mt-2 max-w-[175px] text-[14.5px] font-medium italic leading-[1.2] md:mt-3 md:max-w-[260px] md:text-[17px]">
               Discover the best cars
               <br />
               in Kigali
@@ -216,7 +201,7 @@ function CarsView() {
         </div>
       </section>
 
-      <div className="px-3.5 pt-4">
+      <div className="px-3.5 pt-4 md:px-6 md:pt-6 lg:px-8">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -237,7 +222,7 @@ function CarsView() {
           <button className="h-9 shrink-0 rounded-full bg-ink px-4 text-[11px] font-bold text-white">Search</button>
         </form>
 
-        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar md:flex-wrap md:overflow-visible">
           <button className={chip(!condition)} onClick={() => apply({ condition: undefined })}>
             All
           </button>
@@ -283,42 +268,16 @@ function CarsView() {
           </p>
         )}
 
-        <div className="mt-3 flex items-center justify-end gap-1.5">
-          <span className="mr-auto text-[10px] font-semibold uppercase tracking-wide text-ink/45">View</span>
-          <button
-            type="button"
-            aria-label="Grid view"
-            aria-pressed={view === "grid"}
-            onClick={() => setView("grid")}
-            className={`grid size-7 place-items-center rounded-full border transition ${
-              view === "grid" ? "border-ink bg-ink text-white" : "border-ink/15 bg-white text-ink"
-            }`}
-          >
-            <LayoutGrid className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            aria-label="Single column view"
-            aria-pressed={view === "list"}
-            onClick={() => setView("list")}
-            className={`grid size-7 place-items-center rounded-full border transition ${
-              view === "list" ? "border-ink bg-ink text-white" : "border-ink/15 bg-white text-ink"
-            }`}
-          >
-            <List className="size-3.5" />
-          </button>
-        </div>
-
         {loading ? (
-          <div className={`mt-3 grid gap-2.5 ${view === "grid" ? "grid-cols-2" : "grid-cols-1"}`}>
-            {Array.from({ length: view === "grid" ? 4 : 2 }).map((_, i) => (
-              <div key={i} className={`animate-pulse rounded-2xl bg-white ${view === "grid" ? "h-56" : "h-36"}`} />
+          <div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-56 animate-pulse rounded-2xl bg-white" />
             ))}
           </div>
         ) : cars.length ? (
-          <div className={`mt-3 grid items-stretch gap-2.5 ${view === "grid" ? "grid-cols-2" : "grid-cols-1"}`}>
+          <div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
             {cars.map((c) => (
-              <CarCard key={c.id} car={c} layout={view} />
+              <CarCard key={c.id} car={c} />
             ))}
           </div>
         ) : (
@@ -331,10 +290,10 @@ function CarsView() {
           </div>
         )}
 
-        <div className="h-40" />
+        <div className="h-40 md:h-32" />
       </div>
 
-      <div className="fixed bottom-[72px] left-1/2 z-30 w-full max-w-[460px] -translate-x-1/2 px-3.5">
+      <div className="fixed bottom-[72px] left-1/2 z-30 w-full max-w-[460px] -translate-x-1/2 px-3.5 md:bottom-[104px] md:max-w-[720px] md:px-6">
         <div className="flex items-center justify-between gap-2 rounded-full border border-black/10 bg-white px-3.5 py-2 shadow-[0_6px_22px_rgba(0,0,0,0.12)]">
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[10.5px] font-medium text-ink/70">
             <CarFront className="size-3.5" />
@@ -393,9 +352,9 @@ function CarsView() {
       )}
 
       {sheet && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50" onClick={() => setSheet(false)}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6" onClick={() => setSheet(false)}>
           <div
-            className="max-h-[85vh] w-full max-w-[460px] overflow-y-auto rounded-t-3xl bg-white p-5 pb-8"
+            className="max-h-[85vh] w-full max-w-[460px] overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 md:max-h-[80vh] md:max-w-[560px] md:rounded-3xl md:p-7"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
