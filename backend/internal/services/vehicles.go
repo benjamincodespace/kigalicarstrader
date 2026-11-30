@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"log"
 	"strings"
 	"time"
 
@@ -207,6 +208,13 @@ func (s *Service) DeleteVehicle(ctx context.Context, id, sellerID primitive.Obje
 	}
 	for _, img := range v.Images {
 		_ = s.Cloud.Delete(ctx, img.PublicID)
+	}
+	// The listing is already gone; clean the rows that referenced it without
+	// failing the request, but leave a trace when that cleanup breaks.
+	cleanupCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := s.Store.DeleteVehicleDependents(cleanupCtx, id); err != nil {
+		log.Printf("delete vehicle dependents %s: %v", id.Hex(), err)
 	}
 	return nil
 }
