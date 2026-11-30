@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Bell,
@@ -43,6 +43,9 @@ export default function HomePage() {
   const { user, unread } = useAuth();
   const [cars, setCars] = useState<Vehicle[]>([]);
   const [offline, setOffline] = useState(false);
+  const [slide, setSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     let active = true;
@@ -67,6 +70,16 @@ export default function HomePage() {
   // and fall back to the first result instead of hard-coding one model.
   const featured = cars.find((c) => c.featured) ?? cars[0];
   const available = cars.filter((c) => c.status === "active");
+
+  // Featured slot cycles through the showroom so the first screen stays fresh.
+  const showcase = (featured ? [featured, ...available.filter((c) => c.id !== featured.id)] : []).slice(0, 5);
+  const current = showcase.length ? showcase[slide % showcase.length] : undefined;
+
+  useEffect(() => {
+    if (paused || showcase.length < 2) return;
+    const id = window.setInterval(() => setSlide((s) => (s + 1) % showcase.length), 4500);
+    return () => window.clearInterval(id);
+  }, [paused, showcase.length]);
 
   return (
     <main className="app-column-dark relative text-white">
@@ -163,7 +176,7 @@ export default function HomePage() {
         </p>
       )}
 
-      {featured && (
+      {current && (
         <section className="mt-6 px-4 md:mt-10 md:px-10 lg:px-12">
           <div className="flex items-end justify-between">
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em]">
@@ -176,34 +189,72 @@ export default function HomePage() {
           </div>
 
           <Link
-            href={`/cars/${featured.id}`}
-            className="mt-3 flex gap-3 rounded-[22px] bg-white p-3 text-ink shadow-[0_10px_30px_rgba(0,0,0,0.35)] md:mt-4 md:gap-6 md:p-5 md:max-w-[820px]"
+            href={`/cars/${current.id}`}
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={() => setPaused(false)}
+            className="mt-3 flex gap-3 overflow-hidden rounded-[22px] bg-white p-3 text-ink shadow-[0_10px_30px_rgba(0,0,0,0.35)] md:mt-4 md:max-w-[820px] md:gap-6 md:p-5"
           >
             <div className="w-[47%] shrink-0">
-              <div className="aspect-[4/3] w-full">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={featured.images[0]?.url} alt={`${featured.make} ${featured.model}`} className="h-full w-full object-contain" />
+              <div className="relative aspect-[4/3] w-full">
+                <AnimatePresence initial={false}>
+                  <motion.img
+                    key={current.id}
+                    src={current.images[0]?.url}
+                    alt={`${current.make} ${current.model}`}
+                    initial={reduceMotion ? false : { opacity: 0, scale: 1.08 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-0 h-full w-full object-contain"
+                  />
+                </AnimatePresence>
               </div>
-              <div className="mt-1 flex justify-center gap-1.5">
-                {[0, 1, 2].map((i) => (
-                  <span key={i} className={`size-1.5 rounded-full ${i === 0 ? "bg-ink" : "bg-ink/25"}`} />
+              <div className="mt-1 flex items-center justify-center gap-1.5">
+                {showcase.map((car, i) => (
+                  <button
+                    key={car.id}
+                    type="button"
+                    aria-label={`Show ${car.make} ${car.model}`}
+                    aria-current={i === slide % showcase.length}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setSlide(i);
+                    }}
+                    className={`h-1.5 rounded-full transition-all duration-500 ${
+                      i === slide % showcase.length ? "w-4 bg-ink" : "w-1.5 bg-ink/25"
+                    }`}
+                  />
                 ))}
               </div>
             </div>
             <div className="flex min-w-0 flex-1 flex-col py-0.5">
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="truncate text-[17px] font-extrabold tracking-[-0.02em]">
-                  {featured.make} {featured.model}
-                </h3>
-                <Heart className="size-5 shrink-0 text-ink/75" strokeWidth={2} />
-              </div>
-              <p className="mt-0.5 truncate text-[11.5px] text-ink/60">
-                {[featured.year, featured.transmission, featured.fuel].filter(Boolean).join(" • ")}
-              </p>
-              <p className="mt-2 text-[15.5px] font-extrabold tracking-[-0.02em]">{formatRwf(featured.priceRwf)}</p>
-              <span className="mt-auto inline-flex h-8 items-center justify-center gap-1 rounded-full bg-ink text-[11px] font-semibold text-white">
-                View Details <ArrowRight className="size-3.5" />
-              </span>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={current.id}
+                  initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
+                  transition={{ duration: 0.35, ease: "easeOut" }}
+                  className="flex h-full flex-col"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="truncate text-[17px] font-extrabold tracking-[-0.02em]">
+                      {current.make} {current.model}
+                    </h3>
+                    <Heart className="size-5 shrink-0 text-ink/75" strokeWidth={2} />
+                  </div>
+                  <p className="mt-0.5 truncate text-[11.5px] text-ink/60">
+                    {[current.year, current.transmission, current.fuel].filter(Boolean).join(" • ")}
+                  </p>
+                  <p className="mt-2 text-[15.5px] font-extrabold tracking-[-0.02em]">{formatRwf(current.priceRwf)}</p>
+                  <span className="mt-auto inline-flex h-8 items-center justify-center gap-1 rounded-full bg-ink text-[11px] font-semibold text-white">
+                    View Details <ArrowRight className="size-3.5" />
+                  </span>
+                </motion.div>
+              </AnimatePresence>
             </div>
           </Link>
         </section>
