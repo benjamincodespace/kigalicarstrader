@@ -43,7 +43,7 @@ func Load() (*Config, error) {
 		MongoURI:            strings.TrimSpace(os.Getenv("MONGODB_URI")),
 		MongoDatabase:       env("MONGODB_DATABASE", "kigalicarstrader"),
 		JWTSecret:           strings.TrimSpace(os.Getenv("JWT_SECRET")),
-		JWTTTL:              envDuration("JWT_TTL_HOURS", 24*7*time.Hour),
+		JWTTTL:              envHours("JWT_TTL_HOURS", 24*7*time.Hour),
 		WSTicketTTL:         envDuration("WS_TICKET_TTL_SECONDS", 60*time.Second),
 		CloudinaryCloudName: strings.TrimSpace(os.Getenv("CLOUDINARY_CLOUD_NAME")),
 		CloudinaryAPIKey:    strings.TrimSpace(os.Getenv("CLOUDINARY_API_KEY")),
@@ -82,15 +82,40 @@ func env(key, fallback string) string {
 	return fallback
 }
 
+// envDuration reads a value expressed in seconds. A bare number is seconds
+// (WS_TICKET_TTL_SECONDS=60), and an explicit duration ("90s") also works.
 func envDuration(key string, fallback time.Duration) time.Duration {
 	v := strings.TrimSpace(os.Getenv(key))
 	if v == "" {
 		return fallback
 	}
 	if n, err := strconv.Atoi(v); err == nil {
+		if n <= 0 {
+			return fallback
+		}
 		return time.Duration(n) * time.Second
 	}
-	if d, err := time.ParseDuration(v); err == nil {
+	if d, err := time.ParseDuration(v); err == nil && d > 0 {
+		return d
+	}
+	return fallback
+}
+
+// envHours reads a value expressed in hours. The documented form is a bare
+// number of hours (JWT_TTL_HOURS=168 is one week), so a bare number must never
+// be read as seconds; an explicit duration such as "48h" is honoured too.
+func envHours(key string, fallback time.Duration) time.Duration {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return fallback
+	}
+	if n, err := strconv.Atoi(v); err == nil {
+		if n <= 0 {
+			return fallback
+		}
+		return time.Duration(n) * time.Hour
+	}
+	if d, err := time.ParseDuration(v); err == nil && d > 0 {
 		return d
 	}
 	return fallback
