@@ -17,7 +17,7 @@ const PAGE_SIZE = 6;
 function CarsView() {
   const params = useSearchParams();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   const q = params.get("q") ?? "";
   const condition = params.get("condition") ?? "";
@@ -75,7 +75,6 @@ function CarsView() {
       setCars(data);
       setMeta(m ?? null);
       setOffline(false);
-      if (mine && !user && !loading && data.length === 0) router.replace("/login?redirect=/cars?mine=true");
     } catch (err) {
       if (isOffline(err)) {
         const filtered = demoVehicles.filter(
@@ -97,11 +96,17 @@ function CarsView() {
     } finally {
       setLoading(false);
     }
-  }, [q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, page, user, loading, router]);
+  }, [q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, page, user, router]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // "My listings" needs an account; send signed-out visitors to login once the
+  // session check has finished.
+  useEffect(() => {
+    if (mine && !authLoading && !user) router.replace("/login?redirect=/cars?mine=true");
+  }, [mine, authLoading, user, router]);
 
   const apply = (patch: Record<string, string | undefined>) => {
     const next = new URLSearchParams(params.toString());
