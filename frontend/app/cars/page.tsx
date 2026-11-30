@@ -182,8 +182,6 @@ function CarsView() {
     }`;
 
   const pages = Math.max(1, meta?.totalPages ?? 1);
-  const startItem = cars.length ? (page - 1) * PAGE_SIZE + 1 : 0;
-  const endItem = (page - 1) * PAGE_SIZE + cars.length;
 
   const pageHref = (n: number) =>
     `/cars?${new URLSearchParams({ ...Object.fromEntries(params.entries()), page: String(n) }).toString()}`;
@@ -318,38 +316,28 @@ function CarsView() {
           </div>
         )}
 
-        <div className="h-40 md:h-32" />
-      </div>
-
-      <div className="fixed bottom-[72px] left-1/2 z-30 w-full max-w-[460px] -translate-x-1/2 px-3.5 md:bottom-[104px] md:max-w-[720px] md:px-6">
-        <div className="flex items-center justify-between gap-2 rounded-full border border-black/10 bg-white px-3.5 py-2 shadow-[0_6px_22px_rgba(0,0,0,0.12)]">
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[10.5px] font-medium text-ink/70">
-            <CarFront className="size-3.5" />
-            Showing {startItem} – {endItem} of {meta?.total ?? 0} Cars
-          </span>
-          <div className="flex items-center gap-1">
+        {pages > 1 && (
+          <div className="mt-5 flex items-center justify-center gap-1.5 md:mt-7">
             {pageNumbers.map((n) => (
               <Link
                 key={n}
                 href={pageHref(n)}
-                className={`grid size-6 place-items-center rounded-full text-[10.5px] font-semibold ${
-                  page === n ? "bg-ink text-white" : "border border-ink/20 text-ink"
+                className={`grid size-8 place-items-center rounded-full text-[11.5px] font-semibold ${
+                  page === n ? "bg-ink text-white" : "border border-ink/20 bg-white text-ink"
                 }`}
               >
                 {n}
               </Link>
             ))}
-            {page < pages ? (
-              <Link aria-label="Next page" href={pageHref(page + 1)} className="grid size-6 place-items-center rounded-full text-ink">
+            {page < pages && (
+              <Link aria-label="Next page" href={pageHref(page + 1)} className="grid size-8 place-items-center rounded-full border border-ink/20 bg-white text-ink">
                 <ChevronRight className="size-4" />
               </Link>
-            ) : (
-              <span aria-hidden className="grid size-6 place-items-center rounded-full text-ink/25">
-                <ChevronRight className="size-4" />
-              </span>
             )}
           </div>
-        </div>
+        )}
+
+        <div className="h-32 md:h-24" />
       </div>
 
       {saveOpen && (
