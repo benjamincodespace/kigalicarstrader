@@ -25,6 +25,7 @@ function MessagesView() {
   const [typingLabel, setTypingLabel] = useState("");
   const [sending, setSending] = useState(false);
   const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [presence, setPresence] = useState<Record<string, boolean>>({});
   const [filterOpen, setFilterOpen] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -83,6 +84,10 @@ function MessagesView() {
               : c,
           ),
         );
+      }
+      if (event.type === "presence") {
+        const who = String(payload.userId ?? "");
+        if (who) setPresence((prev) => ({ ...prev, [who]: Boolean(payload.online) }));
       }
       if (event.type === "typing" && String(payload.conversationId) === activeId && String(payload.userId) !== user?.id) {
         setTypingLabel("typing…");
@@ -274,7 +279,7 @@ function MessagesView() {
               <p className="truncate text-[13.5px] font-extrabold">{active.otherUser.name}</p>
               <p className="truncate text-[10px] text-ink/55">
                 {active.vehicle.make} {active.vehicle.model} · {active.vehicle.year}
-                {connected ? " · online" : ""}
+                {connected && presence[active.otherUser.id] ? " · online" : ""}
               </p>
             </div>
             <Link href={`/cars/${active.vehicle.id}`} className="rounded-full bg-[#F2F2F3] px-3 py-1.5 text-[10px] font-bold">

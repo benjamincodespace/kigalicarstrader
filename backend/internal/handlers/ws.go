@@ -38,6 +38,12 @@ func (h *Handler) Connect(c *gin.Context) {
 				"type":    "presence",
 				"payload": gin.H{"userId": claims.UserID, "online": true},
 			})
+			// Tell the new socket who is already online, so the client does not
+			// have to wait for the next connect/disconnect event.
+			client.Send(map[string]interface{}{
+				"type":    "presence",
+				"payload": gin.H{"userId": peer.Hex(), "online": h.Hub.Online(peer.Hex())},
+			})
 		}
 	}
 
@@ -106,11 +112,13 @@ func (h *Handler) Connect(c *gin.Context) {
 	client.OnClose = func(cl *websocket.Client) {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
+		// ReadPump removes this socket before OnClose runs, so a still-online user
+		// here means another tab is open and the contact is not offline yet.
+		if h.Hub.Online(claims.UserID) {
+			return
+		}
 		if peers, err := h.Svc.Peers(ctx, self); err == nil {
 			for _, peer := range peers {
-				if h.Hub.Online(peer.Hex()) {
-					continue
-				}
 				h.Hub.SendToUser(peer.Hex(), map[string]interface{}{
 					"type":    "presence",
 					"payload": gin.H{"userId": claims.UserID, "online": false},
