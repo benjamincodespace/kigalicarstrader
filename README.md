@@ -105,6 +105,9 @@ CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
 FRONTEND_URL=http://localhost:3000
+# Proxies allowed to set X-Forwarded-For (the Next.js server). Without this every
+# visitor shares one rate-limit bucket, because all /api traffic is proxied.
+TRUSTED_PROXIES=127.0.0.1,::1
 ```
 
 Never commit real secrets; `.env` files are git-ignored.

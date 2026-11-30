@@ -30,4 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Database is MongoDB Atlas via Mongoose only (connection in src/lib/db/mongoose.server.ts, models in src/lib/db/models/*.server.ts); never add PostgreSQL/Prisma — the user requires a single MongoDB stack.
+- Database is MongoDB Atlas only. All access goes through the Go API (`backend/`): the connection is opened in `backend/internal/database/mongo.go`, models live in `backend/internal/models`, and every query lives in `backend/internal/repositories` using the official Mongo driver. Never add PostgreSQL, Prisma, Mongoose or a second data layer — the user requires a single MongoDB stack. The Next.js app has no API routes of its own; it calls `/api/v1/*`, which is proxied to the Go service.
