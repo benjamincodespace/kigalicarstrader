@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bell, CarFront, ChevronDown, ChevronRight, Loader2, RefreshCw, Search, SlidersHorizontal, Tag, User, X } from "lucide-react";
 import { CarCard } from "@/components/car-card";
@@ -54,7 +54,13 @@ function CarsView() {
 
   useEffect(() => setSearch(q), [q]);
 
+  // Only the newest retrieval may write to state: fast filter/page changes used
+  // to leave several requests in flight and let an older one overwrite the
+  // latest results, which looked like the list looping back to old cars.
+  const requestRef = useRef(0);
+
   const load = useCallback(async () => {
+    const request = ++requestRef.current;
     setLoading(true);
     try {
       const { data, meta: m } = await api.vehicles({
@@ -72,10 +78,12 @@ function CarsView() {
         pageSize: PAGE_SIZE,
         sort: "newest",
       });
+      if (request !== requestRef.current) return;
       setCars(data);
       setMeta(m ?? null);
       setOffline(false);
     } catch (err) {
+      if (request !== requestRef.current) return;
       if (isOffline(err)) {
         const filtered = demoVehicles.filter(
           (v) =>
@@ -94,18 +102,22 @@ function CarsView() {
         setOffline(true);
       }
     } finally {
-      setLoading(false);
+      if (request === requestRef.current) setLoading(false);
     }
-  }, [q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, page, user, router]);
+  }, [q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, page]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   // "My listings" needs an account; send signed-out visitors to login once the
-  // session check has finished.
+  // session check has finished. The guard fires at most once per visit so a
+  // failed session check cannot bounce the user between login and this page.
+  const askedForAuth = useRef(false);
   useEffect(() => {
-    if (mine && !authLoading && !user) router.replace("/login?redirect=/cars?mine=true");
+    if (!mine || authLoading || user || askedForAuth.current) return;
+    askedForAuth.current = true;
+    router.replace(`/login?redirect=${encodeURIComponent("/cars?mine=true")}`);
   }, [mine, authLoading, user, router]);
 
   const apply = (patch: Record<string, string | undefined>) => {
@@ -169,9 +181,20 @@ function CarsView() {
       active ? "border-ink bg-ink text-white" : "border-ink/15 bg-white text-ink hover:border-ink/40"
     }`;
 
-  const pages = useMemo(() => meta?.totalPages ?? 1, [meta]);
+  const pages = Math.max(1, meta?.totalPages ?? 1);
   const startItem = cars.length ? (page - 1) * PAGE_SIZE + 1 : 0;
   const endItem = (page - 1) * PAGE_SIZE + cars.length;
+
+  const pageHref = (n: number) =>
+    `/cars?${new URLSearchParams({ ...Object.fromEntries(params.entries()), page: String(n) }).toString()}`;
+
+  // A window around the current page, so "previous/next" never circles back
+  // onto the page you are already on.
+  const pageNumbers = useMemo(() => {
+    const size = Math.min(pages, 5);
+    const start = Math.min(Math.max(1, page - 2), Math.max(1, pages - size + 1));
+    return Array.from({ length: size }, (_, i) => start + i);
+  }, [page, pages]);
 
   return (
     <main className="app-column relative bg-[#F4F4F5]">
@@ -273,7 +296,7 @@ function CarsView() {
           </p>
         )}
 
-        {loading ? (
+        {loading && cars.length === 0 ? (
           <div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-56 animate-pulse rounded-2xl bg-white" />
@@ -305,24 +328,26 @@ function CarsView() {
             Showing {startItem} – {endItem} of {meta?.total ?? 0} Cars
           </span>
           <div className="flex items-center gap-1">
-            {Array.from({ length: Math.min(pages, 3) }, (_, i) => i + 1).map((n) => (
-              <a
+            {pageNumbers.map((n) => (
+              <Link
                 key={n}
-                href={`/cars?${new URLSearchParams({ ...Object.fromEntries(params.entries()), page: String(n) }).toString()}`}
+                href={pageHref(n)}
                 className={`grid size-6 place-items-center rounded-full text-[10.5px] font-semibold ${
                   page === n ? "bg-ink text-white" : "border border-ink/20 text-ink"
                 }`}
               >
                 {n}
-              </a>
+              </Link>
             ))}
-            <a
-              aria-label="Next page"
-              href={`/cars?${new URLSearchParams({ ...Object.fromEntries(params.entries()), page: String(Math.min(page + 1, pages)) }).toString()}`}
-              className="grid size-6 place-items-center rounded-full text-ink"
-            >
-              <ChevronRight className="size-4" />
-            </a>
+            {page < pages ? (
+              <Link aria-label="Next page" href={pageHref(page + 1)} className="grid size-6 place-items-center rounded-full text-ink">
+                <ChevronRight className="size-4" />
+              </Link>
+            ) : (
+              <span aria-hidden className="grid size-6 place-items-center rounded-full text-ink/25">
+                <ChevronRight className="size-4" />
+              </span>
+            )}
           </div>
         </div>
       </div>
