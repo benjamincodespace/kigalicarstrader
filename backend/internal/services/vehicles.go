@@ -69,7 +69,9 @@ type VehicleDetail struct {
 }
 
 func (s *Service) ListVehicles(ctx context.Context, f repositories.VehicleFilter, viewer primitive.ObjectID) ([]models.Vehicle, int64, error) {
-	if f.Status == "" {
+	// Public browsing only shows live listings. A seller listing their own cars
+	// (no status filter, scoped to a seller) must still see sold and hidden ones.
+	if f.Status == "" && f.SellerID == primitive.NilObjectID {
 		f.Status = models.StatusActive
 	}
 	if f.Page < 1 {
