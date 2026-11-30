@@ -94,6 +94,16 @@ func (f VehicleFilter) bson() bson.M {
 			bson.M{"description": rx},
 		}
 	}
+	// Active listings expire after their run; an expired car must stop being
+	// browsable instead of staying live forever. Documents without an expiry
+	// (created before this rule) are treated as live.
+	if f.Status == models.StatusActive {
+		filter["$and"] = bson.A{bson.M{"$or": bson.A{
+			bson.M{"expiresAt": bson.M{"$exists": false}},
+			bson.M{"expiresAt": nil},
+			bson.M{"expiresAt": bson.M{"$gt": time.Now().UTC()}},
+		}}}
+	}
 	return filter
 }
 

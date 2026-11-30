@@ -181,6 +181,9 @@ func (s *Service) UpdateVehicle(ctx context.Context, id, sellerID primitive.Obje
 		"mileageKm": in.MileageKm, "engine": in.Engine, "color": in.Color,
 		"bodyType": in.BodyType, "description": in.Description,
 		"location": defaultString(in.Location, "Kigali"), "images": in.Images,
+		// Editing a listing keeps it live, which is what the expiry reminder
+		// tells sellers to do.
+		"expiresAt": time.Now().UTC().AddDate(0, 0, 60),
 	}
 	v, err := s.Store.UpdateVehicle(ctx, id, sellerID, update)
 	if err == mongo.ErrNoDocuments {
