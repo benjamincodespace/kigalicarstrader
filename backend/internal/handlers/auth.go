@@ -93,8 +93,9 @@ func (h *Handler) PublicUser(c *gin.Context) {
 		return
 	}
 	// A seller's phone is the marketplace contact number and is already shown
-	// on every listing, so the public profile exposes it too.
-	utils.OK(c, u.ToPublic(true))
+	// on every listing, so the public profile exposes it too. The email address
+	// stays private.
+	utils.OK(c, u.ToPublicListing())
 }
 
 func (h *Handler) UpdateMe(c *gin.Context) {

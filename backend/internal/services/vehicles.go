@@ -120,7 +120,7 @@ func (s *Service) VehicleDetail(ctx context.Context, id primitive.ObjectID, view
 
 	detail := &VehicleDetail{Vehicle: *v}
 	if seller != nil {
-		detail.Seller = seller.ToPublic(true)
+		detail.Seller = seller.ToPublicListing()
 	}
 	if rating, err := s.Store.RatingFor(ctx, v.SellerID); err == nil {
 		detail.Rating = rating

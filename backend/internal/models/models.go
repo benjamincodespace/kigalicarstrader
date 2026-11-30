@@ -255,6 +255,15 @@ type PublicUser struct {
 	JoinedAt  time.Time `json:"joinedAt"`
 }
 
+// ToPublicListing is the profile other users see. The phone number is the
+// marketplace contact number shown on every listing, but the email address is
+// private to the account owner and to administrators.
+func (u *User) ToPublicListing() PublicUser {
+	p := u.ToPublic(true)
+	p.Email = ""
+	return p
+}
+
 // ToPublic builds the API-safe user representation.
 func (u *User) ToPublic(includePhone bool) PublicUser {
 	p := PublicUser{
