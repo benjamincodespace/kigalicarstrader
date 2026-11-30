@@ -65,6 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // persisted server-side first, so a reconnect replays the stored unread count.
   useEffect(() => {
     if (!user) return;
+    const viewerID = user.id;
     let closed = false;
     let socket: WebSocket | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -80,12 +81,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
         socket.onmessage = (event) => {
           try {
-            const frame = JSON.parse(event.data) as { type?: string };
+            const frame = JSON.parse(event.data) as {
+              type?: string;
+              payload?: { message?: { senderId?: string } };
+            };
             if (frame.type === "notification") {
               setUnread((prev) => ({ ...prev, notifications: prev.notifications + 1 }));
             }
             if (frame.type === "message") {
-              setUnread((prev) => ({ ...prev, messages: prev.messages + 1 }));
+              // The socket echoes our own messages too; only a message from the
+              // other participant is unread.
+              const sender = frame.payload?.message?.senderId;
+              if (sender && sender !== viewerID) {
+                setUnread((prev) => ({ ...prev, messages: prev.messages + 1 }));
+              }
             }
           } catch {
             /* ignore malformed frames */

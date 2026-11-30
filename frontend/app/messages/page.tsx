@@ -13,7 +13,7 @@ import { useRealtime } from "@/lib/realtime";
 import type { Conversation, Message } from "@/lib/types";
 
 function MessagesView() {
-  const { user, loading } = useAuth();
+  const { user, loading, refreshUnread } = useAuth();
   const params = useSearchParams();
   const initial = params.get("c");
 
@@ -28,6 +28,7 @@ function MessagesView() {
   const [presence, setPresence] = useState<Record<string, boolean>>({});
   const [filterOpen, setFilterOpen] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const lastTypingRef = useRef(0);
 
   useEffect(() => {
     if (loading) return;
@@ -57,10 +58,13 @@ function MessagesView() {
       .messages(activeId)
       .then(({ data }) => {
         setMessages(data);
-        void api.readConversation(activeId).catch(() => undefined);
+        void api
+          .readConversation(activeId)
+          .then(() => refreshUnread())
+          .catch(() => undefined);
       })
       .catch(() => setMessages([]));
-  }, [activeId, user, offline]);
+  }, [activeId, user, offline, refreshUnread]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -75,7 +79,12 @@ function MessagesView() {
         if (!message) return;
         if (conversationId === activeId) {
           setMessages((prev) => (prev.some((m) => m.id === message.id) ? prev : [...prev, message]));
-          if (message.senderId !== user?.id) void api.readConversation(conversationId).catch(() => undefined);
+          if (message.senderId !== user?.id) {
+            void api
+              .readConversation(conversationId)
+              .then(() => refreshUnread())
+              .catch(() => undefined);
+          }
         }
         setConversations((prev) =>
           prev.map((c) =>
@@ -94,7 +103,7 @@ function MessagesView() {
         setTimeout(() => setTypingLabel(""), 2500);
       }
     },
-    [activeId, user?.id],
+    [activeId, user?.id, refreshUnread],
   );
 
   	  const { connected, send } = useRealtime(onEvent, Boolean(user) && !offline);
@@ -323,7 +332,13 @@ function MessagesView() {
               value={draft}
               onChange={(e) => {
                 setDraft(e.target.value);
-                send({ type: "typing", conversationId: activeId });
+                // One typing frame every couple of seconds is enough; sending
+                // one per keystroke floods the socket and the peer.
+                const now = Date.now();
+                if (now - lastTypingRef.current > 2000) {
+                  lastTypingRef.current = now;
+                  send({ type: "typing", conversationId: activeId });
+                }
               }}
               placeholder="Type a message…"
               className="h-10 min-w-0 flex-1 rounded-full bg-[#F1F1F2] px-4 text-[12px] outline-none"
