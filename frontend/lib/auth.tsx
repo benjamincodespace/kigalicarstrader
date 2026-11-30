@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "./api";
 import { socketBase } from "./realtime";
+import { cacheUser, cachedUser, clearSessionToken, setSessionToken } from "./session";
 import type { PublicUser } from "./types";
 
 interface AuthState {
@@ -27,8 +28,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const { data } = await api.me();
       setUser(data);
+      cacheUser(data);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) setUser(null);
+      if (err instanceof ApiError && err.status === 401) {
+        // Both the cookie and the stored fallback token are unusable now.
+        clearSessionToken();
+        setUser(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -44,6 +50,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Show the last known account immediately (avoids flashing the signed-out
+    // UI on a slow API); /users/me confirms or clears it right after.
+    const cached = cachedUser<PublicUser>();
+    if (cached) setUser(cached);
     void refresh();
   }, [refresh]);
 
@@ -103,6 +113,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback(async (phone: string, password: string) => {
     const { data } = await api.login({ phone, password });
+    if (data.token) setSessionToken(data.token);
+    cacheUser(data.user);
     setUser(data.user);
     void refreshUnread();
     return data.user;
@@ -110,6 +122,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUp = useCallback(async (name: string, phone: string, password: string) => {
     const { data } = await api.signup({ name, phone, password });
+    if (data.token) setSessionToken(data.token);
+    cacheUser(data.user);
     setUser(data.user);
     void refreshUnread();
     return data.user;
@@ -117,6 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await api.logout().catch(() => undefined);
+    clearSessionToken();
     setUser(null);
     setUnread({ messages: 0, notifications: 0 });
   }, []);

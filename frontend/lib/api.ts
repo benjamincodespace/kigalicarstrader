@@ -1,3 +1,4 @@
+import { getSessionToken } from "./session";
 import type {
   AnalyticsOverview,
   CommentItem,
@@ -40,11 +41,16 @@ interface Envelope<T> {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<{ data: T; meta?: Meta }> {
+  // The httpOnly cookie is the primary session. Some environments drop it
+  // (embedded previews, strict privacy modes, a proxy that strips Set-Cookie),
+  // so the token from the login response rides along as a fallback.
+  const token = getSessionToken();
   const res = await fetch(`${BASE}${path}`, {
     ...init,
     credentials: "include",
     headers: {
       ...(init.body ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init.headers ?? {}),
     },
     cache: "no-store",
