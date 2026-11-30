@@ -108,6 +108,21 @@ func (s *Store) CountUsers(ctx context.Context) (int64, error) {
 	return s.users().CountDocuments(ctx, bson.M{})
 }
 
+// OwnsUpload reports whether a Cloudinary public id belongs to the caller: one
+// of their own listing photos, or their avatar. Without this check any account
+// could destroy another seller's images through /uploads.
+func (s *Store) OwnsUpload(ctx context.Context, userID primitive.ObjectID, publicID string) (bool, error) {
+	n, err := s.vehicles().CountDocuments(ctx, bson.M{"sellerId": userID, "images.publicId": publicID})
+	if err != nil {
+		return false, err
+	}
+	if n > 0 {
+		return true, nil
+	}
+	n, err = s.users().CountDocuments(ctx, bson.M{"_id": userID, "avatarPublicId": publicID})
+	return n > 0, err
+}
+
 // IsDuplicateKey reports whether an error is a unique-index violation.
 func IsDuplicateKey(err error) bool {
 	return mongo.IsDuplicateKeyError(err)

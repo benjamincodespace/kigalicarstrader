@@ -192,6 +192,17 @@ func (h *Handler) DeleteUpload(c *gin.Context) {
 		utils.InvalidInput(c, "publicId is required")
 		return
 	}
+	// Only the owner of the asset may delete it; without this any signed-in
+	// account could destroy another seller's photos or avatar by public id.
+	owned, err := h.Svc.Store.OwnsUpload(c.Request.Context(), currentUser(c), req.PublicID)
+	if err != nil {
+		utils.Internal(c)
+		return
+	}
+	if !owned {
+		utils.Forbidden(c)
+		return
+	}
 	if err := h.Svc.Cloud.Delete(c.Request.Context(), req.PublicID); err != nil {
 		utils.Internal(c)
 		return
