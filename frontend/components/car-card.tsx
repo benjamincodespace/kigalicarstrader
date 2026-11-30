@@ -52,8 +52,8 @@ export function CarCard({
   return (
     <Link
       href={`/cars/${car.id}`}
-      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white text-ink shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)] ${
-        wide ? "p-3 md:p-4" : "p-2.5 md:p-3.5"
+      className={`group relative flex h-full flex-col overflow-hidden border border-black/[0.06] bg-white text-ink shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)] ${
+        wide ? "rounded-none p-3 md:p-4" : "rounded-2xl p-2.5 md:p-3.5"
       }`}
     >
       <span className="absolute left-2.5 top-2.5 z-10 rounded-full bg-ink px-2.5 py-0.5 text-[10px] font-bold capitalize text-white">

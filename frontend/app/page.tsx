@@ -177,8 +177,8 @@ export default function HomePage() {
       )}
 
       {current && (
-        <section className="mt-6 px-4 md:mt-10 md:px-10 lg:px-12">
-          <div className="flex items-end justify-between">
+        <section className="mt-6 md:mt-10">
+          <div className="flex items-end justify-between px-4 md:px-10 lg:px-12">
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em]">
               <span className="h-4 w-[3px] rounded-full bg-white" />
               Featured Cars
@@ -194,7 +194,7 @@ export default function HomePage() {
             onMouseLeave={() => setPaused(false)}
             onFocus={() => setPaused(true)}
             onBlur={() => setPaused(false)}
-            className="mt-3 flex gap-3 overflow-hidden rounded-[22px] bg-white p-3 text-ink shadow-[0_10px_30px_rgba(0,0,0,0.35)] md:mt-4 md:max-w-[820px] md:gap-6 md:p-5"
+            className="mt-3 flex gap-3 overflow-hidden bg-white p-3 text-ink md:mt-4 md:gap-6 md:p-5"
           >
             <div className="w-[47%] shrink-0">
               <div className="relative aspect-[4/3] w-full">
@@ -261,8 +261,8 @@ export default function HomePage() {
       )}
 
       {available.length > 0 && (
-        <section className="mt-7 px-4 md:mt-10 md:px-10 lg:px-12">
-          <div className="flex items-end justify-between md:mx-auto md:max-w-[820px]">
+        <section className="mt-7 md:mt-10">
+          <div className="flex items-end justify-between px-4 md:px-10 lg:px-12">
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em]">
               <span className="h-4 w-[3px] rounded-full bg-white" />
               Available Cars
@@ -271,7 +271,7 @@ export default function HomePage() {
               See All <ArrowRight className="size-3.5" />
             </Link>
           </div>
-          <div className="mt-3 grid grid-cols-1 gap-3 md:mx-auto md:mt-4 md:max-w-[820px] md:gap-4">
+          <div className="mt-3 grid grid-cols-1 gap-3 md:mt-4 md:gap-4">
             {available.map((car) => (
               <CarCard key={car.id} car={car} wide />
             ))}
