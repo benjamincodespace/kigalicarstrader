@@ -62,7 +62,9 @@ export default function HomePage() {
     };
   }, []);
 
-  const featured = cars.find((c) => c.model === "RAV4" && c.condition === "used") ?? cars[0];
+  // The API sorts promoted listings first; prefer an explicit featured flag
+  // and fall back to the first result instead of hard-coding one model.
+  const featured = cars.find((c) => c.featured) ?? cars[0];
 
   return (
     <main className="app-column-dark relative text-white">
