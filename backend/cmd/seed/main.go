@@ -128,7 +128,7 @@ func seedVehicles(sellerID primitive.ObjectID) []bson.M {
 			"condition": condition, "fuel": fuel, "transmission": transmission, "bodyType": body,
 			"color": color, "engine": engine, "mileageKm": 30000, "description": desc,
 			"location": "Kigali", "images": images, "status": models.StatusActive,
-			"featured": false, "views": 12500, "favoritesCount": 892, "commentsCount": 48,
+			"featured": false, "views": 0, "favoritesCount": 0, "commentsCount": 0,
 			"seeded": true, "createdAt": now, "updatedAt": now, "expiresAt": now.AddDate(0, 0, 60),
 		}
 	}
