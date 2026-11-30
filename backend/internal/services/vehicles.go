@@ -50,7 +50,7 @@ func (in *VehicleInput) validate() error {
 		return ErrInvalid
 	}
 	for _, img := range in.Images {
-		if !strings.HasPrefix(img.URL, "https://") {
+		if !validImageURL(img.URL) {
 			return ErrInvalid
 		}
 	}
@@ -264,6 +264,21 @@ func (s *Service) RecordContact(ctx context.Context, vehicleID primitive.ObjectI
 		event.UserID = &viewer
 	}
 	return s.Store.RecordContact(ctx, event)
+}
+
+// validImageURL accepts an absolute https URL (Cloudinary) or a site-relative
+// path such as /images/rav4-white.jpg, which is what the demo seed stores.
+func validImageURL(raw string) bool {
+	u := strings.TrimSpace(raw)
+	if u == "" {
+		return false
+	}
+	if strings.HasPrefix(u, "https://") {
+		return true
+	}
+	// Single leading slash only: "//host" is protocol-relative and "javascript:"
+	// or any other scheme must never be stored as an image.
+	return strings.HasPrefix(u, "/") && !strings.HasPrefix(u, "//")
 }
 
 func defaultString(v, fallback string) string {
