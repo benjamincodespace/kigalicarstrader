@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, BadgeCheck, Car, Eye, Heart, MapPin, MessageCircle, Phone, Share2, Star, User } from "lucide-react";
 import { CarCard } from "@/components/car-card";
-import { api, isOffline } from "@/lib/api";
+import { api, ApiError, isOffline } from "@/lib/api";
 import { demoSeller, demoVehicles } from "@/lib/demo";
 import { formatCompact, waLink } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
@@ -20,6 +20,7 @@ export default function SellerPage() {
   const [offline, setOffline] = useState(false);
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -29,6 +30,7 @@ export default function SellerPage() {
       .catch((err) => {
         if (!active) return;
         if (isOffline(err)) setSeller(demoSeller);
+        else if (err instanceof ApiError && err.status === 404) setNotFound(true);
       });
     api
       .vehicles({ sellerId: id, pageSize: 24 })
@@ -69,6 +71,19 @@ export default function SellerPage() {
       if (err instanceof DOMException && err.name === "AbortError") return;
       setNotice("Could not share this profile");
     }
+  }
+
+  if (notFound) {
+    return (
+      <main className="app-column flex min-h-screen flex-col items-center justify-center bg-[#F4F4F5] p-10 text-center">
+        <User className="size-9 text-ink/30" />
+        <h1 className="mt-4 text-xl font-extrabold">This seller isn&apos;t available</h1>
+        <p className="mt-2 text-[12px] text-ink/60">The account may have been removed.</p>
+        <Link href="/cars" className="mt-5 rounded-full bg-ink px-5 py-2.5 text-[12px] font-bold text-white">
+          Browse cars
+        </Link>
+      </main>
+    );
   }
 
   if (!seller) {
