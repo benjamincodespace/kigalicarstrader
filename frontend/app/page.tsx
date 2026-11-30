@@ -45,6 +45,7 @@ export default function HomePage() {
   const [offline, setOffline] = useState(false);
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [heroIdx, setHeroIdx] = useState(0);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -81,15 +82,35 @@ export default function HomePage() {
     return () => window.clearInterval(id);
   }, [paused, showcase.length]);
 
+  // Hero backdrop cycles between the night shot and the newest showroom photos.
+  const heroPhotos = cars
+    .map((c) => c.images[0]?.url)
+    .filter((url): url is string => Boolean(url))
+    .slice(0, 3);
+  const heroSlides = ["/images/hero-home.jpg", ...heroPhotos];
+  const hero = heroSlides[heroIdx % heroSlides.length];
+
+  useEffect(() => {
+    if (heroSlides.length < 2) return;
+    const id = window.setInterval(() => setHeroIdx((i) => (i + 1) % heroSlides.length), 6000);
+    return () => window.clearInterval(id);
+  }, [heroSlides.length]);
+
   return (
     <main className="app-column-dark relative text-white">
       <section className="relative overflow-hidden md:min-h-[560px] md:flex md:items-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/hero-home.jpg"
-          alt="Car parked on a Kigali street at night"
-          className="absolute inset-0 h-full w-full object-cover object-[66%_center]"
-        />
+        <AnimatePresence initial={false}>
+          <motion.img
+            key={hero}
+            src={hero}
+            alt="Featured car in Kigali"
+            initial={reduceMotion ? false : { opacity: 0, scale: 1.12 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ opacity: { duration: 1.4, ease: "easeInOut" }, scale: { duration: 6.5, ease: "linear" } }}
+            className="absolute inset-0 h-full w-full object-cover object-[66%_center]"
+          />
+        </AnimatePresence>
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,0.98)_0%,rgba(0,0,0,0.92)_34%,rgba(0,0,0,0.35)_66%,rgba(0,0,0,0.05)_100%)]" />
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-ink to-transparent" />
 
@@ -130,8 +151,17 @@ export default function HomePage() {
               Browse Cars <ArrowRight className="size-4" strokeWidth={2.4} />
             </Link>
             <div className="mt-5 flex items-center justify-center gap-1.5">
-              {[0, 1, 2].map((i) => (
-                <span key={i} className={`size-1.5 rounded-full ${i === 0 ? "bg-white" : "bg-white/35"}`} />
+              {heroSlides.map((src, i) => (
+                <button
+                  key={src + i}
+                  type="button"
+                  aria-label={`Show hero image ${i + 1}`}
+                  aria-current={i === heroIdx % heroSlides.length}
+                  onClick={() => setHeroIdx(i)}
+                  className={`h-1.5 rounded-full transition-all duration-500 ${
+                    i === heroIdx % heroSlides.length ? "w-4 bg-white" : "w-1.5 bg-white/35"
+                  }`}
+                />
               ))}
             </div>
           </motion.div>
@@ -190,10 +220,12 @@ export default function HomePage() {
 
           <Link
             href={`/cars/${current.id}`}
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-            onFocus={() => setPaused(true)}
-            onBlur={() => setPaused(false)}
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse") setPaused(true);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") setPaused(false);
+            }}
             className="mt-3 flex gap-3 overflow-hidden bg-white p-3 text-ink md:mt-4 md:gap-6 md:p-5"
           >
             <div className="w-[47%] shrink-0">
