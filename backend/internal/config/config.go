@@ -30,6 +30,10 @@ type Config struct {
 
 	FrontendURLs []string
 
+	// TrustedProxies lists the reverse proxies (the Next.js server) whose
+	// X-Forwarded-For header may be believed when resolving the client IP.
+	TrustedProxies []string
+
 	MaxUploadBytes int64
 }
 
@@ -49,6 +53,7 @@ func Load() (*Config, error) {
 		CloudinaryAPIKey:    strings.TrimSpace(os.Getenv("CLOUDINARY_API_KEY")),
 		CloudinaryAPISecret: strings.TrimSpace(os.Getenv("CLOUDINARY_API_SECRET")),
 		FrontendURLs:        splitList(env("FRONTEND_URL", "http://localhost:3000")),
+		TrustedProxies:      splitList(env("TRUSTED_PROXIES", "127.0.0.1,::1")),
 		MaxUploadBytes:      5 << 20, // 5 MiB per image, enforced by the signature policy
 	}
 

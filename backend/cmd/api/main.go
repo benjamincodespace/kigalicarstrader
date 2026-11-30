@@ -65,7 +65,11 @@ func main() {
 	router.Use(middleware.Security())
 	router.Use(middleware.CORS(cfg.FrontendURLs))
 	router.Use(middleware.RateLimit(240, time.Minute))
-	router.SetTrustedProxies(nil)
+	// The Next.js server proxies every /api request, so without trusted
+	// proxies every user would share one rate-limit bucket (and one view IP).
+	if err := router.SetTrustedProxies(cfg.TrustedProxies); err != nil {
+		log.Fatalf("trusted proxies: %v", err)
+	}
 
 	routes.Register(router, h, cfg)
 
