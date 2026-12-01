@@ -9,6 +9,7 @@ import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { demoVehicles } from "@/lib/demo";
 import { localDislikeIDs } from "@/lib/dislikes";
+import { cachedList, listKey, prefetchSoon, put } from "@/lib/prefetch";
 import { useAuth } from "@/lib/auth";
 import type { Meta, Vehicle } from "@/lib/types";
 
@@ -31,11 +32,14 @@ function CarsView() {
   const minPrice = params.get("minPrice") ?? "";
   const mine = params.get("mine") === "true";
   const page = Number(params.get("page") ?? 1);
+  const cacheKey = listKey(params.toString());
 
-  const [cars, setCars] = useState<Vehicle[]>([]);
+  // Reopening this exact search (back from a car, the bottom dock) paints the
+  // results already in memory while the fresh request runs underneath.
+  const [cars, setCars] = useState<Vehicle[]>(() => cachedList(params.toString())?.cars ?? []);
   const [hidden, setHidden] = useState<string[]>([]);
-  const [meta, setMeta] = useState<Meta | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [meta, setMeta] = useState<Meta | null>(() => cachedList(params.toString())?.meta ?? null);
+  const [loading, setLoading] = useState(() => !cachedList(params.toString()));
   const [offline, setOffline] = useState(false);
   const [search, setSearch] = useState(q);
   const [sheet, setSheet] = useState(false);
@@ -103,6 +107,8 @@ function CarsView() {
         sort: "newest",
       });
       if (request !== requestRef.current) return;
+      put(cacheKey, { cars: data, meta: m ?? null });
+      if (page === 1) prefetchSoon(data.map((car) => car.id));
       setCars(data);
       setMeta(m ?? null);
       setOffline(false);
@@ -128,7 +134,7 @@ function CarsView() {
     } finally {
       if (request === requestRef.current) setLoading(false);
     }
-  }, [q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, page]);
+  }, [q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, page, cacheKey]);
 
   useEffect(() => {
     void load();

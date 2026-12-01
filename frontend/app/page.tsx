@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { CarCard } from "@/components/car-card";
 import { CarCardSkeleton, FeaturedSkeleton } from "@/components/car-skeleton";
+import { cachedFeed, feedKey, prefetchSoon, prefetchVehicle, put } from "@/lib/prefetch";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { demoVehicles } from "@/lib/demo";
@@ -46,10 +47,12 @@ const trust = [
 
 export default function HomePage() {
   const { user, unread } = useAuth();
-  const [cars, setCars] = useState<Vehicle[]>([]);
+  // Coming back from a car page renders the feed from memory instead of
+  // flashing the skeleton again; the fetch below still refreshes it.
+  const [cars, setCars] = useState<Vehicle[]>(() => cachedFeed() ?? []);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !cachedFeed());
   const [offline, setOffline] = useState(false);
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -87,6 +90,10 @@ export default function HomePage() {
       .vehicles({ page, pageSize: PAGE_SIZE, sort: "newest", count: false })
       .then(({ data }) => {
         if (!active) return;
+        if (page === 1 && data.length) {
+          put(feedKey, data);
+          prefetchSoon(data.map((car) => car.id));
+        }
         setCars((prev) => {
           if (page === 1) return data;
           const known = new Set(prev.map((c) => c.id));
@@ -299,7 +306,9 @@ export default function HomePage() {
             href={`/cars/${current.id}`}
             onPointerEnter={(e) => {
               if (e.pointerType === "mouse") setPaused(true);
+              void prefetchVehicle(current.id);
             }}
+            onPointerDown={() => void prefetchVehicle(current.id)}
             onPointerLeave={(e) => {
               if (e.pointerType === "mouse") setPaused(false);
             }}

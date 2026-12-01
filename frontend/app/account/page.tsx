@@ -23,6 +23,7 @@ import { api, isOffline } from "@/lib/api";
 import { demoAnalytics, demoVehicles } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
 import { formatCompact, formatRwf } from "@/lib/format";
+import { prefetchVehicle } from "@/lib/prefetch";
 import type { AnalyticsStats, Vehicle } from "@/lib/types";
 
 export default function AccountPage() {
@@ -201,7 +202,13 @@ export default function AccountPage() {
           </div>
 
           {(soldCars.length ? soldCars : activeCars).slice(0, 1).map((car) => (
-            <Link key={car.id} href={`/cars/${car.id}`} className="mt-3 flex items-center gap-3">
+            <Link
+              key={car.id}
+              href={`/cars/${car.id}`}
+              onPointerEnter={() => void prefetchVehicle(car.id)}
+              onPointerDown={() => void prefetchVehicle(car.id)}
+              className="mt-3 flex items-center gap-3"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={car.images[0]?.url} alt="" className="h-20 w-28 rounded-xl object-cover" />
               <div className="min-w-0 flex-1">

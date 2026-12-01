@@ -9,6 +9,7 @@ import { api, isOffline } from "@/lib/api";
 import { demoConversations } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/format";
+import { prefetchVehicle } from "@/lib/prefetch";
 import { useRealtime } from "@/lib/realtime";
 import type { Conversation, Message } from "@/lib/types";
 
@@ -291,7 +292,11 @@ function MessagesView() {
                 {connected && presence[active.otherUser.id] ? " · online" : ""}
               </p>
             </div>
-            <Link href={`/cars/${active.vehicle.id}`} className="rounded-full bg-[#F2F2F3] px-3 py-1.5 text-[10px] font-bold">
+            <Link
+              href={`/cars/${active.vehicle.id}`}
+              onPointerDown={() => void prefetchVehicle(active.vehicle.id)}
+              className="rounded-full bg-[#F2F2F3] px-3 py-1.5 text-[10px] font-bold"
+            >
               View car
             </Link>
           </header>

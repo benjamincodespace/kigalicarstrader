@@ -38,6 +38,7 @@ import { Logo } from "@/components/logo";
 import { CommentsSection } from "@/components/comments";
 import { api, ApiError, isOffline } from "@/lib/api";
 import { demoVehicleDetail } from "@/lib/demo";
+import { cachedVehicle, putVehicle } from "@/lib/prefetch";
 import { useAuth } from "@/lib/auth";
 import { formatKm, formatRwf, waLink } from "@/lib/format";
 import type { VehicleDetail } from "@/lib/types";
@@ -54,8 +55,10 @@ export default function VehiclePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
-  const [detail, setDetail] = useState<VehicleDetail | null>(null);
-  const [loading, setLoading] = useState(true);
+  // A car the buyer hovered or tapped a moment ago is already in memory: paint
+  // it on the first render and let the request below only refresh it.
+  const [detail, setDetail] = useState<VehicleDetail | null>(() => cachedVehicle(id));
+  const [loading, setLoading] = useState(() => !cachedVehicle(id));
   const [notFound, setNotFound] = useState(false);
   const [idx, setIdx] = useState(0);
   const [full, setFull] = useState(false);
@@ -70,11 +73,22 @@ export default function VehiclePage() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    const ready = cachedVehicle(id);
+    if (ready) {
+      setDetail(ready);
+      setLiked(ready.isFavorite);
+      setNotFound(false);
+      setIdx(0);
+      setLoading(false);
+    } else {
+      setDetail(null);
+      setLoading(true);
+    }
     api
       .vehicle(id)
       .then(({ data }) => {
         if (!active) return;
+        putVehicle(id, data);
         setDetail(data);
         setLiked(data.isFavorite);
         setNotFound(false);

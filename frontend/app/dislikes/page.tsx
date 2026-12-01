@@ -8,6 +8,7 @@ import { api, isOffline } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { mergeDislikes, readLocalDislikes, removeLocalDislike } from "@/lib/dislikes";
 import { formatRwf } from "@/lib/format";
+import { prefetchVehicle } from "@/lib/prefetch";
 import type { DislikedVehicle } from "@/lib/types";
 
 export default function DislikesPage() {
@@ -106,6 +107,8 @@ export default function DislikesPage() {
                     <div className="flex gap-3">
                       <Link
                         href={`/cars/${row.vehicle.id}`}
+                        onPointerEnter={() => void prefetchVehicle(row.vehicle.id)}
+                        onPointerDown={() => void prefetchVehicle(row.vehicle.id)}
                         className="relative size-[92px] shrink-0 overflow-hidden rounded-xl bg-muted"
                       >
                         {row.vehicle.images[0] ? (
@@ -121,6 +124,7 @@ export default function DislikesPage() {
                         <div className="flex items-start justify-between gap-2">
                           <Link
                             href={`/cars/${row.vehicle.id}`}
+                            onPointerEnter={() => void prefetchVehicle(row.vehicle.id)}
                             className="truncate text-[13px] font-extrabold leading-tight"
                           >
                             {row.vehicle.make} {row.vehicle.model}
