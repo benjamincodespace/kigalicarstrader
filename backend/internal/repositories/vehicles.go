@@ -32,6 +32,10 @@ type VehicleFilter struct {
 	Sort         string // newest | price_asc | price_desc | views
 	Page         int
 	PageSize     int
+	// SkipCount omits the total-document count. Infinite lists only need to
+	// know whether another batch exists, and skipping the count keeps the
+	// first screen fast on a large collection.
+	SkipCount bool
 }
 
 const (
@@ -145,9 +149,13 @@ func (s *Store) VehicleByID(ctx context.Context, id primitive.ObjectID) (*models
 
 func (s *Store) ListVehicles(ctx context.Context, f VehicleFilter) ([]models.Vehicle, int64, error) {
 	filter := f.bson()
-	total, err := s.vehicles().CountDocuments(ctx, filter)
-	if err != nil {
-		return nil, 0, err
+	var total int64
+	if !f.SkipCount {
+		var err error
+		total, err = s.vehicles().CountDocuments(ctx, filter)
+		if err != nil {
+			return nil, 0, err
+		}
 	}
 	opts := paginate(f.Page, f.PageSize).SetSort(f.sort())
 	cur, err := s.vehicles().Find(ctx, filter, opts)

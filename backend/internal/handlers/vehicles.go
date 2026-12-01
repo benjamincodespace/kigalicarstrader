@@ -30,6 +30,7 @@ func (h *Handler) ListVehicles(c *gin.Context) {
 		Sort:         c.Query("sort"),
 		Page:         page,
 		PageSize:     pageSize,
+		SkipCount:    c.Query("count") == "false",
 	}
 	if c.Query("featured") == "true" {
 		f.Featured = true
@@ -47,6 +48,12 @@ func (h *Handler) ListVehicles(c *gin.Context) {
 	items, total, err := h.Svc.ListVehicles(c.Request.Context(), f, optionalUser(c))
 	if err != nil {
 		utils.Internal(c)
+		return
+	}
+	// Infinite lists ask for count=false: the page size alone tells the client
+	// whether another batch exists, so no total is reported.
+	if f.SkipCount {
+		utils.OK(c, items)
 		return
 	}
 	utils.Paged(c, items, page, pageSize, total)

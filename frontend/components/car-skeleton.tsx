@@ -1,0 +1,62 @@
+/** Frosted-glass placeholders shown while the home page fetches its cars. */
+
+function Shine() {
+  return (
+    <span
+      aria-hidden
+      className="absolute inset-0 -translate-x-full animate-[shimmer_1.9s_ease-in-out_infinite] bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.22),transparent)]"
+    />
+  );
+}
+
+function Bar({ className = "" }: { className?: string }) {
+  return <div className={`relative overflow-hidden rounded-full bg-white/15 ${className}`}><Shine /></div>;
+}
+
+const glass =
+  "relative overflow-hidden rounded-[inherit] border border-white/20 bg-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_18px_44px_rgba(0,0,0,0.45)] backdrop-blur-2xl";
+
+const sheen =
+  "pointer-events-none absolute inset-0 rounded-[inherit] bg-[linear-gradient(135deg,rgba(255,255,255,0.22),rgba(255,255,255,0.03)_45%,rgba(255,255,255,0.12))]";
+
+export function CarCardSkeleton({ wide = false }: { wide?: boolean }) {
+  return (
+    <div aria-hidden className={`${glass} ${wide ? "rounded-none" : "rounded-2xl"}`}>
+      <span className={sheen} />
+      <div className={`relative overflow-hidden bg-white/[0.06] ${wide ? "aspect-[16/9] md:aspect-[2/1]" : "aspect-[4/3]"}`}>
+        <Shine />
+      </div>
+      <div className={`relative ${wide ? "flex flex-col gap-2.5 p-3 md:p-4" : "flex flex-col gap-2 p-2.5"}`}>
+        <Bar className={wide ? "h-4 w-2/3" : "h-3 w-3/4"} />
+        <Bar className={wide ? "h-2.5 w-1/2" : "h-2 w-2/3"} />
+        <Bar className={wide ? "mt-1 h-5 w-1/3" : "h-3.5 w-1/3"} />
+        <div
+          className={`mt-1.5 flex items-center justify-center rounded-full border border-white/25 bg-white/[0.06] ${
+            wide ? "h-10 md:h-11" : "h-7"
+          }`}
+        >
+          <Bar className={wide ? "h-3 w-24" : "h-2 w-14"} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function FeaturedSkeleton() {
+  return (
+    <div aria-hidden className={`${glass} mt-3 flex gap-3 p-3 md:mt-4 md:gap-6 md:p-5`}>
+      <span className={sheen} />
+      <div className="relative aspect-[4/3] w-[47%] shrink-0 overflow-hidden bg-white/[0.06]">
+        <Shine />
+      </div>
+      <div className="relative flex min-w-0 flex-1 flex-col gap-2.5 py-1">
+        <Bar className="h-4 w-3/4" />
+        <Bar className="h-2.5 w-1/2" />
+        <Bar className="mt-1 h-5 w-1/3" />
+        <div className="mt-auto flex h-8 items-center justify-center rounded-full bg-white/10">
+          <Bar className="h-2.5 w-20" />
+        </div>
+      </div>
+    </div>
+  );
+}

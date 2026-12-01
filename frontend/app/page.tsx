@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -18,6 +18,7 @@ import {
   User,
 } from "lucide-react";
 import { CarCard } from "@/components/car-card";
+import { CarCardSkeleton, FeaturedSkeleton } from "@/components/car-skeleton";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { demoVehicles } from "@/lib/demo";
@@ -32,6 +33,9 @@ const categories = [
   { label: "Favorites", icon: Heart, href: "/favorites" },
 ];
 
+// Small first batch so the home page paints quickly, then one batch per scroll.
+const PAGE_SIZE = 4;
+
 const trust = [
   { label: "Trusted\nDealership", icon: ShieldCheck },
   { label: "Fair Prices", icon: Handshake },
@@ -42,30 +46,75 @@ const trust = [
 export default function HomePage() {
   const { user, unread } = useAuth();
   const [cars, setCars] = useState<Vehicle[]>([]);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const [heroIdx, setHeroIdx] = useState(0);
   const reduceMotion = useReducedMotion();
 
+  const sentinel = useRef<HTMLDivElement | null>(null);
+  const canLoadMore = useRef(false);
+  canLoadMore.current = hasMore && !loading;
+
+  // Fetch one small batch at a time (no total count) so the first screen comes
+  // back fast; the next batch starts only when the list end scrolls into view.
   useEffect(() => {
     let active = true;
+    setLoading(true);
     api
-      .vehicles({ pageSize: 8 })
+      .vehicles({ page, pageSize: PAGE_SIZE, sort: "newest", count: false })
       .then(({ data }) => {
-        if (active) setCars(data);
+        if (!active) return;
+        setCars((prev) => {
+          if (page === 1) return data;
+          const known = new Set(prev.map((c) => c.id));
+          return [...prev, ...data.filter((c) => !known.has(c.id))];
+        });
+        setHasMore(data.length === PAGE_SIZE);
+        setOffline(false);
       })
       .catch((err) => {
-        if (!active) return;
-        if (isOffline(err)) {
-          setOffline(true);
-          setCars(demoVehicles);
-        }
+        if (!active || !isOffline(err)) return;
+        const pool = demoVehicles.filter((c) => c.status === "active");
+        const start = (page - 1) * PAGE_SIZE;
+        const slice = pool.slice(start, start + PAGE_SIZE);
+        setCars((prev) => (page === 1 ? slice : [...prev, ...slice]));
+        setHasMore(start + PAGE_SIZE < pool.length);
+        setOffline(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
+  }, [page]);
+
+  useEffect(() => {
+    const node = sentinel.current;
+    if (!node) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting) && canLoadMore.current) setPage((p) => p + 1);
+      },
+      { rootMargin: "600px 0px" },
+    );
+    io.observe(node);
+    return () => io.disconnect();
   }, []);
+
+  // A short list may leave the sentinel on screen, where no new intersection
+  // fires; keep filling until the page is taller than the viewport.
+  useEffect(() => {
+    if (loading || !hasMore) return;
+    const node = sentinel.current;
+    if (node && node.getBoundingClientRect().top < window.innerHeight + 600) {
+      setPage((p) => p + 1);
+    }
+  }, [loading, hasMore, cars.length]);
 
   // The API sorts promoted listings first; prefer an explicit featured flag
   // and fall back to the first result instead of hard-coding one model.
@@ -206,8 +255,7 @@ export default function HomePage() {
         </p>
       )}
 
-      {current && (
-        <section className="mt-6 md:mt-10">
+      <section className="mt-6 md:mt-10">
           <div className="flex items-end justify-between px-4 md:px-10 lg:px-12">
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em]">
               <span className="h-4 w-[3px] rounded-full bg-white" />
@@ -218,6 +266,7 @@ export default function HomePage() {
             </Link>
           </div>
 
+          {current ? (
           <Link
             href={`/cars/${current.id}`}
             onPointerEnter={(e) => {
@@ -289,27 +338,29 @@ export default function HomePage() {
               </AnimatePresence>
             </div>
           </Link>
-        </section>
-      )}
+          ) : (
+            <FeaturedSkeleton />
+          )}
+      </section>
 
-      {available.length > 0 && (
-        <section className="mt-7 md:mt-10">
-          <div className="flex items-end justify-between px-4 md:px-10 lg:px-12">
-            <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em]">
-              <span className="h-4 w-[3px] rounded-full bg-white" />
-              Available Cars
-            </h2>
-            <Link href="/cars" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-white/90">
-              See All <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
-          <div className="mt-3 grid grid-cols-1 gap-3 md:mt-4 md:gap-4">
-            {available.map((car) => (
-              <CarCard key={car.id} car={car} wide />
-            ))}
-          </div>
-        </section>
-      )}
+      <section className="mt-7 md:mt-10">
+        <div className="flex items-end justify-between px-4 md:px-10 lg:px-12">
+          <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em]">
+            <span className="h-4 w-[3px] rounded-full bg-white" />
+            Available Cars
+          </h2>
+          <Link href="/cars" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-white/90">
+            See All <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
+        <div className="mt-3 grid grid-cols-1 gap-3 md:mt-4 md:gap-4">
+          {available.map((car) => (
+            <CarCard key={car.id} car={car} wide />
+          ))}
+          {loading && (cars.length === 0 ? [0, 1, 2] : [0]).map((i) => <CarCardSkeleton key={`skeleton-${i}`} wide />)}
+          <div ref={sentinel} aria-hidden className="h-1" />
+        </div>
+      </section>
 
       <section className="mt-7 px-4 md:mt-10 md:px-10 lg:px-12">
         <h2 className="flex items-center gap-2 text-[16px] font-extrabold leading-tight tracking-[-0.02em]">
