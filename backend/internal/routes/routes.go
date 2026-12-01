@@ -43,6 +43,7 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	me.GET("/auth/ws-ticket", h.WSTicket)
 	me.GET("/unread", h.UnreadCounts)
 
+	api.GET("/users", optional, h.PublicUsers)
 	api.GET("/users/:id", optional, h.PublicUser)
 	api.GET("/users/:id/reviews", h.ListReviews)
 	api.GET("/users/:id/reviews/summary", h.ReviewSummary)

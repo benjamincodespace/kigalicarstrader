@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 
+	"github.com/kigalicarstrader/backend/internal/models"
 	"github.com/kigalicarstrader/backend/internal/utils"
 )
 
@@ -19,12 +20,51 @@ func (h *Handler) Conversations(c *gin.Context) {
 	utils.Paged(c, items, page, pageSize, total)
 }
 
+// PublicUsers lists registered members so anybody can start a chat with them.
+func (h *Handler) PublicUsers(c *gin.Context) {
+	page, pageSize := pageParams(c)
+	users, total, err := h.Svc.PublicUsers(c.Request.Context(), currentUser(c), page, pageSize, c.Query("q"))
+	if err != nil {
+		utils.Internal(c)
+		return
+	}
+	out := make([]models.PublicUser, 0, len(users))
+	for i := range users {
+		p := users[i].ToPublic(false)
+		p.Email = ""
+		out = append(out, p)
+	}
+	utils.Paged(c, out, page, pageSize, total)
+}
+
 func (h *Handler) CreateConversation(c *gin.Context) {
 	var req struct {
-		VehicleID string `json:"vehicleId" binding:"required"`
+		VehicleID string `json:"vehicleId"`
+		UserID    string `json:"userId"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		utils.InvalidInput(c, "vehicleId is required")
+		utils.InvalidInput(c, "Choose a car or a member to chat with")
+		return
+	}
+
+	// A direct chat with a member, with or without a listing behind it.
+	if req.UserID != "" {
+		other, ok := utils.ObjectID(req.UserID)
+		if !ok {
+			utils.InvalidInput(c, "Invalid userId")
+			return
+		}
+		conv, err := h.Svc.StartConversationWithUser(c.Request.Context(), currentUser(c), other)
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		utils.Created(c, conv)
+		return
+	}
+
+	if req.VehicleID == "" {
+		utils.InvalidInput(c, "vehicleId or userId is required")
 		return
 	}
 	vehicleID, ok := utils.ObjectID(req.VehicleID)

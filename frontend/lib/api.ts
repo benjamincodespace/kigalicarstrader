@@ -127,8 +127,8 @@ export const api = {
 
   // messaging
   conversations: () => request<Conversation[]>("/conversations"),
-  startConversation: (vehicleId: string) =>
-    request<{ id: string }>("/conversations", { method: "POST", body: JSON.stringify({ vehicleId }) }),
+  startConversation: (input: { vehicleId?: string; userId?: string }) =>
+    request<{ id: string }>("/conversations", { method: "POST", body: JSON.stringify(input) }),
   messages: (conversationId: string) => request<Message[]>(`/conversations/${conversationId}/messages`),
   sendMessage: (conversationId: string, body: string) =>
     request<Message>(`/conversations/${conversationId}/messages`, { method: "POST", body: JSON.stringify({ body }) }),
@@ -174,6 +174,8 @@ export const api = {
   reportVehicle: (vehicleId: string, reason: string) =>
     request<{ reported: boolean }>(`/vehicles/${vehicleId}/report`, { method: "POST", body: JSON.stringify({ reason }) }),
   user: (id: string) => request<PublicUser>(`/users/${id}`),
+  // Public member directory used by the "new chat" sheet.
+  users: (q = "") => request<PublicUser[]>(`/users?pageSize=50${q ? `&q=${encodeURIComponent(q)}` : ""}`),
 
   // admin moderation
   adminReports: (status = "open") =>

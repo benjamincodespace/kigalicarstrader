@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Bell, ChevronDown, Headphones, Menu, MessageCircle, Send, User } from "lucide-react";
+import { ArrowLeft, Bell, Headphones, Menu, MessageCircle, Plus, Send, User } from "lucide-react";
+import { GlassSelect } from "@/components/glass-select";
+import { NewChatSheet, type ChatPerson } from "@/components/new-chat";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { demoConversations } from "@/lib/demo";
@@ -27,7 +29,9 @@ function MessagesView() {
   const [sending, setSending] = useState(false);
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [presence, setPresence] = useState<Record<string, boolean>>({});
-  const [filterOpen, setFilterOpen] = useState(false);
+  const [newChatOpen, setNewChatOpen] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [notice, setNotice] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const lastTypingRef = useRef(0);
 
@@ -117,6 +121,53 @@ function MessagesView() {
     setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, unread: 0 } : c)));
   }
 
+  // Opens the thread for a member from the directory, creating it on first pick.
+  async function startChat(person: ChatPerson) {
+    if (starting) return;
+    setNewChatOpen(false);
+    setStarting(true);
+    setNotice("");
+    try {
+      // Direct chats come first; APIs without them still accept a listing.
+      const attempts: { userId?: string; vehicleId?: string }[] = [{ userId: person.id }];
+      if (person.vehicleId) attempts.push({ vehicleId: person.vehicleId });
+      let conversationId: string | null = null;
+      for (const input of attempts) {
+        try {
+          const { data } = await api.startConversation(input);
+          conversationId = data.id;
+          break;
+        } catch {
+          /* try the next way of starting this thread */
+        }
+      }
+      if (!conversationId) {
+        setNotice(`Could not start a chat with ${person.name}.`);
+        return;
+      }
+      const refreshed = await api.conversations().catch(() => null);
+      const list = refreshed?.data ?? conversations;
+      const known = list.some((c) => c.id === conversationId);
+      setConversations(
+        known
+          ? list
+          : [
+              {
+                id: conversationId,
+                otherUser: { id: person.id, name: person.name, avatarUrl: person.avatarUrl, verified: Boolean(person.verified) },
+                lastMessage: "",
+                lastMessageAt: new Date().toISOString(),
+                unread: 0,
+              },
+              ...list,
+            ],
+      );
+      openConversation(conversationId);
+    } finally {
+      setStarting(false);
+    }
+  }
+
   async function sendMessage() {
     if (!draft.trim() || !activeId) return;
     const body = draft.trim();
@@ -181,41 +232,32 @@ function MessagesView() {
               <p className="mt-1.5 text-[11.5px] text-ink/55">Chat with buyers and sellers</p>
             </div>
           </div>
-          <div className="relative mt-1">
+          <div className="mt-1 flex items-center gap-2">
             <button
-              onClick={() => setFilterOpen((v) => !v)}
-              aria-expanded={filterOpen}
-              aria-haspopup="menu"
-              className="inline-flex h-8 items-center gap-2 rounded-full border border-ink/15 px-3.5 text-[11px] font-semibold"
+              onClick={() => setNewChatOpen(true)}
+              disabled={starting}
+              aria-label="Start a new chat"
+              className="grid size-8 place-items-center rounded-full border border-ink/15 bg-white/60 backdrop-blur-xl transition active:scale-95 disabled:opacity-50"
             >
-              {filter === "all" ? "All" : "Unread"} <ChevronDown className="size-3.5" />
+              <Plus className="size-4" strokeWidth={2.4} />
             </button>
-            {filterOpen && (
-              <div role="menu" className="absolute right-0 top-9 z-20 w-32 overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_10px_30px_rgba(0,0,0,0.12)]">
-                {(
-                  [
-                    { key: "all", label: "All chats" },
-                    { key: "unread", label: "Unread only" },
-                  ] as const
-                ).map((option) => (
-                  <button
-                    key={option.key}
-                    role="menuitem"
-                    onClick={() => {
-                      setFilter(option.key);
-                      setFilterOpen(false);
-                    }}
-                    className={`block w-full px-3 py-2 text-left text-[10.5px] font-semibold ${
-                      filter === option.key ? "bg-ink text-white" : "hover:bg-black/5"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            )}
+            <GlassSelect
+              value={filter}
+              onChange={(v) => setFilter(v as "all" | "unread")}
+              options={[
+                { value: "all", label: "All chats" },
+                { value: "unread", label: "Unread only" },
+              ]}
+              ariaLabel="Filter conversations"
+              align="right"
+              className="h-8 rounded-full border border-ink/15 bg-white/60 px-3.5 text-[11px] font-semibold backdrop-blur-xl"
+            />
           </div>
         </div>
+
+        {notice && (
+          <p className="mt-3 rounded-full bg-[#F3F3F4] px-3 py-1.5 text-center text-[9.5px] text-ink/70">{notice}</p>
+        )}
 
         {offline && (
           <p className="mt-3 rounded-full bg-[#F3F3F4] px-3 py-1.5 text-center text-[9.5px] text-ink/60">
@@ -233,15 +275,17 @@ function MessagesView() {
               }`}
             >
               <span className="relative shrink-0">
-                {t.otherUser.avatarUrl || t.vehicle.image ? (
+                {t.otherUser.avatarUrl || t.vehicle?.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={t.otherUser.avatarUrl ?? t.vehicle.image} alt="" className="size-12 rounded-full object-cover grayscale" />
+                  <img src={t.otherUser.avatarUrl ?? t.vehicle?.image} alt="" className="size-12 rounded-full object-cover" />
                 ) : (
                   <span className="grid size-12 place-items-center rounded-full bg-ink text-white">
                     <User className="size-7" strokeWidth={2.2} />
                   </span>
                 )}
-                <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-white bg-[#2fbf4f]" />
+                {presence[t.otherUser.id] && (
+                  <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-white bg-[#2fbf4f]" />
+                )}
               </span>
 
               <span className="min-w-0 flex-1">
@@ -250,7 +294,7 @@ function MessagesView() {
                   <span className="shrink-0 text-[9.5px] font-medium text-ink/45">{timeAgo(t.lastMessageAt)}</span>
                 </span>
                 <span className="mt-0.5 flex items-center justify-between gap-2">
-                  <span className="truncate text-[11.5px] text-ink/60">{t.lastMessage}</span>
+                  <span className="truncate text-[11.5px] text-ink/60">{t.lastMessage || "Say hello 👋"}</span>
                   {t.unread > 0 && (
                     <span className="grid size-5 shrink-0 place-items-center rounded-full bg-ink text-[9px] font-bold text-white">{t.unread}</span>
                   )}
@@ -261,7 +305,7 @@ function MessagesView() {
           	          {visible.length === 0 && (
 	            <p className="rounded-2xl border border-dashed border-ink/15 p-8 text-center text-[12px] text-ink/55">
 	              {conversations.length === 0
-	                ? "No conversations yet. Message a seller from any listing."
+	                ? "No conversations yet. Tap + to chat with anyone on Kigali Car's Trade."
 	                : "No unread conversations. You're all caught up."}
 	            </p>
 	          )}
@@ -288,17 +332,21 @@ function MessagesView() {
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13.5px] font-extrabold">{active.otherUser.name}</p>
               <p className="truncate text-[10px] text-ink/55">
-                {active.vehicle.make} {active.vehicle.model} · {active.vehicle.year}
+                {active.vehicle?.make
+                  ? `${active.vehicle.make} ${active.vehicle.model}${active.vehicle.year ? ` · ${active.vehicle.year}` : ""}`
+                  : "Direct message"}
                 {connected && presence[active.otherUser.id] ? " · online" : ""}
               </p>
             </div>
-            <Link
-              href={`/cars/${active.vehicle.id}`}
-              onPointerDown={() => void prefetchVehicle(active.vehicle.id)}
-              className="rounded-full bg-[#F2F2F3] px-3 py-1.5 text-[10px] font-bold"
-            >
-              View car
-            </Link>
+            {active.vehicle && (
+              <Link
+                href={`/cars/${active.vehicle.id}`}
+                onPointerDown={() => void prefetchVehicle(active.vehicle!.id)}
+                className="rounded-full bg-[#F2F2F3] px-3 py-1.5 text-[10px] font-bold"
+              >
+                View car
+              </Link>
+            )}
           </header>
 
           <div className="flex-1 space-y-2 overflow-y-auto bg-[#FAFAFA] px-4 py-4">
@@ -359,6 +407,8 @@ function MessagesView() {
           </form>
         </div>
       )}
+
+      <NewChatSheet open={newChatOpen} onClose={() => setNewChatOpen(false)} onPick={startChat} meId={user?.id} />
     </main>
   );
 }

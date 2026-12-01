@@ -27,6 +27,26 @@ func (s *Service) StartConversation(ctx context.Context, buyerID, vehicleID prim
 	return s.Store.FindOrCreateConversation(ctx, buyerID, v.SellerID, vehicleID)
 }
 
+// PublicUsers is the member directory behind "new chat".
+func (s *Service) PublicUsers(ctx context.Context, exclude primitive.ObjectID, page, pageSize int, q string) ([]models.User, int64, error) {
+	return s.Store.ListPublicUsers(ctx, exclude, page, pageSize, q)
+}
+
+// StartConversationWithUser opens (or reuses) a direct chat with another member,
+// whatever either of them is selling.
+func (s *Service) StartConversationWithUser(ctx context.Context, me, otherID primitive.ObjectID) (*models.Conversation, error) {
+	if otherID.IsZero() || me == otherID {
+		return nil, ErrInvalid
+	}
+	if _, err := s.Store.UserByID(ctx, otherID); err != nil {
+		if err == mongo.ErrNoDocuments {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return s.Store.FindOrCreateDirectConversation(ctx, me, otherID)
+}
+
 func (s *Service) Conversations(ctx context.Context, userID primitive.ObjectID, page, pageSize int) ([]repositories.ConversationView, int64, error) {
 	return s.Store.ListConversations(ctx, userID, page, pageSize)
 }

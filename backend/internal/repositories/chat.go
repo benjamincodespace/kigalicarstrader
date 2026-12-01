@@ -74,6 +74,40 @@ func (s *Store) FindOrCreateConversation(ctx context.Context, a, b, vehicleID pr
 	return &conv, nil
 }
 
+// FindOrCreateDirectConversation returns the thread between two members that is
+// not tied to a listing, creating it on first contact.
+func (s *Store) FindOrCreateDirectConversation(ctx context.Context, a, b primitive.ObjectID) (*models.Conversation, error) {
+	filter := bson.M{
+		"participants": bson.M{"$all": []primitive.ObjectID{a, b}},
+		"$or": bson.A{
+			bson.M{"vehicleId": primitive.NilObjectID},
+			bson.M{"vehicleId": bson.M{"$exists": false}},
+		},
+	}
+	var existing models.Conversation
+	err := s.conversations().FindOne(ctx, filter).Decode(&existing)
+	if err == nil {
+		return &existing, nil
+	}
+	if err != mongo.ErrNoDocuments {
+		return nil, err
+	}
+
+	now := time.Now().UTC()
+	conv := models.Conversation{
+		Participants:  []primitive.ObjectID{a, b},
+		LastMessageAt: now,
+		CreatedAt:     now,
+		UpdatedAt:     now,
+	}
+	res, err := s.conversations().InsertOne(ctx, conv)
+	if err != nil {
+		return nil, err
+	}
+	conv.ID = res.InsertedID.(primitive.ObjectID)
+	return &conv, nil
+}
+
 func (s *Store) ConversationByID(ctx context.Context, id primitive.ObjectID) (*models.Conversation, error) {
 	var c models.Conversation
 	if err := s.conversations().FindOne(ctx, bson.M{"_id": id}).Decode(&c); err != nil {

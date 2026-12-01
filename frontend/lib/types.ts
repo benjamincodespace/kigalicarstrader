@@ -83,7 +83,8 @@ export interface ChatUser {
 export interface Conversation {
   id: string;
   otherUser: ChatUser;
-  vehicle: {
+  /** Missing for direct chats that were not started from a car listing. */
+  vehicle?: {
     id: string;
     make: string;
     model: string;

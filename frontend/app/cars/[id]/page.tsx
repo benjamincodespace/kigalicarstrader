@@ -204,7 +204,7 @@ export default function VehiclePage() {
       return;
     }
     try {
-      const { data } = await api.startConversation(vehicle.id);
+      const { data } = await api.startConversation({ vehicleId: vehicle.id });
       router.push(`/messages?c=${data.id}`);
     } catch (err) {
       flash(
