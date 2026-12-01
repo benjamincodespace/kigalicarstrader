@@ -4,8 +4,9 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Calendar, Car, Loader2, X } from "lucide-react";
 import { useState } from "react";
-import { api, isOffline } from "@/lib/api";
+import { ApiError, api, isOffline } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { saveLocalDislike } from "@/lib/dislikes";
 import { formatRwf } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
 
@@ -43,16 +44,21 @@ export function CarCard({
   async function submitDislike() {
     setBusy(true);
     setError("");
+    const text = reason.trim();
     try {
-      await api.addDislike(car.id, reason.trim());
+      await api.addDislike(car.id, text);
     } catch (err) {
-      // A real rejection (bad id, signed out) keeps the card so the buyer can
-      // retry; only an unreachable API lets the card go, so the demo still works.
-      if (!isOffline(err)) {
+      // The API may be unreachable, or an older deployment may not have the
+      // dislikes endpoints yet. Either way keep the car on this device so the
+      // buyer still gets the list they just added to; a real rejection (bad id,
+      // signed out) keeps the card so they can retry.
+      const unavailable = isOffline(err) || (err instanceof ApiError && err.status === 404);
+      if (!unavailable) {
         setError("Could not save that. Please try again.");
         setBusy(false);
         return;
       }
+      saveLocalDislike(car, text);
     }
     setBusy(false);
     setSheet(false);

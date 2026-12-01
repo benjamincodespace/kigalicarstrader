@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Loader2, RotateCcw, X } from "lucide-react";
 import { api, isOffline } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { mergeDislikes, readLocalDislikes, removeLocalDislike } from "@/lib/dislikes";
 import { formatRwf } from "@/lib/format";
 import type { DislikedVehicle } from "@/lib/types";
 
@@ -23,11 +24,12 @@ export default function DislikesPage() {
     }
     let active = true;
     setLoadingRows(true);
+    setRows(readLocalDislikes());
     api
       .dislikes()
       .then(({ data }) => {
         if (!active) return;
-        setRows(data);
+        setRows(mergeDislikes(data, readLocalDislikes()));
         setOffline(false);
       })
       .catch((err) => {
@@ -48,6 +50,7 @@ export default function DislikesPage() {
     } catch {
       // Offline or already gone: drop it from the list either way.
     } finally {
+      removeLocalDislike(id);
       setBusyId("");
       setRows((prev) => prev.filter((row) => row.vehicle.id !== id));
     }

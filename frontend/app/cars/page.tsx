@@ -8,6 +8,7 @@ import { CarCard } from "@/components/car-card";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { demoVehicles } from "@/lib/demo";
+import { localDislikeIDs } from "@/lib/dislikes";
 import { useAuth } from "@/lib/auth";
 import type { Meta, Vehicle } from "@/lib/types";
 
@@ -62,9 +63,11 @@ function CarsView() {
     api
       .dislikes(1, 48)
       .then(({ data }) => {
-        if (active) setHidden(data.map((row) => row.vehicle.id));
+        if (active) setHidden([...data.map((row) => row.vehicle.id), ...localDislikeIDs()]);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setHidden(localDislikeIDs());
+      });
     return () => {
       active = false;
     };
