@@ -60,35 +60,11 @@
     min-height: 100vh;
     background: var(--ink);
   }
+  /* Tablet and desktop use the whole viewport — no grey gutters beside the app. */
   @media (min-width: 640px) {
     .app-column,
     .app-column-dark {
-      max-width: 600px;
-    }
-  }
-  @media (min-width: 768px) {
-    .app-column,
-    .app-column-dark {
-      max-width: 720px;
-      box-shadow: 0 0 60px rgba(0, 0, 0, 0.08);
-    }
-  }
-  @media (min-width: 1024px) {
-    .app-column,
-    .app-column-dark {
-      max-width: 940px;
-    }
-  }
-  @media (min-width: 1280px) {
-    .app-column,
-    .app-column-dark {
-      max-width: 1120px;
-    }
-  }
-  @media (min-width: 1536px) {
-    .app-column,
-    .app-column-dark {
-      max-width: 1240px;
+      max-width: none;
     }
   }
   .safe-bottom {
