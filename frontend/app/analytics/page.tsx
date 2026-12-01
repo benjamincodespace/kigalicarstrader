@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Car, Eye, Heart, MessageCircle, Phone, Share2 } from "lucide-react";
+import { GlassSelect } from "@/components/glass-select";
 import { api, isOffline } from "@/lib/api";
 import { demoAnalytics } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
@@ -126,18 +127,15 @@ export default function AnalyticsPage() {
 
       <div className="px-3.5 pt-2 md:mx-auto md:max-w-[920px] md:px-6 md:pt-5">
         <div className="flex justify-end">
-          <select
-            value={range}
-            onChange={(e) => setRange(Number(e.target.value))}
-            aria-label="Date range"
-            className="rounded-full border border-ink/15 bg-white px-3 py-1.5 text-[10px] font-semibold outline-none"
-          >
-            {RANGES.map((r) => (
-              <option key={r.days} value={r.days}>
-                {r.label}
-              </option>
-            ))}
-          </select>
+          <GlassSelect
+            value={String(range)}
+            onChange={(v) => setRange(Number(v))}
+            ariaLabel="Date range"
+            align="right"
+            options={RANGES.map((r) => ({ value: String(r.days), label: r.label }))}
+            className="rounded-full border border-white/70 bg-white/60 px-3 py-1.5 text-[10px] font-semibold backdrop-blur-xl shadow-[0_4px_16px_rgba(0,0,0,0.08)]"
+            menuClassName="min-w-[150px]"
+          />
         </div>
 
         {offline && (

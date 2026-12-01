@@ -6,6 +6,7 @@ import { ArrowLeft, BadgeCheck, Car, Check, Flag, Loader2, MessageSquare, Shield
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatRwf, timeAgo } from "@/lib/format";
+import { confirmGlass } from "@/lib/glass-dialog";
 import type { PublicUser, ReportItem, Vehicle } from "@/lib/types";
 
 interface Dashboard {
@@ -60,7 +61,7 @@ export default function AdminPage() {
 
   async function removeReportedComment(report: ReportItem) {
     if (!report.comment) return;
-    if (!window.confirm("Remove this comment?")) return;
+    if (!(await confirmGlass({ title: "Remove this comment?", confirmLabel: "Remove" }))) return;
     setBusy(report.id);
     try {
       await api.deleteComment(report.comment.id);

@@ -42,6 +42,7 @@ import { demoVehicleDetail } from "@/lib/demo";
 import { cachedVehicle, putVehicle } from "@/lib/prefetch";
 import { useAuth } from "@/lib/auth";
 import { formatKm, formatRwf, timeAgo, waLink } from "@/lib/format";
+import { confirmGlass } from "@/lib/glass-dialog";
 import type { VehicleDetail } from "@/lib/types";
 
 const REPORT_REASONS = [
@@ -240,7 +241,14 @@ export default function VehiclePage() {
   }
 
   async function markSold() {
-    if (!window.confirm(sold ? "Relist this car as active?" : "Mark this car as sold?")) return;
+    if (
+      !(await confirmGlass({
+        title: sold ? "Relist this car?" : "Mark this car as sold?",
+        message: sold ? "It will show as available again." : "Buyers will see it as sold.",
+        confirmLabel: sold ? "Relist" : "Mark sold",
+      }))
+    )
+      return;
     setOwnerBusy("sold");
     try {
       const { data } = await api.markSold(vehicle.id, !sold);
@@ -254,7 +262,14 @@ export default function VehiclePage() {
   }
 
   async function deleteListing() {
-    if (!window.confirm("Delete this listing permanently? This cannot be undone.")) return;
+    if (
+      !(await confirmGlass({
+        title: "Delete this listing?",
+        message: "This cannot be undone.",
+        confirmLabel: "Delete",
+      }))
+    )
+      return;
     setOwnerBusy("delete");
     try {
       await api.deleteVehicle(vehicle.id);

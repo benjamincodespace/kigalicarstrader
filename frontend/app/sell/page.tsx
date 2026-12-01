@@ -18,6 +18,7 @@ import {
   User,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { GlassSelect } from "@/components/glass-select";
 import { api, ApiError, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { VehicleImage } from "@/lib/types";
@@ -178,19 +179,15 @@ export default function SellPage() {
           <div className="mt-4 grid grid-cols-2 gap-2.5">
             <label className="flex h-10 items-center gap-2 rounded-full border border-ink/15 px-3">
               <Tag className="size-4 shrink-0" strokeWidth={2} />
-              <select
+              <GlassSelect
                 value={form.make}
-                onChange={(e) => setForm({ ...form, make: e.target.value })}
-                className="min-w-0 flex-1 bg-transparent text-[11.5px] font-medium outline-none"
-                aria-label="Brand"
-              >
-                <option value="">Select Brand</option>
-                {MAKES.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => setForm({ ...form, make: v })}
+                placeholder="Select Brand"
+                ariaLabel="Brand"
+                options={MAKES.map((m) => ({ value: m, label: m }))}
+                className="min-w-0 flex-1 text-[11.5px] font-medium"
+                menuClassName="min-w-[170px]"
+              />
             </label>
 
             <label className="flex h-10 items-center gap-2 rounded-full border border-ink/15 px-3">
@@ -218,19 +215,15 @@ export default function SellPage() {
 
             <label className="flex h-10 items-center gap-2 rounded-full border border-ink/15 px-3">
               <Fuel className="size-4 shrink-0" strokeWidth={2} />
-              <select
+              <GlassSelect
                 value={form.fuel}
-                onChange={(e) => setForm({ ...form, fuel: e.target.value })}
-                className="min-w-0 flex-1 bg-transparent text-[11.5px] font-medium outline-none"
-                aria-label="Fuel"
-              >
-                <option value="">Fuel Type</option>
-                {FUELS.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => setForm({ ...form, fuel: v })}
+                placeholder="Fuel Type"
+                ariaLabel="Fuel"
+                options={FUELS.map((f) => ({ value: f, label: f }))}
+                className="min-w-0 flex-1 text-[11.5px] font-medium"
+                menuClassName="min-w-[150px]"
+              />
             </label>
 
             <label className="flex h-10 items-center gap-2 rounded-full border border-ink/15 px-3">

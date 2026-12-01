@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bell, CarFront, ChevronDown, ChevronRight, Loader2, RefreshCw, Search, SlidersHorizontal, Tag, User, X } from "lucide-react";
 import { CarCard } from "@/components/car-card";
+import { GlassSelect } from "@/components/glass-select";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { demoVehicles } from "@/lib/demo";
@@ -434,48 +435,45 @@ function CarsView() {
             <div className="mt-4 grid grid-cols-2 gap-3">
               <label className="text-[11px] font-bold">
                 Year
-                <select
+                <GlassSelect
                   value={draft.year}
-                  onChange={(e) => setDraft({ ...draft, year: e.target.value })}
-                  className="mt-1 h-10 w-full rounded-xl border border-black/10 bg-[#F5F5F6] px-3 text-[11.5px] font-medium outline-none"
-                >
-                  <option value="">Any Year</option>
-                  {Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i).map((y) => (
-                    <option key={y} value={y}>
-                      {y}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => setDraft({ ...draft, year: v })}
+                  ariaLabel="Year"
+                  placeholder="Any Year"
+                  options={[
+                    { value: "", label: "Any Year" },
+                    ...Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i).map((y) => ({
+                      value: String(y),
+                      label: String(y),
+                    })),
+                  ]}
+                  className="mt-1 h-10 w-full rounded-xl border border-white/70 bg-white/70 px-3 text-[11.5px] font-medium backdrop-blur-xl shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
+
+                />
               </label>
               <label className="text-[11px] font-bold">
                 Fuel Type
-                <select
+                <GlassSelect
                   value={draft.fuel}
-                  onChange={(e) => setDraft({ ...draft, fuel: e.target.value })}
-                  className="mt-1 h-10 w-full rounded-xl border border-black/10 bg-[#F5F5F6] px-3 text-[11.5px] font-medium outline-none"
-                >
-                  <option value="">Any Fuel</option>
-                  {["Petrol", "Diesel", "Hybrid", "Electric"].map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => setDraft({ ...draft, fuel: v })}
+                  ariaLabel="Fuel type"
+                  placeholder="Any Fuel"
+                  options={[{ value: "", label: "Any Fuel" }, ...["Petrol", "Diesel", "Hybrid", "Electric"].map((f) => ({ value: f, label: f }))]}
+                  className="mt-1 h-10 w-full rounded-xl border border-white/70 bg-white/70 px-3 text-[11.5px] font-medium backdrop-blur-xl shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
+
+                />
               </label>
               <label className="text-[11px] font-bold">
                 Location
-                <select
+                <GlassSelect
                   value={draft.location}
-                  onChange={(e) => setDraft({ ...draft, location: e.target.value })}
-                  className="mt-1 h-10 w-full rounded-xl border border-black/10 bg-[#F5F5F6] px-3 text-[11.5px] font-medium outline-none"
-                >
-                  <option value="">Any location</option>
-                  {["Kigali", "Huye", "Musanze", "Rubavu"].map((l) => (
-                    <option key={l} value={l}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => setDraft({ ...draft, location: v })}
+                  ariaLabel="Location"
+                  placeholder="Any location"
+                  options={[{ value: "", label: "Any location" }, ...["Kigali", "Huye", "Musanze", "Rubavu"].map((l) => ({ value: l, label: l }))]}
+                  className="mt-1 h-10 w-full rounded-xl border border-white/70 bg-white/70 px-3 text-[11.5px] font-medium backdrop-blur-xl shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
+
+                />
               </label>
               <div className="flex items-end">
                 <button

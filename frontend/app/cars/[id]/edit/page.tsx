@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import { GlassSelect } from "@/components/glass-select";
 import { api, ApiError, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { VehicleDetail, VehicleImage } from "@/lib/types";
@@ -238,24 +239,27 @@ export default function EditVehiclePage() {
             </label>
             <label className={label}>
               Fuel
-              <select value={form.fuel} onChange={(e) => setForm({ ...form, fuel: e.target.value })} className={`${field} mt-1`}>
-                <option value="">Not specified</option>
-                {FUELS.map((f) => (
-                  <option key={f}>{f}</option>
-                ))}
-              </select>
+              <GlassSelect
+                value={form.fuel}
+                onChange={(v) => setForm({ ...form, fuel: v })}
+                placeholder="Not specified"
+                ariaLabel="Fuel"
+                options={[{ value: "", label: "Not specified" }, ...FUELS.map((f) => ({ value: f, label: f }))]}
+                className={`${field} mt-1`}
+
+              />
             </label>
             <label className={label}>
               Transmission
-              <select
+              <GlassSelect
                 value={form.transmission}
-                onChange={(e) => setForm({ ...form, transmission: e.target.value })}
+                onChange={(v) => setForm({ ...form, transmission: v })}
+                placeholder="Not specified"
+                ariaLabel="Transmission"
+                options={TRANSMISSIONS.map((t) => ({ value: t, label: t }))}
                 className={`${field} mt-1`}
-              >
-                {TRANSMISSIONS.map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
+
+              />
             </label>
             <label className={label}>
               Mileage (km)
@@ -268,12 +272,15 @@ export default function EditVehiclePage() {
             </label>
             <label className={label}>
               Body type
-              <select value={form.bodyType} onChange={(e) => setForm({ ...form, bodyType: e.target.value })} className={`${field} mt-1`}>
-                <option value="">Not specified</option>
-                {BODY_TYPES.map((b) => (
-                  <option key={b}>{b}</option>
-                ))}
-              </select>
+              <GlassSelect
+                value={form.bodyType}
+                onChange={(v) => setForm({ ...form, bodyType: v })}
+                placeholder="Not specified"
+                ariaLabel="Body type"
+                options={[{ value: "", label: "Not specified" }, ...BODY_TYPES.map((b) => ({ value: b, label: b }))]}
+                className={`${field} mt-1`}
+
+              />
             </label>
             <label className={label}>
               Engine

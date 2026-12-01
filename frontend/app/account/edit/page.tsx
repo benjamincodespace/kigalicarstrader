@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, useEffect, useState } from "react";
+import { GlassSelect } from "@/components/glass-select";
 import {
   ArrowLeft,
   Bell,
@@ -204,29 +205,37 @@ export default function EditProfilePage() {
             <label className="flex items-center gap-3 rounded-xl bg-[#F5F5F6] px-3 py-2.5">
               <Globe className="size-4" />
               <span className="w-24 text-[10.5px] font-semibold text-ink/60">Language</span>
-              <select
+              <GlassSelect
                 value={form.language}
-                onChange={(e) => setForm({ ...form, language: e.target.value })}
-                className="min-w-0 flex-1 bg-transparent text-right text-[11.5px] font-medium outline-none"
-              >
-                <option value="en">English</option>
-                <option value="rw">Kinyarwanda</option>
-                <option value="fr">Français</option>
-              </select>
+                onChange={(v) => setForm({ ...form, language: v })}
+                options={[
+                  { value: "en", label: "English" },
+                  { value: "rw", label: "Kinyarwanda" },
+                  { value: "fr", label: "Français" },
+                ]}
+                ariaLabel="Language"
+                align="right"
+                className="min-w-0 flex-1 justify-end text-right text-[11.5px] font-medium"
+                menuClassName="min-w-[150px]"
+              />
               <ChevronRight className="size-3.5 text-ink/30" />
             </label>
             <label className="flex items-center gap-3 rounded-xl bg-[#F5F5F6] px-3 py-2.5">
               <span className="text-[12px] font-bold">$</span>
               <span className="w-24 text-[10.5px] font-semibold text-ink/60">Currency</span>
-              <select
+              <GlassSelect
                 value={form.currency}
-                onChange={(e) => setForm({ ...form, currency: e.target.value })}
-                className="min-w-0 flex-1 bg-transparent text-right text-[11.5px] font-medium outline-none"
-              >
-                <option value="RWF">RWF</option>
-                <option value="USD">USD</option>
-                <option value="EUR">EUR</option>
-              </select>
+                onChange={(v) => setForm({ ...form, currency: v })}
+                options={[
+                  { value: "RWF", label: "RWF" },
+                  { value: "USD", label: "USD" },
+                  { value: "EUR", label: "EUR" },
+                ]}
+                ariaLabel="Currency"
+                align="right"
+                className="min-w-0 flex-1 justify-end text-right text-[11.5px] font-medium"
+                menuClassName="min-w-[130px]"
+              />
               <ChevronRight className="size-3.5 text-ink/30" />
             </label>
             <textarea

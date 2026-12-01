@@ -16,6 +16,7 @@ import {
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { initials, timeAgo } from "@/lib/format";
+import { confirmGlass } from "@/lib/glass-dialog";
 import type { CommentItem } from "@/lib/types";
 
 const MAX_LENGTH = 1000;
@@ -186,7 +187,7 @@ export function CommentsSection({ vehicleId, initialCount = 0, onCountChange }: 
   }
 
   async function removeComment(comment: CommentItem, isReply: boolean) {
-    if (!window.confirm("Delete this comment? This cannot be undone.")) return;
+    if (!(await confirmGlass({ title: "Delete this comment?", message: "This cannot be undone.", confirmLabel: "Delete" }))) return;
     setBusyId(comment.id);
     setError("");
     setNotice("");

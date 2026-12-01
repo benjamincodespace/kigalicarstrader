@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Loader2, MessageSquare, Star } from "lucide-react";
 import { CommentsSection } from "@/components/comments";
+import { GlassSelect } from "@/components/glass-select";
 import { api, ApiError } from "@/lib/api";
 import { demoVehicleDetail } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
@@ -114,18 +115,15 @@ export default function ReviewsPage() {
           <ArrowLeft className="size-5" />
         </Link>
         <h1 className="flex-1 text-center text-[15px] font-extrabold">Comments &amp; Reviews</h1>
-        <select
+        <GlassSelect
           value={sort}
-          onChange={(e) => setSort(e.target.value as SortKey)}
-          aria-label="Sort reviews"
-          className="max-w-[110px] rounded-full border border-ink/15 bg-white px-2 py-1 text-[9.5px] font-semibold outline-none"
-        >
-          {SORTS.map((s) => (
-            <option key={s.key} value={s.key}>
-              {s.label}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => setSort(v as SortKey)}
+          ariaLabel="Sort reviews"
+          align="right"
+          options={SORTS.map((s) => ({ value: s.key, label: s.label }))}
+          className="max-w-[120px] rounded-full border border-white/70 bg-white/60 px-2 py-1 text-[9.5px] font-semibold backdrop-blur-xl"
+          menuClassName="min-w-[140px]"
+        />
       </header>
 
       <div className="px-3.5 pt-3 md:mx-auto md:max-w-[900px] md:px-6 md:pt-5">
