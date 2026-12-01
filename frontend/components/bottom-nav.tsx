@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Blocks, Car, CirclePlus, Home, Send } from "lucide-react";
+import { Car, CirclePlus, Home, Send, Settings } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 
 const items = [
@@ -10,7 +10,7 @@ const items = [
   { href: "/cars", label: "Cars", icon: Car },
   { href: "/sell", label: "Sell", icon: CirclePlus, center: true },
   { href: "/messages", label: "Messages", icon: Send },
-  { href: "/account", label: "More", icon: Blocks },
+  { href: "/account", label: "More", icon: Settings },
 ];
 
 export function BottomNav() {
