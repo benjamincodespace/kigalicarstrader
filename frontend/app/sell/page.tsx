@@ -4,8 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, useRef, useState } from "react";
 import {
-  Camera,
-  Check,
   ChevronDown,
   Fuel,
   Gauge,
@@ -31,7 +29,6 @@ export default function SellPage() {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const [step, setStep] = useState(1);
   const [images, setImages] = useState<VehicleImage[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -81,7 +78,7 @@ export default function SellPage() {
         make: form.make,
         model: form.model,
         year: Number(form.year),
-        priceRwf: Number(form.price.replace(/[,\s]/g, "")),
+        priceRwf: Number(form.price.replace(/[,\\s]/g, "")),
         condition: form.condition,
         fuel: form.fuel || undefined,
         transmission: form.transmission,
@@ -116,7 +113,7 @@ export default function SellPage() {
 
   return (
     <main className="app-column-dark relative overflow-hidden pb-24 text-white">
-      <section className="relative">
+      <section className="relative min-h-[260px] md:min-h-[340px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/images/hero-cars.jpg" alt="" className="absolute inset-0 h-[260px] w-full object-cover object-[70%_center] opacity-80 md:h-[340px]" />
         <div className="absolute inset-0 h-[260px] bg-[linear-gradient(90deg,rgba(0,0,0,0.96)_0%,rgba(0,0,0,0.86)_45%,rgba(0,0,0,0.25)_100%)] md:h-[340px]" />
@@ -140,43 +137,58 @@ export default function SellPage() {
         </div>
       </section>
 
-      <div className="px-3 md:mx-auto md:max-w-[860px] md:px-6">
-        <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 text-ink">
-          {[
-            { n: 1, label: "Add Photos", icon: Camera },
-            { n: 2, label: "Car Details", icon: Tag },
-            { n: 3, label: "Publish Ad", icon: Check },
-          ].map((s, i) => {
-            const Icon = s.icon;
-            const active = step === s.n;
-            return (
-              <div key={s.n} className="flex flex-1 items-center">
-                <button onClick={() => setStep(s.n)} className="flex flex-col items-center gap-1">
-                  <span
-                    className={`grid size-8 place-items-center rounded-full ${
-                      active ? "bg-ink text-white ring-2 ring-ink ring-offset-2" : "border border-ink/25 text-ink/70"
-                    }`}
-                  >
-                    {active ? <Icon className="size-4" /> : <span className="text-[11px] font-bold">{s.n}</span>}
-                  </span>
-                  <span className={`text-center text-[9px] font-semibold ${active ? "text-ink" : "text-ink/45"}`}>{s.label}</span>
-                </button>
-                {i < 2 && <span className="mx-2 h-px flex-1 bg-ink/15" />}
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="mt-3 rounded-2xl bg-white p-4 text-ink">
+      <div className="px-4 pt-4 md:mx-auto md:max-w-[860px] md:px-6 md:pt-6">
+        <div className="rounded-2xl bg-white p-4 text-ink sm:p-5">
+          {/* Step 1: Add Photos */}
           <div className="flex items-center gap-2">
+            <ImagePlus className="size-5" strokeWidth={2.2} />
+            <div>
+              <h2 className="text-[17px] font-extrabold leading-none">Add Photos</h2>
+              <p className="mt-1 text-[10.5px] text-ink/55">Upload 1–8 photos of your car</p>
+            </div>
+          </div>
+
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={onFiles} className="hidden" />
+          <button
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading || images.length >= 8}
+            className="mt-3 flex w-full flex-col items-center gap-1 rounded-xl border border-dashed border-ink/25 bg-[#FAFAFA] px-4 py-5 disabled:opacity-60"
+          >
+            {uploading ? <Loader2 className="size-6 animate-spin" /> : <ImagePlus className="size-6" strokeWidth={2} />}
+            <span className="text-[12px] font-bold">{uploading ? "Uploading…" : "Add Photos"}</span>
+            <span className="text-[10px] text-ink/50">Tap to upload (1–8 photos, max 5 MB each)</span>
+          </button>
+
+          {images.length > 0 && (
+            <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar">
+              {images.map((img) => (
+                <div key={img.publicId ?? img.url} className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#F1F1F2]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={img.url} alt="" className="h-full w-full object-cover" />
+                  <button
+                    onClick={() => setImages((prev) => prev.filter((p) => p !== img))}
+                    aria-label="Remove photo"
+                    className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-black/70 text-[9px] text-white"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {uploadError && <p className="mt-2 text-center text-[10.5px] font-medium text-red-600">{uploadError}</p>}
+
+          {/* Step 2: Car Details */}
+          <div className="mt-5 flex items-center gap-2">
             <Tag className="size-5" strokeWidth={2.2} />
             <div>
-              <h2 className="text-[17px] font-extrabold leading-none">Your Car Details</h2>
+              <h2 className="text-[17px] font-extrabold leading-none">Car Details</h2>
               <p className="mt-1 text-[10.5px] text-ink/55">Just a few details about your car</p>
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <label className="flex h-10 items-center gap-2 rounded-full border border-ink/15 px-3">
               <Tag className="size-4 shrink-0" strokeWidth={2} />
               <GlassSelect
@@ -274,42 +286,13 @@ export default function SellPage() {
             className="mt-3 w-full rounded-xl border border-ink/15 p-2.5 text-[11.5px] outline-none placeholder:text-ink/45"
           />
 
-          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={onFiles} className="hidden" />
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={uploading || images.length >= 8}
-            className="mt-3 flex w-full flex-col items-center gap-1 rounded-xl border border-dashed border-ink/25 bg-[#FAFAFA] px-4 py-5 disabled:opacity-60"
-          >
-            {uploading ? <Loader2 className="size-6 animate-spin" /> : <ImagePlus className="size-6" strokeWidth={2} />}
-            <span className="text-[12px] font-bold">{uploading ? "Uploading…" : "Add Photos"}</span>
-            <span className="text-[10px] text-ink/50">Tap to upload (1–8 photos, max 5 MB each)</span>
-          </button>
-
-          {images.length > 0 && (
-            <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar">
-              {images.map((img) => (
-                <div key={img.publicId ?? img.url} className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#F1F1F2]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img.url} alt="" className="h-full w-full object-cover" />
-                  <button
-                    onClick={() => setImages((prev) => prev.filter((p) => p !== img))}
-                    aria-label="Remove photo"
-                    className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-black/70 text-[9px] text-white"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {uploadError && <p className="mt-2 text-center text-[10.5px] font-medium text-red-600">{uploadError}</p>}
           {error && <p className="mt-2 text-center text-[10.5px] font-medium text-red-600">{error}</p>}
 
+          {/* Step 3: Publish Ad */}
           <button
             onClick={publish}
             disabled={busy || !form.make || !form.model || !form.year || !form.price}
-            className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-white disabled:opacity-50"
+            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-white disabled:opacity-50"
           >
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
             {busy ? "Publishing…" : "Post My Car"}
