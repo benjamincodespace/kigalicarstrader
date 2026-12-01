@@ -42,7 +42,8 @@ function CarsView() {
   const [loading, setLoading] = useState(() => !cachedList(params.toString()));
   const [offline, setOffline] = useState(false);
   const [search, setSearch] = useState(q);
-  const [sheet, setSheet] = useState(false);
+  // "More Filters" on the home screen lands here with the filter sheet open.
+  const [sheet, setSheet] = useState(params.get("filters") === "1");
   const [priceOpen, setPriceOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveName, setSaveName] = useState("");

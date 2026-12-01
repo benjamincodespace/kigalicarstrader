@@ -14,7 +14,6 @@ import {
   Search,
   ShieldCheck,
   SlidersHorizontal,
-  Tag,
   User,
 } from "lucide-react";
 import { CarCard } from "@/components/car-card";
@@ -31,7 +30,7 @@ import type { Vehicle } from "@/lib/types";
 const categories = [
   { label: "New Cars", icon: CarFront, href: "/cars?condition=new" },
   { label: "Used Cars", icon: ShieldCheck, href: "/cars?condition=used" },
-  { label: "Sell Your Car", icon: Tag, href: "/sell" },
+  { label: "More Filters", icon: SlidersHorizontal, href: "/cars?filters=1" },
   { label: "Favorites", icon: Heart, href: "/favorites" },
 ];
 
