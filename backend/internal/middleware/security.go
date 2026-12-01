@@ -1,9 +1,13 @@
 package middleware
 
 import (
+	"context"
+	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/kigalicarstrader/backend/internal/utils"
 )
 
 // CORS allows the configured frontend origins with credentials so the httpOnly
@@ -47,10 +51,24 @@ func Security() gin.HandlerFunc {
 	}
 }
 
-// Timeout bounds handlers that talk to MongoDB or Cloudinary.
+// Timeout gives every handler a deadline that also cancels its MongoDB calls.
+// Without it a slow database holds a request (and a pooled connection) until
+// the server's write timeout, so a burst of traffic piles up instead of
+// failing fast with a retryable response.
 func Timeout(d time.Duration) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.Set("requestStartedAt", time.Now())
+		if d <= 0 {
+			c.Next()
+			return
+		}
+		ctx, cancel := context.WithTimeout(c.Request.Context(), d)
+		defer cancel()
+		c.Request = c.Request.WithContext(ctx)
 		c.Next()
+		// A handler that ran past the deadline may already have written a
+		// response; only answer for it when nothing was sent.
+		if ctx.Err() == context.DeadlineExceeded && !c.Writer.Written() {
+			utils.Fail(c, http.StatusServiceUnavailable, "timeout", "The server is busy. Please try again.")
+		}
 	}
 }

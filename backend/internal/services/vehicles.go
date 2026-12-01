@@ -69,6 +69,11 @@ type VehicleDetail struct {
 }
 
 func (s *Service) ListVehicles(ctx context.Context, f repositories.VehicleFilter, viewer primitive.ObjectID) ([]models.Vehicle, int64, error) {
+	// The search term becomes a regular expression, so an over-long value would
+	// be an expensive scan on every request; the UI never sends more than this.
+	if f.Q = strings.TrimSpace(f.Q); len([]rune(f.Q)) > 60 {
+		f.Q = string([]rune(f.Q)[:60])
+	}
 	// Public browsing only shows live listings. A seller listing their own cars
 	// (no status filter, scoped to a seller) must still see sold and hidden ones.
 	if f.Status == "" && f.SellerID == primitive.NilObjectID {
@@ -168,7 +173,7 @@ func (s *Service) CreateVehicle(ctx context.Context, sellerID primitive.ObjectID
 		return nil, err
 	}
 	// Notify matching users after the write has succeeded.
-	go s.FanoutNewVehicle(v)
+	s.enqueueFanout(v)
 	return v, nil
 }
 
@@ -195,7 +200,7 @@ func (s *Service) UpdateVehicle(ctx context.Context, id, sellerID primitive.Obje
 		return nil, ErrNotFound
 	}
 	if err == nil && previous != nil && v.PriceRwf < previous.PriceRwf {
-		go s.NotifyPriceDrop(v, previous.PriceRwf)
+		s.enqueuePriceDrop(v, previous.PriceRwf)
 	}
 	return v, err
 }
@@ -240,6 +245,30 @@ func (s *Service) MarkSold(ctx context.Context, id, sellerID primitive.ObjectID,
 		return nil, ErrForbidden
 	}
 	return s.Store.SetVehicleStatus(ctx, id, status)
+}
+
+// TrackView records a listing view on the background queue. Counting a view used
+// to cost four MongoDB round trips before the page could be answered, which is
+// what made a popular listing collapse when many people opened it at once.
+func (s *Service) TrackView(vehicleID primitive.ObjectID, viewer primitive.ObjectID, ip string) {
+	s.Queue.Submit(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		s.RecordView(ctx, vehicleID, viewer, ip)
+	})
+}
+
+// enqueueFanout keeps new-listing notifications off the request path and bounded.
+func (s *Service) enqueueFanout(v *models.Vehicle) {
+	if !s.Queue.Submit(func() { s.FanoutNewVehicle(v) }) {
+		log.Printf("notifications: backlog full, skipped fan-out for vehicle %s", v.ID.Hex())
+	}
+}
+
+func (s *Service) enqueuePriceDrop(v *models.Vehicle, oldPrice int64) {
+	if !s.Queue.Submit(func() { s.NotifyPriceDrop(v, oldPrice) }) {
+		log.Printf("notifications: backlog full, skipped price drop for vehicle %s", v.ID.Hex())
+	}
 }
 
 func (s *Service) RecordView(ctx context.Context, vehicleID primitive.ObjectID, viewer primitive.ObjectID, ip string) {

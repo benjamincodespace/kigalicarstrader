@@ -23,6 +23,8 @@ type Service struct {
 	Cfg      *config.Config
 	Cloud    *cloudinary.Service
 	Notifier Notifier
+	// Queue carries work that must not run on the request path.
+	Queue *Queue
 }
 
 // Notifier pushes real-time events. The WebSocket hub implements it; a no-op is
@@ -32,5 +34,12 @@ type Notifier interface {
 }
 
 func New(store *repositories.Store, cfg *config.Config, cloud *cloudinary.Service) *Service {
-	return &Service{Store: store, Cfg: cfg, Cloud: cloud}
+	// Eight workers keep the background load on MongoDB predictable no matter
+	// how many people are browsing at once.
+	return &Service{Store: store, Cfg: cfg, Cloud: cloud, Queue: NewQueue(8, 1024)}
+}
+
+// Stop drains background work during shutdown.
+func (s *Service) Stop() {
+	s.Queue.Stop()
 }

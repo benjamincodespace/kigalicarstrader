@@ -35,7 +35,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	db, disconnect, err := database.Connect(ctx, cfg.MongoURI, cfg.MongoDatabase)
+	db, disconnect, err := database.Connect(ctx, cfg.MongoURI, cfg.MongoDatabase, cfg.MongoMaxPool)
 	if err != nil {
 		log.Fatalf("mongodb: %v", err)
 	}
@@ -57,6 +57,7 @@ func main() {
 	hub := websocket.NewHub()
 	store := repositories.New(db)
 	svc := services.New(store, cfg, cloud)
+	defer svc.Stop()
 	svc.Notifier = hub
 	h := handlers.New(svc, hub, cfg)
 
@@ -64,7 +65,10 @@ func main() {
 	router.Use(gin.Logger(), gin.Recovery())
 	router.Use(middleware.Security())
 	router.Use(middleware.CORS(cfg.FrontendURLs))
-	router.Use(middleware.RateLimit(240, time.Minute))
+	// Every request gets a deadline so a slow database frees its connection
+	// quickly instead of letting a traffic burst exhaust the pool.
+	router.Use(middleware.Timeout(cfg.RequestTimeout))
+	router.Use(middleware.RateLimit(cfg.RateLimitPerMin, time.Minute))
 	// The Next.js server proxies every /api request, so without trusted
 	// proxies every user would share one rate-limit bucket (and one view IP).
 	if err := router.SetTrustedProxies(cfg.TrustedProxies); err != nil {
@@ -90,8 +94,11 @@ func main() {
 		Handler:           router,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      60 * time.Second,
-		IdleTimeout:       120 * time.Second,
+		// WriteTimeout sits just above the request deadline, so a stuck handler
+		// is cut off instead of holding the connection open.
+		WriteTimeout:   cfg.RequestTimeout + 10*time.Second,
+		IdleTimeout:    120 * time.Second,
+		MaxHeaderBytes: 1 << 20,
 	}
 
 	go func() {

@@ -19,6 +19,13 @@ type Config struct {
 
 	MongoURI      string
 	MongoDatabase string
+	// MongoMaxPool caps concurrent database connections.
+	MongoMaxPool uint64
+
+	// RequestTimeout bounds one API request, including its database work.
+	RequestTimeout time.Duration
+	// RateLimitPerMin is the per-IP request budget for the whole API.
+	RateLimitPerMin int
 
 	JWTSecret   string
 	JWTTTL      time.Duration
@@ -46,6 +53,9 @@ func Load() (*Config, error) {
 		Port:                env("PORT", "8080"),
 		MongoURI:            strings.TrimSpace(os.Getenv("MONGODB_URI")),
 		MongoDatabase:       env("MONGODB_DATABASE", "kigalicarstrader"),
+		MongoMaxPool:        uint64(envInt("MONGO_MAX_POOL_SIZE", 200)),
+		RequestTimeout:      envDuration("REQUEST_TIMEOUT_SECONDS", 20*time.Second),
+		RateLimitPerMin:     envInt("RATE_LIMIT_PER_MINUTE", 600),
 		JWTSecret:           strings.TrimSpace(os.Getenv("JWT_SECRET")),
 		JWTTTL:              envHours("JWT_TTL_HOURS", 24*7*time.Hour),
 		WSTicketTTL:         envDuration("WS_TICKET_TTL_SECONDS", 60*time.Second),
@@ -85,6 +95,19 @@ func env(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// envInt reads a positive whole number, falling back on anything else.
+func envInt(key string, fallback int) int {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n <= 0 {
+		return fallback
+	}
+	return n
 }
 
 // envDuration reads a value expressed in seconds. A bare number is seconds

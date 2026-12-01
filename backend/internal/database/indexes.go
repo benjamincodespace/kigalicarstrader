@@ -28,6 +28,15 @@ func EnsureIndexes(ctx context.Context, db *mongo.Database) error {
 		{"vehicles", bson.D{{Key: "sellerId", Value: 1}, {Key: "createdAt", Value: -1}}, false, "seller_created"},
 		{"vehicles", bson.D{{Key: "priceRwf", Value: 1}}, false, "price"},
 		{"vehicles", bson.D{{Key: "featured", Value: -1}, {Key: "createdAt", Value: -1}}, false, "featured_created"},
+		// Browsing always filters on status and sorts featured-first, newest-first.
+		// Without this index MongoDB sorts the whole match in memory and fails
+		// once the collection outgrows the in-memory sort limit, which is how a
+		// busy listing feed starts returning 500s.
+		{"vehicles", bson.D{{Key: "status", Value: 1}, {Key: "featured", Value: -1}, {Key: "createdAt", Value: -1}}, false, "status_featured_created"},
+		{"vehicles", bson.D{{Key: "status", Value: 1}, {Key: "condition", Value: 1}, {Key: "createdAt", Value: -1}}, false, "status_condition_created"},
+		{"vehicles", bson.D{{Key: "status", Value: 1}, {Key: "priceRwf", Value: 1}}, false, "status_price_asc"},
+		{"vehicles", bson.D{{Key: "status", Value: 1}, {Key: "priceRwf", Value: -1}}, false, "status_price_desc"},
+		{"vehicles", bson.D{{Key: "status", Value: 1}, {Key: "views", Value: -1}}, false, "status_views"},
 		{"favorites", bson.D{{Key: "userId", Value: 1}, {Key: "vehicleId", Value: 1}}, true, "uniq_user_vehicle"},
 		{"favorites", bson.D{{Key: "vehicleId", Value: 1}}, false, "vehicle"},
 		{"dislikes", bson.D{{Key: "userId", Value: 1}, {Key: "vehicleId", Value: 1}}, true, "uniq_user_vehicle_dislike"},
@@ -35,6 +44,8 @@ func EnsureIndexes(ctx context.Context, db *mongo.Database) error {
 		{"dislikes", bson.D{{Key: "vehicleId", Value: 1}}, false, "vehicle"},
 		{"conversations", bson.D{{Key: "participants", Value: 1}, {Key: "lastMessageAt", Value: -1}}, false, "participants_recent"},
 		{"messages", bson.D{{Key: "conversationId", Value: 1}, {Key: "createdAt", Value: 1}}, false, "conversation_created"},
+		// Unread badges are read on every page load for every signed-in user.
+		{"messages", bson.D{{Key: "conversationId", Value: 1}, {Key: "readBy", Value: 1}}, false, "conversation_read"},
 		{"notifications", bson.D{{Key: "userId", Value: 1}, {Key: "read", Value: 1}, {Key: "createdAt", Value: -1}}, false, "user_read_created"},
 		{"comments", bson.D{{Key: "vehicleId", Value: 1}, {Key: "createdAt", Value: -1}}, false, "vehicle_created"},
 		{"comments", bson.D{{Key: "parentCommentId", Value: 1}, {Key: "createdAt", Value: 1}}, false, "parent_created"},

@@ -26,7 +26,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	db, disconnect, err := database.Connect(ctx, cfg.MongoURI, cfg.MongoDatabase)
+	db, disconnect, err := database.Connect(ctx, cfg.MongoURI, cfg.MongoDatabase, cfg.MongoMaxPool)
 	if err != nil {
 		log.Fatalf("mongodb: %v", err)
 	}

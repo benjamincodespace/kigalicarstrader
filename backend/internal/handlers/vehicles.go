@@ -70,7 +70,7 @@ func (h *Handler) GetVehicle(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	h.Svc.RecordView(c.Request.Context(), id, viewer, c.ClientIP())
+	h.Svc.TrackView(id, viewer, c.ClientIP())
 	utils.OK(c, detail)
 }
 

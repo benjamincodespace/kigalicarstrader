@@ -144,7 +144,11 @@ func (s *Store) DeleteNotification(ctx context.Context, id, userID primitive.Obj
 // UsersWithNewListingAlerts returns the accounts that opted in to new-listing
 // notifications, so fan-out never touches every user indiscriminately.
 func (s *Store) UsersWithNewListingAlerts(ctx context.Context) ([]models.User, error) {
-	cur, err := s.users().Find(ctx, bson.M{"notificationPreferences.newListings": true})
+	// Only the ids are needed: the fan-out re-reads each recipient's row anyway,
+	// and loading every full user document (password hashes included) for a
+	// large audience is what makes a single new listing expensive to announce.
+	opts := options.Find().SetProjection(bson.M{"_id": 1})
+	cur, err := s.users().Find(ctx, bson.M{"notificationPreferences.newListings": true}, opts)
 	if err != nil {
 		return nil, err
 	}
