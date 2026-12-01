@@ -1,52 +1,62 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Calendar, Car, Heart } from "lucide-react";
-import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, Calendar, Car, Loader2, X } from "lucide-react";
+import { useState } from "react";
+import { api, isOffline } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatRwf } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
 
+const dislikeReasons = ["Too expensive", "Too old", "Far from me", "Already sold", "Not my style"];
+
 export function CarCard({
   car,
-  onFavoriteChange,
+  onRemove,
   wide = false,
 }: {
   car: Vehicle;
-  onFavoriteChange?: () => void;
+  /** Called once the card has animated away, so the list can drop it. */
+  onRemove?: (id: string) => void;
   /** Full-width single-column layout: edge-to-edge photo, details and button below. */
   wide?: boolean;
 }) {
   const { user } = useAuth();
-  const [liked, setLiked] = useState(Boolean(car.isFavorite));
+  const [sheet, setSheet] = useState(false);
+  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [gone, setGone] = useState(false);
 
-  useEffect(() => {
-    setLiked(Boolean(car.isFavorite));
-  }, [car.isFavorite]);
-
-  async function toggleFavorite(e: React.MouseEvent) {
+  function openDislike(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
     if (!user) {
       window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
       return;
     }
-    if (busy) return;
+    setError("");
+    setSheet(true);
+  }
+
+  async function submitDislike() {
     setBusy(true);
     setError("");
     try {
-      if (liked) await api.removeFavorite(car.id);
-      else await api.addFavorite(car.id);
-      setLiked(!liked);
-      onFavoriteChange?.();
-    } catch {
-      setError("Could not update favourites");
-    } finally {
-      setBusy(false);
+      await api.addDislike(car.id, reason.trim());
+    } catch (err) {
+      // A real rejection (bad id, signed out) keeps the card so the buyer can
+      // retry; only an unreachable API lets the card go, so the demo still works.
+      if (!isOffline(err)) {
+        setError("Could not save that. Please try again.");
+        setBusy(false);
+        return;
+      }
     }
+    setBusy(false);
+    setSheet(false);
+    setGone(true);
   }
 
   const details = (
@@ -73,11 +83,6 @@ export function CarCard({
       >
         {formatRwf(car.priceRwf)}
       </p>
-      {error && (
-        <span role="alert" className="mt-1 text-[8.5px] font-medium text-red-600">
-          {error}
-        </span>
-      )}
       <span
         className={`mt-auto flex items-center justify-center gap-1 rounded-full border border-ink font-bold ${
           wide ? "h-10 text-[12px] md:h-11 md:text-[13px]" : "h-7 text-[9.5px] md:h-8 md:text-[10.5px]"
@@ -89,47 +94,153 @@ export function CarCard({
   );
 
   return (
-    <Link
-      href={`/cars/${car.id}`}
-      className={`group relative flex h-full flex-col overflow-hidden border border-black/[0.06] bg-white text-ink shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)] ${
-        wide ? "rounded-none" : "rounded-2xl p-2.5 md:p-3.5"
-      }`}
-    >
-      <span className="absolute left-2.5 top-2.5 z-10 rounded-full bg-ink px-2.5 py-0.5 text-[10px] font-bold capitalize text-white">
-        {car.condition}
-      </span>
-      <button
-        type="button"
-        aria-label={liked ? "Remove from favourites" : "Add to favourites"}
-        onClick={toggleFavorite}
-        className={`absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full text-ink/70 ${
-          wide ? "bg-white/85 backdrop-blur-sm" : ""
-        }`}
-      >
-        <Heart className={`size-4 ${liked ? "fill-ink text-ink" : ""}`} strokeWidth={2} />
-      </button>
+    <>
+      <AnimatePresence onExitComplete={() => onRemove?.(car.id)}>
+        {!gone && (
+          <motion.div
+            key="card"
+            layout
+            initial={false}
+            exit={{ opacity: 0, scale: 0.9, y: -12, height: 0, marginTop: 0, marginBottom: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="h-full overflow-hidden"
+          >
+            <Link
+              href={`/cars/${car.id}`}
+              className={`group relative flex h-full flex-col overflow-hidden border border-black/[0.06] bg-white text-ink shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)] ${
+                wide ? "rounded-none" : "rounded-2xl p-2.5 md:p-3.5"
+              }`}
+            >
+              <span className="absolute left-2.5 top-2.5 z-10 rounded-full bg-ink px-2.5 py-0.5 text-[10px] font-bold capitalize text-white">
+                {car.condition}
+              </span>
+              <button
+                type="button"
+                aria-label={`Not interested in ${car.make} ${car.model}`}
+                title="Not interested"
+                onClick={openDislike}
+                className={`absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full text-ink/70 transition hover:bg-ink/10 ${
+                  wide ? "bg-white/85 backdrop-blur-sm" : ""
+                }`}
+              >
+                <X className="size-4" strokeWidth={2.4} />
+              </button>
 
-      <div
-        className={`relative w-full overflow-hidden bg-muted ${
-          wide ? "aspect-[16/9] rounded-none md:aspect-[2/1]" : "mt-6 aspect-[4/3] rounded-xl"
-        }`}
-      >
-        {car.images[0] ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={car.images[0].url}
-            alt={`${car.make} ${car.model}`}
-            loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-ink/40">
-            <Car className="size-8" />
-          </div>
+              <div
+                className={`relative w-full overflow-hidden bg-muted ${
+                  wide ? "aspect-[16/9] rounded-none md:aspect-[2/1]" : "mt-6 aspect-[4/3] rounded-xl"
+                }`}
+              >
+                {car.images[0] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={car.images[0].url}
+                    alt={`${car.make} ${car.model}`}
+                    loading="lazy"
+                    className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-ink/40">
+                    <Car className="size-8" />
+                  </div>
+                )}
+              </div>
+
+              {wide ? <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5 md:px-4 md:pb-4 md:pt-3">{details}</div> : details}
+            </Link>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
 
-      {wide ? <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5 md:px-4 md:pb-4 md:pt-3">{details}</div> : details}
-    </Link>
+      {sheet && (
+        <div
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Why don't you like this car?"
+          onClick={() => !busy && setSheet(false)}
+        >
+          <motion.div
+            initial={{ y: 48, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[430px] rounded-t-[26px] border border-white/15 bg-[#131313]/90 p-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] text-white shadow-[0_-12px_48px_rgba(0,0,0,0.55)] backdrop-blur-2xl md:rounded-[26px] md:pb-5"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-white/45">Not interested</p>
+                <h3 className="mt-1 truncate text-[16px] font-extrabold">
+                  {car.make} {car.model}
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => !busy && setSheet(false)}
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <p className="mt-2 text-[11.5px] leading-snug text-white/60">
+              Write why you don&apos;t want this car — it moves to your Not interested list.
+            </p>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {dislikeReasons.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setReason((prev) => (prev === r ? "" : r))}
+                  className={`rounded-full border px-3 py-1.5 text-[10.5px] font-semibold transition ${
+                    reason === r ? "border-white bg-white text-ink" : "border-white/25 text-white/80 hover:border-white/60"
+                  }`}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={3}
+              maxLength={300}
+              placeholder="Or type your own reason..."
+              aria-label="Reason"
+              className="mt-3 w-full resize-none rounded-2xl border border-white/15 bg-white/[0.06] p-3 text-[11.5px] outline-none placeholder:text-white/35 focus:border-white/40"
+            />
+
+            {error && (
+              <p role="alert" className="mt-2 text-[10.5px] font-medium text-red-400">
+                {error}
+              </p>
+            )}
+
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setSheet(false)}
+                disabled={busy}
+                className="h-10 flex-1 rounded-full border border-white/25 text-[11.5px] font-bold disabled:opacity-50"
+              >
+                Keep it
+              </button>
+              <button
+                type="button"
+                onClick={() => void submitDislike()}
+                disabled={busy}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-white text-[11.5px] font-bold text-ink disabled:opacity-60"
+              >
+                {busy ? <Loader2 className="size-3.5 animate-spin" /> : <X className="size-3.5" strokeWidth={2.6} />}
+                Remove car
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </>
   );
 }

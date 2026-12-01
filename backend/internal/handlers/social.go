@@ -44,6 +44,48 @@ func (h *Handler) RemoveFavorite(c *gin.Context) {
 	utils.OK(c, gin.H{"favorite": false})
 }
 
+// ---- Not interested ----
+
+func (h *Handler) ListDislikes(c *gin.Context) {
+	page, pageSize := pageParams(c)
+	items, total, err := h.Svc.ListDislikes(c.Request.Context(), currentUser(c), page, pageSize)
+	if err != nil {
+		utils.Internal(c)
+		return
+	}
+	utils.Paged(c, items, page, pageSize, total)
+}
+
+func (h *Handler) AddDislike(c *gin.Context) {
+	id, ok := pathID(c, "vehicleId")
+	if !ok {
+		return
+	}
+	var req struct {
+		Reason string `json:"reason"`
+	}
+	// A missing body just means no reason was written; the service trims and
+	// caps it.
+	_ = c.ShouldBindJSON(&req)
+	if err := h.Svc.AddDislike(c.Request.Context(), currentUser(c), id, req.Reason); err != nil {
+		fail(c, err)
+		return
+	}
+	utils.Created(c, gin.H{"disliked": true})
+}
+
+func (h *Handler) RemoveDislike(c *gin.Context) {
+	id, ok := pathID(c, "vehicleId")
+	if !ok {
+		return
+	}
+	if err := h.Svc.RemoveDislike(c.Request.Context(), currentUser(c), id); err != nil {
+		fail(c, err)
+		return
+	}
+	utils.OK(c, gin.H{"disliked": false})
+}
+
 // ---- Comments ----
 
 func (h *Handler) ListComments(c *gin.Context) {

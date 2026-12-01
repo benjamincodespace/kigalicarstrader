@@ -23,7 +23,10 @@ export function BottomNav() {
   const active = (href: string) => {
     if (href === "/") return pathname === "/";
     if (href === "/cars") return pathname === "/cars" || pathname.startsWith("/cars/") && pathname !== "/sell";
-    if (href === "/account") return ["/account", "/favorites", "/notifications", "/analytics", "/admin"].some((p) => pathname.startsWith(p));
+    if (href === "/account")
+      return ["/account", "/favorites", "/dislikes", "/notifications", "/analytics", "/admin"].some((p) =>
+        pathname.startsWith(p),
+      );
     return pathname.startsWith(href);
   };
 

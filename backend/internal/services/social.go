@@ -57,6 +57,32 @@ func (s *Service) RemoveFavorite(ctx context.Context, userID, vehicleID primitiv
 	return nil
 }
 
+// ---- Not interested ----
+
+func (s *Service) ListDislikes(ctx context.Context, userID primitive.ObjectID, page, pageSize int) ([]repositories.DislikedVehicle, int64, error) {
+	return s.Store.DislikedVehicles(ctx, userID, page, pageSize)
+}
+
+func (s *Service) AddDislike(ctx context.Context, userID, vehicleID primitive.ObjectID, reason string) error {
+	if _, err := s.Store.VehicleByID(ctx, vehicleID); err != nil {
+		if err == mongo.ErrNoDocuments {
+			return ErrNotFound
+		}
+		return err
+	}
+	reason = strings.TrimSpace(reason)
+	if runes := []rune(reason); len(runes) > 300 {
+		reason = string(runes[:300])
+	}
+	_, err := s.Store.AddDislike(ctx, userID, vehicleID, reason)
+	return err
+}
+
+func (s *Service) RemoveDislike(ctx context.Context, userID, vehicleID primitive.ObjectID) error {
+	_, err := s.Store.RemoveDislike(ctx, userID, vehicleID)
+	return err
+}
+
 func (s *Service) AddComment(ctx context.Context, vehicleID, userID primitive.ObjectID, body string, parentID *primitive.ObjectID) (*repositories.CommentView, error) {
 	body, err := cleanComment(body)
 	if err != nil {

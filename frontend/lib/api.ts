@@ -11,6 +11,7 @@ import type {
   SavedSearch,
   RatingSummary,
   CommentPage,
+  DislikedVehicle,
   ReportItem,
   ReviewItem,
   UploadParams,
@@ -115,6 +116,14 @@ export const api = {
   favorites: () => request<Vehicle[]>("/favorites"),
   addFavorite: (vehicleId: string) => request<{ favorite: boolean }>(`/favorites/${vehicleId}`, { method: "POST" }),
   removeFavorite: (vehicleId: string) => request<{ favorite: boolean }>(`/favorites/${vehicleId}`, { method: "DELETE" }),
+
+  // not interested (hidden cars + the reason the buyer gave)
+  dislikes: (page = 1, pageSize = 24) =>
+    request<DislikedVehicle[]>(`/dislikes?page=${page}&pageSize=${pageSize}`),
+  addDislike: (vehicleId: string, reason: string) =>
+    request<{ disliked: boolean }>(`/dislikes/${vehicleId}`, { method: "POST", body: JSON.stringify({ reason }) }),
+  removeDislike: (vehicleId: string) =>
+    request<{ disliked: boolean }>(`/dislikes/${vehicleId}`, { method: "DELETE" }),
 
   // messaging
   conversations: () => request<Conversation[]>("/conversations"),

@@ -33,6 +33,12 @@ export interface Vehicle {
   soldAt?: string;
 }
 
+export interface DislikedVehicle {
+  vehicle: Vehicle;
+  reason: string;
+  createdAt: string;
+}
+
 export interface PublicUser {
   id: string;
   name: string;

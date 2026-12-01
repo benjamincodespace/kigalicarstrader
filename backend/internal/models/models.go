@@ -84,6 +84,16 @@ type Favorite struct {
 	CreatedAt time.Time          `json:"createdAt" bson:"createdAt"`
 }
 
+// VehicleDislike hides a listing from the buyer's feed and keeps the reason
+// they gave, so the "Not interested" list can show it back on demand.
+type VehicleDislike struct {
+	ID        primitive.ObjectID `json:"id" bson:"_id,omitempty"`
+	UserID    primitive.ObjectID `json:"userId" bson:"userId"`
+	VehicleID primitive.ObjectID `json:"vehicleId" bson:"vehicleId"`
+	Reason    string             `json:"reason" bson:"reason"`
+	CreatedAt time.Time          `json:"createdAt" bson:"createdAt"`
+}
+
 type Conversation struct {
 	ID            primitive.ObjectID   `json:"id" bson:"_id,omitempty"`
 	Participants  []primitive.ObjectID `json:"participants" bson:"participants"`

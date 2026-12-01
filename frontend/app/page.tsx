@@ -55,6 +55,22 @@ export default function HomePage() {
   const [heroIdx, setHeroIdx] = useState(0);
   const reduceMotion = useReducedMotion();
 
+  // Cars the buyer already hid stay out of the feed, including after a reload.
+  const [hidden, setHidden] = useState<string[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    api
+      .dislikes(1, 48)
+      .then(({ data }) => {
+        if (active) setHidden(data.map((row) => row.vehicle.id));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
   const sentinel = useRef<HTMLDivElement | null>(null);
   const canLoadMore = useRef(false);
   canLoadMore.current = hasMore && !loading;
@@ -118,8 +134,15 @@ export default function HomePage() {
 
   // The API sorts promoted listings first; prefer an explicit featured flag
   // and fall back to the first result instead of hard-coding one model.
-  const featured = cars.find((c) => c.featured) ?? cars[0];
-  const available = cars.filter((c) => c.status === "active");
+  const hiddenIds = new Set(hidden);
+  const visible = cars.filter((c) => !hiddenIds.has(c.id));
+  const featured = visible.find((c) => c.featured) ?? visible[0];
+  const available = visible.filter((c) => c.status === "active");
+
+  const dropCard = (id: string) => {
+    setCars((prev) => prev.filter((c) => c.id !== id));
+    setHidden((prev) => [...prev, id]);
+  };
 
   // Featured slot cycles through the showroom so the first screen stays fresh.
   const showcase = (featured ? [featured, ...available.filter((c) => c.id !== featured.id)] : []).slice(0, 5);
@@ -355,7 +378,7 @@ export default function HomePage() {
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 md:mt-4 md:gap-4">
           {available.map((car) => (
-            <CarCard key={car.id} car={car} wide />
+            <CarCard key={car.id} car={car} wide onRemove={dropCard} />
           ))}
           {loading && (cars.length === 0 ? [0, 1, 2] : [0]).map((i) => <CarCardSkeleton key={`skeleton-${i}`} wide />)}
           <div ref={sentinel} aria-hidden className="h-1" />

@@ -16,6 +16,7 @@ import {
   Settings,
   TrendingUp,
   User,
+  X,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
@@ -241,6 +242,12 @@ export default function AccountPage() {
           </Link>
           <Link href="/cars?mine=true" className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[11.5px] font-semibold hover:bg-black/[0.03]">
             My listings <ChevronRight className="size-3.5 text-ink/40" />
+          </Link>
+          <Link href="/dislikes" className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[11.5px] font-semibold hover:bg-black/[0.03]">
+            <span className="flex items-center gap-1.5">
+              <X className="size-3.5 text-ink/45" /> Not interested
+            </span>
+            <ChevronRight className="size-3.5 text-ink/40" />
           </Link>
           <Link href="/account/edit#notifications" className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[11.5px] font-semibold hover:bg-black/[0.03]">
             Notification settings <ChevronRight className="size-3.5 text-ink/40" />

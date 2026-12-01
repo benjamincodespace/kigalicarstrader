@@ -32,6 +32,7 @@ function CarsView() {
   const page = Number(params.get("page") ?? 1);
 
   const [cars, setCars] = useState<Vehicle[]>([]);
+  const [hidden, setHidden] = useState<string[]>([]);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
@@ -53,6 +54,26 @@ function CarsView() {
   });
 
   useEffect(() => setSearch(q), [q]);
+
+  // Cars the buyer removed stay out of the listing, here and after a reload.
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    api
+      .dislikes(1, 48)
+      .then(({ data }) => {
+        if (active) setHidden(data.map((row) => row.vehicle.id));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const dropCard = (id: string) => {
+    setCars((prev) => prev.filter((c) => c.id !== id));
+    setHidden((prev) => [...prev, id]);
+  };
 
   // Only the newest retrieval may write to state: fast filter/page changes used
   // to leave several requests in flight and let an older one overwrite the
@@ -182,6 +203,7 @@ function CarsView() {
     }`;
 
   const pages = Math.max(1, meta?.totalPages ?? 1);
+  const visible = cars.filter((c) => !hidden.includes(c.id));
 
   const pageHref = (n: number) =>
     `/cars?${new URLSearchParams({ ...Object.fromEntries(params.entries()), page: String(n) }).toString()}`;
@@ -294,16 +316,16 @@ function CarsView() {
           </p>
         )}
 
-        {loading && cars.length === 0 ? (
+        {loading && visible.length === 0 ? (
           <div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-56 animate-pulse rounded-2xl bg-white" />
             ))}
           </div>
-        ) : cars.length ? (
+        ) : visible.length ? (
           <div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
-            {cars.map((c) => (
-              <CarCard key={c.id} car={c} />
+            {visible.map((c) => (
+              <CarCard key={c.id} car={c} onRemove={dropCard} />
             ))}
           </div>
         ) : (

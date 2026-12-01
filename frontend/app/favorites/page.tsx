@@ -72,7 +72,11 @@ export default function FavoritesPage() {
             )}
             <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
               {cars.map((car) => (
-                <CarCard key={car.id} car={car} onFavoriteChange={load} />
+                <CarCard
+                  key={car.id}
+                  car={car}
+                  onRemove={(id) => setCars((prev) => prev.filter((c) => c.id !== id))}
+                />
               ))}
             </div>
           </>

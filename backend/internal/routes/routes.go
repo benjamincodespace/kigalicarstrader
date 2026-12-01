@@ -74,6 +74,11 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	me.POST("/favorites/:vehicleId", h.AddFavorite)
 	me.DELETE("/favorites/:vehicleId", h.RemoveFavorite)
 
+	// Not interested: hides a car from the buyer and keeps the reason they gave.
+	me.GET("/dislikes", h.ListDislikes)
+	me.POST("/dislikes/:vehicleId", h.AddDislike)
+	me.DELETE("/dislikes/:vehicleId", h.RemoveDislike)
+
 	// Messaging
 	me.GET("/conversations", h.Conversations)
 	me.POST("/conversations", h.CreateConversation)

@@ -209,6 +209,8 @@ func (s *Store) DeleteVehicleDependents(ctx context.Context, vehicleID primitive
 
 	_, err := s.favorites().DeleteMany(ctx, bson.M{"vehicleId": vehicleID})
 	remove(err)
+	_, err = s.dislikes().DeleteMany(ctx, bson.M{"vehicleId": vehicleID})
+	remove(err)
 	_, err = s.comments().DeleteMany(ctx, bson.M{"vehicleId": vehicleID})
 	remove(err)
 	_, err = s.notifications().DeleteMany(ctx, bson.M{"vehicleId": vehicleID})
