@@ -114,8 +114,8 @@ export default function SellerPage() {
 
       {notice && <p className="bg-ink/90 px-4 py-1.5 text-center text-[10px] font-medium text-white">{notice}</p>}
 
-      <div className="px-3.5 pt-4 md:px-6 md:pt-6 lg:px-8">
-        <div className="rounded-2xl bg-white p-5 text-center">
+      <div className="px-3.5 pt-4 md:px-6 md:pt-6 lg:mx-auto lg:max-w-[1040px] lg:px-8">
+        <div className="rounded-2xl bg-white p-5 text-center md:mx-auto md:max-w-[720px] md:p-6">
           <span className="mx-auto grid size-20 place-items-center overflow-hidden rounded-full bg-[#F1F1F2]">
             {seller.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element

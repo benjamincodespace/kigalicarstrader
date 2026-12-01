@@ -258,17 +258,19 @@ export default function HomePage() {
           </button>
         </form>
 
-        <div className="mt-4 grid grid-cols-4 gap-2 md:mt-5 md:gap-4">
+        <div className="mt-4 grid grid-cols-4 gap-2 md:mx-auto md:mt-5 md:max-w-[720px] md:gap-4">
           {categories.map((c) => {
             const Icon = c.icon;
             return (
               <Link
                 key={c.label}
                 href={c.href}
-                className="flex flex-col items-center gap-2 rounded-2xl bg-white px-1 py-3.5 text-ink transition active:scale-[0.98] md:gap-3 md:py-5"
+                className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-white px-1 py-3.5 text-ink transition hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] md:gap-3 md:py-5 lg:py-6"
               >
-                <Icon className="size-7" strokeWidth={1.9} />
-                <span className="text-center text-[10.5px] font-bold leading-tight">{c.label}</span>
+                <Icon className="size-7 md:size-8 lg:size-9" strokeWidth={1.9} />
+                <span className="text-center text-[10.5px] font-bold leading-tight md:text-[11.5px] lg:text-[12.5px]">
+                  {c.label}
+                </span>
               </Link>
             );
           })}
@@ -276,18 +278,18 @@ export default function HomePage() {
       </div>
 
       {offline && (
-        <p className="mx-4 mt-4 rounded-full bg-white/10 px-3 py-1.5 text-center text-[9.5px] text-white/70">
+        <p className="mx-auto mt-4 w-fit max-w-[calc(100%-2rem)] rounded-full bg-white/10 px-3 py-1.5 text-center text-[9.5px] text-white/70 md:text-[10.5px]">
           Showing showroom examples — the API is offline
         </p>
       )}
 
       <section className="mt-6 md:mt-10">
           <div className="flex items-end justify-between px-4 md:px-10 lg:px-12">
-            <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em]">
-              <span className="h-4 w-[3px] rounded-full bg-white" />
+            <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[23px]">
+              <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
               Featured Cars
             </h2>
-            <Link href="/cars" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-white/90">
+            <Link href="/cars" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-white/90 md:text-[12.5px]">
               See All <ArrowRight className="size-3.5" />
             </Link>
           </div>
@@ -301,11 +303,11 @@ export default function HomePage() {
             onPointerLeave={(e) => {
               if (e.pointerType === "mouse") setPaused(false);
             }}
-            className="mt-3 flex gap-3 overflow-hidden bg-white p-3 text-ink md:mt-4 md:gap-6 md:p-5"
+            className="mt-3 flex gap-3 overflow-hidden bg-white p-3 text-ink md:mx-10 md:mt-4 md:gap-6 md:rounded-2xl md:p-5 lg:mx-12 lg:gap-8 lg:p-6"
           >
-            <div className="w-[52%] shrink-0">
+            <div className="w-[52%] shrink-0 md:w-[48%] lg:w-[46%]">
               {/* Fixed photo box so every featured car fills the same size box. */}
-              <div className="relative h-[152px] w-full overflow-hidden bg-muted md:h-[230px]">
+              <div className="relative h-[152px] w-full overflow-hidden bg-muted md:h-[230px] lg:h-[300px]">
                 <AnimatePresence initial={false}>
                   <motion.img
                     key={current.id}
@@ -349,17 +351,19 @@ export default function HomePage() {
                   className="flex h-full flex-col"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="truncate text-[17px] font-extrabold tracking-[-0.02em]">
+                    <h3 className="truncate text-[17px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[25px]">
                       {current.make} {current.model}
                     </h3>
-                    <Heart className="size-5 shrink-0 text-ink/75" strokeWidth={2} />
+                    <Heart className="size-5 shrink-0 text-ink/75 md:size-6" strokeWidth={2} />
                   </div>
-                  <p className="mt-0.5 truncate text-[11.5px] text-ink/60">
+                  <p className="mt-0.5 truncate text-[11.5px] text-ink/60 md:mt-1 md:text-[12.5px] lg:text-[13.5px]">
                     {[current.year, current.transmission, current.fuel].filter(Boolean).join(" • ")}
                   </p>
-                  <p className="mt-2 text-[15.5px] font-extrabold tracking-[-0.02em]">{formatRwf(current.priceRwf)}</p>
-                  <span className="mt-auto inline-flex h-8 items-center justify-center gap-1 rounded-full bg-ink text-[11px] font-semibold text-white">
-                    View Details <ArrowRight className="size-3.5" />
+                  <p className="mt-2 text-[15.5px] font-extrabold tracking-[-0.02em] md:text-[18px] lg:text-[22px]">
+                    {formatRwf(current.priceRwf)}
+                  </p>
+                  <span className="mt-auto inline-flex h-8 items-center justify-center gap-1 rounded-full bg-ink text-[11px] font-semibold text-white md:h-10 md:text-[12px] lg:h-11 lg:self-start lg:px-6 lg:text-[12.5px]">
+                    View Details <ArrowRight className="size-3.5 md:size-4" />
                   </span>
                 </motion.div>
               </AnimatePresence>
@@ -372,26 +376,29 @@ export default function HomePage() {
 
       <section className="mt-7 md:mt-10">
         <div className="flex items-end justify-between px-4 md:px-10 lg:px-12">
-          <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em]">
-            <span className="h-4 w-[3px] rounded-full bg-white" />
+          <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[23px]">
+            <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
             Available Cars
           </h2>
-          <Link href="/cars" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-white/90">
+          <Link href="/cars" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-white/90 md:text-[12.5px]">
             See All <ArrowRight className="size-3.5" />
           </Link>
         </div>
-        <div className="mt-3 grid grid-cols-1 gap-3 md:mt-4 md:gap-4">
+        <div className="mt-3 grid grid-cols-1 gap-3 px-4 md:mt-4 md:grid-cols-2 md:gap-4 md:px-10 lg:px-12 2xl:grid-cols-3">
           {available.map((car) => (
             <CarCard key={car.id} car={car} wide onRemove={dropCard} />
           ))}
-          {loading && (cars.length === 0 ? [0, 1, 2] : [0]).map((i) => <CarCardSkeleton key={`skeleton-${i}`} wide />)}
+          {loading &&
+            (cars.length === 0 ? [0, 1, 2] : [0]).map((i) => (
+              <CarCardSkeleton key={`skeleton-${i}`} wide />
+            ))}
           <div ref={sentinel} aria-hidden className="h-1" />
         </div>
       </section>
 
       <section className="mt-7 px-4 md:mt-10 md:px-10 lg:px-12">
-        <h2 className="flex items-center gap-2 text-[16px] font-extrabold leading-tight tracking-[-0.02em]">
-          <span className="h-4 w-[3px] rounded-full bg-white" />
+        <h2 className="flex items-center gap-2 text-[16px] font-extrabold leading-tight tracking-[-0.02em] md:text-[18px] lg:text-[20px]">
+          <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
           Why Choose KIGALI CAR&apos;S TRADE?
         </h2>
         <div className="mt-5 grid grid-cols-4 md:mt-6 md:gap-6">
@@ -399,8 +406,10 @@ export default function HomePage() {
             const Icon = t.icon;
             return (
               <div key={t.label} className={`flex flex-col items-center gap-2 text-center ${i > 0 ? "border-l border-white/15" : ""}`}>
-                <Icon className="size-6" strokeWidth={1.7} />
-                <span className="whitespace-pre-line text-[10px] font-semibold leading-tight text-white/90">{t.label}</span>
+                <Icon className="size-6 md:size-7" strokeWidth={1.7} />
+                <span className="whitespace-pre-line text-[10px] font-semibold leading-tight text-white/90 md:text-[11px] lg:text-[12.5px]">
+                  {t.label}
+                </span>
               </div>
             );
           })}
@@ -408,13 +417,13 @@ export default function HomePage() {
       </section>
 
       <section className="px-4 pb-28 pt-6 md:px-10 md:pb-32 lg:px-12">
-        <div className="flex items-center gap-3 rounded-2xl border border-white/70 bg-[#101010] px-3.5 py-3.5 shadow-[0_0_28px_rgba(255,255,255,0.10)]">
-          <Handshake className="size-9 shrink-0" strokeWidth={1.6} />
+        <div className="flex items-center gap-3 rounded-2xl border border-white/70 bg-[#101010] px-3.5 py-3.5 shadow-[0_0_28px_rgba(255,255,255,0.10)] md:gap-4 md:px-5 md:py-4">
+          <Handshake className="size-9 shrink-0 md:size-10" strokeWidth={1.6} />
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-extrabold leading-tight">Sell Your Car Easily!</p>
-            <p className="mt-0.5 truncate text-[10.5px] text-white/65">Reach more buyers in Kigali</p>
+            <p className="text-[14px] font-extrabold leading-tight md:text-[16px]">Sell Your Car Easily!</p>
+            <p className="mt-0.5 truncate text-[10.5px] text-white/65 md:text-[12px]">Reach more buyers in Kigali</p>
           </div>
-          <Link href="/sell" className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[10.5px] font-bold text-ink">
+          <Link href="/sell" className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[10.5px] font-bold text-ink md:h-9 md:px-4 md:text-[11.5px]">
             Post Your Car <ArrowRight className="size-3" />
           </Link>
         </div>

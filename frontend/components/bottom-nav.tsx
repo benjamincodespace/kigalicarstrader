@@ -32,7 +32,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className={`fixed bottom-0 left-1/2 z-40 w-full max-w-[460px] -translate-x-1/2 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl backdrop-saturate-[1.8] sm:max-w-[600px] md:bottom-4 md:max-w-[560px] md:rounded-full md:border md:px-2 md:pb-1 md:shadow-[0_12px_36px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.55)] ${
+      className={`fixed bottom-0 left-1/2 z-40 w-full max-w-[460px] -translate-x-1/2 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl backdrop-saturate-[1.8] sm:max-w-[600px] md:bottom-5 md:max-w-[600px] md:rounded-full md:border md:px-3 md:pb-1 md:shadow-[0_12px_36px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.55)] ${
         dark ? "border-white/15 bg-ink/65" : "border-white/50 bg-white/60"
       }`}
     >
@@ -44,8 +44,8 @@ export function BottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-[10.5px] font-semibold transition ${
-                item.center ? "-mt-7" : ""
+              className={`relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-[10.5px] font-semibold transition md:gap-1.5 md:pb-2.5 md:pt-3 md:text-[11.5px] ${
+                item.center ? "-mt-7 md:-mt-8" : ""
               } ${
                 dark ? (isActive ? "text-white" : "text-white/60") : isActive ? "text-ink" : "text-ink/60"
               }`}
@@ -53,14 +53,14 @@ export function BottomNav() {
               <span className="relative">
                 {item.center ? (
                   <span
-                    className={`grid size-[52px] place-items-center rounded-full bg-ink text-white shadow-[0_10px_26px_rgba(0,0,0,0.35)] ring-[5px] ring-white transition-transform active:scale-95 ${
+                    className={`grid size-[52px] place-items-center rounded-full bg-ink text-white shadow-[0_10px_26px_rgba(0,0,0,0.35)] ring-[5px] ring-white transition-transform active:scale-95 md:size-[56px] ${
                       dark ? "shadow-[0_10px_26px_rgba(0,0,0,0.6)] ring-white/85" : ""
                     }`}
                   >
                     <Icon className="size-7" strokeWidth={2} />
                   </span>
                 ) : (
-                  <Icon className="size-[21px]" strokeWidth={isActive ? 2.4 : 1.9} />
+                  <Icon className="size-[21px] md:size-[23px]" strokeWidth={isActive ? 2.4 : 1.9} />
                 )}
                 {item.href === "/messages" && unread.messages > 0 && (
                   <span className="absolute -right-2.5 -top-1 grid size-4 place-items-center rounded-full bg-[#e8352b] text-[9px] font-bold text-white">

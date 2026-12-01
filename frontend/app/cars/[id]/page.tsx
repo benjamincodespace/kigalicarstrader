@@ -272,10 +272,10 @@ export default function VehiclePage() {
         {images[idx] ? (
           <button onClick={() => setFull(true)} className="block w-full" aria-label="View photo full screen">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={images[idx]!.url} alt={name} className="aspect-[4/3] w-full object-cover" />
+            <img src={images[idx]!.url} alt={name} className="aspect-[4/3] w-full object-cover md:aspect-[16/10] lg:aspect-[4/3]" />
           </button>
         ) : (
-          <div className="grid aspect-[4/3] place-items-center text-white/40">
+          <div className="grid aspect-[4/3] place-items-center text-white/40 md:aspect-[16/10] lg:aspect-[4/3]">
             <Car className="size-16" />
           </div>
         )}
@@ -330,7 +330,7 @@ export default function VehiclePage() {
 
       <div className="px-5 pt-4 lg:px-0 lg:pt-0">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="text-[27px] font-extrabold leading-tight tracking-[-0.035em]">{name}</h1>
+          <h1 className="text-[27px] font-extrabold leading-tight tracking-[-0.035em] lg:text-[33px]">{name}</h1>
           {seller.verified && (
             <span className="mt-1.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-[#F0F0F1] px-2.5 py-1 text-[9.5px] font-bold">
               <BadgeCheck className="size-3.5" strokeWidth={2.4} /> Verified Seller
@@ -338,7 +338,7 @@ export default function VehiclePage() {
           )}
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] font-medium text-ink/70">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] font-medium text-ink/70 lg:mt-3 lg:text-[12.5px]">
           <span className="inline-flex items-center gap-1">
             <Calendar className="size-3.5" /> {vehicle.year}
           </span>
@@ -364,14 +364,14 @@ export default function VehiclePage() {
           </span>
         </div>
 
-        <p className="mt-2.5 text-[26px] font-extrabold tracking-[-0.03em]">{formatRwf(vehicle.priceRwf)}</p>
+        <p className="mt-2.5 text-[26px] font-extrabold tracking-[-0.03em] lg:text-[31px]">{formatRwf(vehicle.priceRwf)}</p>
         {sold && (
           <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[9.5px] font-bold text-white">
             Sold
           </p>
         )}
 
-        <div className="mt-3 grid grid-cols-[1.35fr_1fr] gap-2.5">
+        <div className="mt-3 grid grid-cols-[1.35fr_1fr] gap-2.5 lg:mt-4 lg:gap-3">
           {seller.phone ? (
             <a
               href={waLink(seller.phone, message)}
@@ -442,8 +442,8 @@ export default function VehiclePage() {
                   <div key={h.l} className={`flex items-center gap-2 px-1 ${i % 3 !== 2 ? "border-r border-ink/10" : ""}`}>
                     <Icon className="size-4 shrink-0" strokeWidth={1.9} />
                     <div className="min-w-0 leading-tight">
-                      <p className="truncate text-[10px] font-bold">{h.v}</p>
-                      <p className="truncate text-[8.5px] text-ink/55">{h.l}</p>
+                      <p className="truncate text-[10px] font-bold lg:text-[11.5px]">{h.v}</p>
+                      <p className="truncate text-[8.5px] text-ink/55 lg:text-[9.5px]">{h.l}</p>
                     </div>
                   </div>
                 );

@@ -44,9 +44,9 @@ export function CarCardSkeleton({ wide = false }: { wide?: boolean }) {
 
 export function FeaturedSkeleton() {
   return (
-    <div aria-hidden className={`${glass} mt-3 flex gap-3 p-3 md:mt-4 md:gap-6 md:p-5`}>
+    <div aria-hidden className={`${glass} mt-3 flex gap-3 p-3 md:mx-10 md:mt-4 md:gap-6 md:rounded-2xl md:p-5 lg:mx-12 lg:gap-8 lg:p-6`}>
       <span className={sheen} />
-      <div className="relative h-[152px] w-[52%] shrink-0 overflow-hidden bg-white/[0.06] md:h-[230px]">
+      <div className="relative h-[152px] w-[52%] shrink-0 overflow-hidden bg-white/[0.06] md:h-[230px] md:w-[48%] lg:h-[300px] lg:w-[46%]">
         <Shine />
       </div>
       <div className="relative flex min-w-0 flex-1 flex-col gap-2.5 py-1">

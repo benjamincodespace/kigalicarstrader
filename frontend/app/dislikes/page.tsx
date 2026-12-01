@@ -91,7 +91,7 @@ export default function DislikesPage() {
                 Could not load your list — check your connection
               </p>
             )}
-            <ul className="space-y-2.5">
+            <ul className="space-y-2.5 md:grid md:grid-cols-2 md:gap-2.5 md:space-y-0">
               <AnimatePresence initial={false}>
                 {rows.map((row) => (
                   <motion.li
