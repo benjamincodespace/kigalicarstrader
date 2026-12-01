@@ -46,7 +46,7 @@ export function FeaturedSkeleton() {
   return (
     <div aria-hidden className={`${glass} mt-3 flex gap-3 p-3 md:mt-4 md:gap-6 md:p-5`}>
       <span className={sheen} />
-      <div className="relative aspect-[4/3] w-[47%] shrink-0 overflow-hidden bg-white/[0.06]">
+      <div className="relative h-[152px] w-[52%] shrink-0 overflow-hidden bg-white/[0.06] md:h-[230px]">
         <Shine />
       </div>
       <div className="relative flex min-w-0 flex-1 flex-col gap-2.5 py-1">

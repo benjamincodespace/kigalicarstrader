@@ -303,8 +303,9 @@ export default function HomePage() {
             }}
             className="mt-3 flex gap-3 overflow-hidden bg-white p-3 text-ink md:mt-4 md:gap-6 md:p-5"
           >
-            <div className="w-[47%] shrink-0">
-              <div className="relative aspect-[4/3] w-full">
+            <div className="w-[52%] shrink-0">
+              {/* Fixed photo box so every featured car fills the same size box. */}
+              <div className="relative h-[152px] w-full overflow-hidden bg-muted md:h-[230px]">
                 <AnimatePresence initial={false}>
                   <motion.img
                     key={current.id}
@@ -314,7 +315,7 @@ export default function HomePage() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute inset-0 h-full w-full object-contain"
+                    className="absolute inset-0 h-full w-full object-cover"
                   />
                 </AnimatePresence>
               </div>
