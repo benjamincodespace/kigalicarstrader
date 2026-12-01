@@ -36,11 +36,12 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { CommentsSection } from "@/components/comments";
+import { PhotoStory } from "@/components/photo-story";
 import { api, ApiError, isOffline } from "@/lib/api";
 import { demoVehicleDetail } from "@/lib/demo";
 import { cachedVehicle, putVehicle } from "@/lib/prefetch";
 import { useAuth } from "@/lib/auth";
-import { formatKm, formatRwf, waLink } from "@/lib/format";
+import { formatKm, formatRwf, timeAgo, waLink } from "@/lib/format";
 import type { VehicleDetail } from "@/lib/types";
 
 const REPORT_REASONS = [
@@ -589,14 +590,21 @@ export default function VehiclePage() {
         </button>
       </div>
 
-      {full && images[idx] && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink p-4" onClick={() => setFull(false)}>
-          <button aria-label="Close" className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-white/15 text-white">
-            <X className="size-5" />
-          </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={images[idx]!.url} alt={name} className="max-h-full max-w-full rounded-2xl object-contain" />
-        </div>
+      {full && images.length > 0 && (
+        <PhotoStory
+          images={images}
+          start={idx}
+          sellerName={seller.name}
+          sellerAvatar={seller.avatarUrl}
+          posted={timeAgo(vehicle.createdAt)}
+          liked={liked}
+          onLike={() => void toggleFavorite()}
+          onShare={() => void share()}
+          onClose={(last) => {
+            setIdx(last);
+            setFull(false);
+          }}
+        />
       )}
 
       {reportOpen && (

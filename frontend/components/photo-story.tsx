@@ -1,0 +1,172 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Heart, Share2, X } from "lucide-react";
+
+const STEP = 4000;
+
+type StoryImage = { url: string };
+
+/**
+ * A full screen photo viewer shaped like a WhatsApp status: segmented progress
+ * bars, the seller who posted the car at the top, tap left/right to move, and
+ * the next photo after four seconds (the viewer closes after the last one).
+ */
+export function PhotoStory({
+  images,
+  start,
+  sellerName,
+  sellerAvatar,
+  posted,
+  liked,
+  onLike,
+  onShare,
+  onClose,
+}: {
+  images: StoryImage[];
+  start: number;
+  sellerName: string;
+  sellerAvatar?: string;
+  posted?: string;
+  liked: boolean;
+  onLike: () => void;
+  onShare: () => void;
+  onClose: (index: number) => void;
+}) {
+  const [index, setIndex] = useState(() => Math.min(Math.max(start, 0), Math.max(images.length - 1, 0)));
+  const [paused, setPaused] = useState(false);
+  const indexRef = useRef(index);
+  indexRef.current = index;
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  const close = useCallback(() => closeRef.current(indexRef.current), []);
+
+  const next = useCallback(() => {
+    if (indexRef.current >= images.length - 1) {
+      closeRef.current(indexRef.current);
+      return;
+    }
+    setIndex(indexRef.current + 1);
+  }, [images.length]);
+
+  const prev = useCallback(() => {
+    setIndex((current) => (current > 0 ? current - 1 : 0));
+  }, []);
+
+  // Every photo holds for four seconds, then the next one replaces it.
+  useEffect(() => {
+    if (paused || !images.length) return;
+    const timer = window.setTimeout(() => {
+      if (index >= images.length - 1) closeRef.current(index);
+      else setIndex(index + 1);
+    }, STEP);
+    return () => window.clearTimeout(timer);
+  }, [index, images.length, paused]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+      else if (event.key === "ArrowRight") next();
+      else if (event.key === "ArrowLeft") prev();
+    };
+    window.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [close, next, prev]);
+
+  const current = images[index];
+  if (!current) return null;
+
+  return (
+    <div className="fixed inset-0 z-[60] flex flex-col bg-black text-white">
+      {/* Segmented progress: finished photos are solid, the current one fills. */}
+      <div className="flex gap-1 px-3 pt-[max(10px,env(safe-area-inset-top))]">
+        {images.map((img, i) => (
+          <span key={`${img.url}-${i}`} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35">
+            {i < index && <span className="block h-full w-full bg-white" />}
+            {i === index && (
+              <span
+                key={index}
+                className="block h-full bg-white"
+                style={{
+                  animation: `story-progress ${STEP}ms linear forwards`,
+                  animationPlayState: paused ? "paused" : "running",
+                }}
+              />
+            )}
+          </span>
+        ))}
+      </div>
+
+      <div className="flex items-center gap-3 px-3 pt-3">
+        <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-white/20 ring-2 ring-white/30">
+          {sellerAvatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={sellerAvatar} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <span className="text-[15px] font-bold">{sellerName.slice(0, 1).toUpperCase()}</span>
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[16px] font-bold leading-tight">{sellerName}</p>
+          {posted && <p className="text-[12.5px] text-white/70">{posted}</p>}
+        </div>
+        <button
+          onClick={close}
+          aria-label="Close photos"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-white backdrop-blur"
+        >
+          <X className="size-[18px]" />
+        </button>
+      </div>
+
+      <div
+        className="relative flex min-h-0 flex-1 items-center justify-center"
+        onPointerDown={() => setPaused(true)}
+        onPointerUp={() => setPaused(false)}
+        onPointerCancel={() => setPaused(false)}
+        onPointerLeave={() => setPaused(false)}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={current.url} alt="" className="max-h-full max-w-full object-contain" />
+
+        <button
+          onClick={prev}
+          aria-label="Previous photo"
+          className="absolute inset-y-0 left-0 w-[32%] cursor-default focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white/60"
+        />
+        <button
+          onClick={next}
+          aria-label="Next photo"
+          className="absolute inset-y-0 right-0 w-[32%] cursor-default focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white/60"
+        />
+        <ChevronLeft className="pointer-events-none absolute left-2 hidden size-7 text-white/70 md:block" />
+        <ChevronRight className="pointer-events-none absolute right-2 hidden size-7 text-white/70 md:block" />
+      </div>
+
+      <div className="flex items-center justify-between gap-3 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
+        <button
+          onClick={onLike}
+          aria-pressed={liked}
+          className="inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-3 text-[15px] font-semibold text-white backdrop-blur"
+        >
+          <Heart className={`size-5 ${liked ? "fill-white" : ""}`} /> {liked ? "Liked" : "Like"}
+        </button>
+        <span className="text-[11.5px] font-semibold text-white/60">
+          {index + 1} / {images.length}
+        </span>
+        <button
+          onClick={onShare}
+          className="inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-3 text-[15px] font-semibold text-white backdrop-blur"
+        >
+          <Share2 className="size-5" /> Share
+        </button>
+      </div>
+    </div>
+  );
+}

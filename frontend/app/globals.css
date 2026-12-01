@@ -101,3 +101,12 @@
     transform: translateX(100%);
   }
 }
+
+@keyframes story-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
