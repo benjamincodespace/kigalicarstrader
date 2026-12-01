@@ -30,6 +30,10 @@ export function CarCard({
   const [error, setError] = useState("");
   const [gone, setGone] = useState(false);
 
+  // New cars are green, used cars are blue, anything else keeps the neutral ink badge.
+  const conditionKey = (car.condition || "").toLowerCase();
+  const conditionTone = conditionKey === "new" ? "bg-green-600" : conditionKey === "used" ? "bg-blue-600" : "bg-ink";
+
   function openDislike(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
@@ -117,7 +121,9 @@ export function CarCard({
                 wide ? "rounded-none" : "rounded-2xl p-2.5 md:p-3.5"
               }`}
             >
-              <span className="absolute left-2.5 top-2.5 z-10 rounded-full bg-ink px-2.5 py-0.5 text-[10px] font-bold capitalize text-white">
+              <span
+                className={`absolute left-2.5 top-2.5 z-10 rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize text-white shadow-sm ${conditionTone}`}
+              >
                 {car.condition}
               </span>
               <button
