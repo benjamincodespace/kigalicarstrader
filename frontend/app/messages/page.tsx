@@ -5,7 +5,7 @@ import { FaFacebookF, FaInstagram, FaTelegram, FaWhatsapp, FaXTwitter } from "re
 import type { IconType } from "react-icons";
 
 // Official channels. Update the handles here and every button follows.
-const WHATSAPP_NUMBER = "250788123456";
+const WHATSAPP_NUMBER = "250780439778";
 
 type Channel = {
   name: string;
@@ -28,7 +28,7 @@ const CHANNELS: Channel[] = [
   {
     name: "Instagram",
     hint: "DM us on Instagram",
-    href: "https://instagram.com/kigalicarstrader",
+    href: "https://www.instagram.com/kigalicarstrade?bqrl=MWlpNG53ZnlvYnU3Zw==",
     icon: FaInstagram,
     avatar:
       "bg-[radial-gradient(circle_at_28%_100%,#FFDB55_0%,#FF8A3D_28%,#F5495C_52%,#B530A8_72%,#6A43D0_100%)]",
@@ -37,7 +37,7 @@ const CHANNELS: Channel[] = [
   {
     name: "Facebook",
     hint: "Message our page",
-    href: "https://facebook.com/kigalicarstrader",
+    href: "https://www.facebook.com/share/1Fgf7RJRbX/",
     icon: FaFacebookF,
     avatar: "bg-[#1877F2]",
     iconSize: "size-[22px]",
