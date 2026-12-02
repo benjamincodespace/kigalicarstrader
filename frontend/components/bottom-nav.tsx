@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Car, CirclePlus, Home, Send, Settings } from "lucide-react";
+import { CarFront, CirclePlus, Home, Send, Settings } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 
 const items = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/cars", label: "Cars", icon: Car },
+  { href: "/cars", label: "Cars", icon: CarFront },
   { href: "/sell", label: "Sell", icon: CirclePlus, center: true },
   { href: "/messages", label: "Messages", icon: Send },
   { href: "/account", label: "More", icon: Settings },
