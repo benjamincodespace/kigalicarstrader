@@ -118,9 +118,15 @@ export default function SellPage() {
     }
   }
 
+  // Hold the page while the session is checked, so the admin form is never
+  // rendered for visitors (or into the static HTML).
+  if (loading) {
+    return <main className="app-column min-h-screen" />;
+  }
+
   // Visitors cannot publish, so the Sell tab opens the same contact screen
   // as the More page. Administrators keep the listing form below.
-  if (!loading && user?.role !== "admin") {
+  if (user?.role !== "admin") {
     return (
       <main className="app-column flex min-h-screen flex-col items-center justify-center px-6 text-center">
         <User className="size-10" />
