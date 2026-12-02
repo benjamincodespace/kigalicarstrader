@@ -94,41 +94,21 @@ type VehicleDislike struct {
 	CreatedAt time.Time          `json:"createdAt" bson:"createdAt"`
 }
 
-type Conversation struct {
-	ID            primitive.ObjectID   `json:"id" bson:"_id,omitempty"`
-	Participants  []primitive.ObjectID `json:"participants" bson:"participants"`
-	VehicleID     primitive.ObjectID   `json:"vehicleId" bson:"vehicleId"`
-	LastMessage   string               `json:"lastMessage" bson:"lastMessage"`
-	LastMessageAt time.Time            `json:"lastMessageAt" bson:"lastMessageAt"`
-	CreatedAt     time.Time            `json:"createdAt" bson:"createdAt"`
-	UpdatedAt     time.Time            `json:"updatedAt" bson:"updatedAt"`
-}
-
-type Message struct {
-	ID             primitive.ObjectID   `json:"id" bson:"_id,omitempty"`
-	ConversationID primitive.ObjectID   `json:"conversationId" bson:"conversationId"`
-	SenderID       primitive.ObjectID   `json:"senderId" bson:"senderId"`
-	Body           string               `json:"body" bson:"body"`
-	ReadBy         []primitive.ObjectID `json:"readBy" bson:"readBy"`
-	CreatedAt      time.Time            `json:"createdAt" bson:"createdAt"`
-}
-
 // Notification is one persisted activity item for a single recipient. Related
-// ids let the client open the exact car, comment or conversation.
+// ids let the client open the exact car or comment.
 type Notification struct {
-	ID             primitive.ObjectID     `json:"id" bson:"_id,omitempty"`
-	UserID         primitive.ObjectID     `json:"userId" bson:"userId"`
-	ActorID        *primitive.ObjectID    `json:"actorId,omitempty" bson:"actorId,omitempty"`
-	Type           string                 `json:"type" bson:"type"`
-	Title          string                 `json:"title" bson:"title"`
-	Body           string                 `json:"body,omitempty" bson:"body,omitempty"`
-	VehicleID      *primitive.ObjectID    `json:"vehicleId,omitempty" bson:"vehicleId,omitempty"`
-	CommentID      *primitive.ObjectID    `json:"commentId,omitempty" bson:"commentId,omitempty"`
-	ConversationID *primitive.ObjectID    `json:"conversationId,omitempty" bson:"conversationId,omitempty"`
-	Data           map[string]interface{} `json:"data,omitempty" bson:"data,omitempty"`
-	Read           bool                   `json:"read" bson:"read"`
-	CreatedAt      time.Time              `json:"createdAt" bson:"createdAt"`
-	ReadAt         *time.Time             `json:"readAt,omitempty" bson:"readAt,omitempty"`
+	ID        primitive.ObjectID     `json:"id" bson:"_id,omitempty"`
+	UserID    primitive.ObjectID     `json:"userId" bson:"userId"`
+	ActorID   *primitive.ObjectID    `json:"actorId,omitempty" bson:"actorId,omitempty"`
+	Type      string                 `json:"type" bson:"type"`
+	Title     string                 `json:"title" bson:"title"`
+	Body      string                 `json:"body,omitempty" bson:"body,omitempty"`
+	VehicleID *primitive.ObjectID    `json:"vehicleId,omitempty" bson:"vehicleId,omitempty"`
+	CommentID *primitive.ObjectID    `json:"commentId,omitempty" bson:"commentId,omitempty"`
+	Data      map[string]interface{} `json:"data,omitempty" bson:"data,omitempty"`
+	Read      bool                   `json:"read" bson:"read"`
+	CreatedAt time.Time              `json:"createdAt" bson:"createdAt"`
+	ReadAt    *time.Time             `json:"readAt,omitempty" bson:"readAt,omitempty"`
 	// Vehicle is a denormalised snapshot attached by the API for the UI.
 	Vehicle *NotificationVehicle `json:"vehicle,omitempty" bson:"-"`
 }
@@ -148,7 +128,6 @@ type NotificationVehicle struct {
 // is always stored; push and email are opt-in for when providers are wired.
 type NotificationPreferences struct {
 	NewListings     bool `json:"newListings" bson:"newListings"`
-	Messages        bool `json:"messages" bson:"messages"`
 	Comments        bool `json:"comments" bson:"comments"`
 	Favorites       bool `json:"favorites" bson:"favorites"`
 	SavedSearches   bool `json:"savedSearches" bson:"savedSearches"`
@@ -158,12 +137,11 @@ type NotificationPreferences struct {
 	Email           bool `json:"email" bson:"email"`
 }
 
-// DefaultNotificationPreferences keeps conversational alerts on and makes the
-// high-volume new-listing feed opt-in.
+// DefaultNotificationPreferences keeps car alerts on and makes the high-volume
+// new-listing feed opt-in.
 func DefaultNotificationPreferences() NotificationPreferences {
 	return NotificationPreferences{
 		NewListings:     false,
-		Messages:        true,
 		Comments:        true,
 		Favorites:       true,
 		SavedSearches:   true,
@@ -177,7 +155,7 @@ func DefaultNotificationPreferences() NotificationPreferences {
 // BSON renders the switches as a document for updates and migrations.
 func (p NotificationPreferences) BSON() map[string]interface{} {
 	return map[string]interface{}{
-		"newListings": p.NewListings, "messages": p.Messages, "comments": p.Comments,
+		"newListings": p.NewListings, "comments": p.Comments,
 		"favorites": p.Favorites, "savedSearches": p.SavedSearches, "priceDrops": p.PriceDrops,
 		"accountSecurity": p.AccountSecurity, "push": p.Push, "email": p.Email,
 	}

@@ -92,19 +92,6 @@ type Client struct {
 	Conn   *websocket.Conn
 	send   chan []byte
 	once   sync.Once
-
-	// OnMessage receives decoded client frames (typing, read receipts, ...).
-	OnMessage func(*Client, Inbound)
-	// OnClose runs once when the socket goes away (presence updates).
-	OnClose func(*Client)
-}
-
-// Inbound is a client -> server frame.
-type Inbound struct {
-	Type           string `json:"type"`
-	ConversationID string `json:"conversationId,omitempty"`
-	MessageID      string `json:"messageId,omitempty"`
-	Body           string `json:"body,omitempty"`
 }
 
 var upgrader = websocket.Upgrader{
@@ -138,22 +125,16 @@ func (c *Client) ReadPump() {
 	defer func() {
 		c.Hub.Remove(c)
 		c.Conn.Close()
-		if c.OnClose != nil {
-			c.OnClose(c)
-		}
 	}()
 	c.Conn.SetReadLimit(maxMessageSize)
 	_ = c.Conn.SetReadDeadline(time.Now().Add(pongWait))
 	c.Conn.SetPongHandler(func(string) error {
 		return c.Conn.SetReadDeadline(time.Now().Add(pongWait))
 	})
+	// The socket is server-to-client only, so client frames are drained.
 	for {
-		var in Inbound
-		if err := c.Conn.ReadJSON(&in); err != nil {
+		if _, _, err := c.Conn.ReadMessage(); err != nil {
 			return
-		}
-		if c.OnMessage != nil {
-			c.OnMessage(c, in)
 		}
 	}
 }

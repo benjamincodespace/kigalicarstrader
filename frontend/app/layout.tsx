@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     template: "%s | Kigali Car's Trade",
   },
   description:
-    "Buy and sell new and used cars in Kigali, Rwanda. Chat with sellers, save favourites and list your car in minutes.",
+    "Buy and sell new and used cars in Kigali, Rwanda. Save favourites and list your car in minutes.",
   applicationName: "Kigali Car's Trade",
   keywords: ["cars", "Kigali", "Rwanda", "buy cars", "sell cars", "automotive marketplace"],
   openGraph: {

@@ -15,9 +15,6 @@ db.vehicles.createIndex({ featured: -1, createdAt: -1 }, { name: "featured_creat
 db.favorites.createIndex({ userId: 1, vehicleId: 1 }, { unique: true, name: "uniq_user_vehicle" });
 db.favorites.createIndex({ vehicleId: 1 }, { name: "vehicle" });
 
-db.conversations.createIndex({ participants: 1, lastMessageAt: -1 }, { name: "participants_recent" });
-db.messages.createIndex({ conversationId: 1, createdAt: 1 }, { name: "conversation_created" });
-
 db.notifications.createIndex({ userId: 1, read: 1, createdAt: -1 }, { name: "user_read_created" });
 db.comments.createIndex({ vehicleId: 1, createdAt: -1 }, { name: "vehicle_created" });
 

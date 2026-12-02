@@ -279,8 +279,8 @@ func (h *Handler) ListNotifications(c *gin.Context) {
 		utils.Internal(c)
 		return
 	}
-	messages, notifications, _ := h.Svc.UnreadCounts(c.Request.Context(), currentUser(c))
-	utils.Paged(c, gin.H{"items": items, "unreadMessages": messages, "unreadNotifications": notifications}, page, pageSize, total)
+	notifications, _ := h.Svc.UnreadCounts(c.Request.Context(), currentUser(c))
+	utils.Paged(c, gin.H{"items": items, "unreadNotifications": notifications}, page, pageSize, total)
 }
 
 func (h *Handler) MarkNotificationRead(c *gin.Context) {

@@ -73,40 +73,6 @@ export interface Meta {
   totalPages: number;
 }
 
-export interface ChatUser {
-  id: string;
-  name: string;
-  avatarUrl?: string;
-  verified: boolean;
-}
-
-export interface Conversation {
-  id: string;
-  otherUser: ChatUser;
-  /** Missing for direct chats that were not started from a car listing. */
-  vehicle?: {
-    id: string;
-    make: string;
-    model: string;
-    year: number;
-    priceRwf: number;
-    status: string;
-    image: string;
-  };
-  lastMessage: string;
-  lastMessageAt: string;
-  unread: number;
-}
-
-export interface Message {
-  id: string;
-  conversationId: string;
-  senderId: string;
-  body: string;
-  readBy: string[];
-  createdAt: string;
-}
-
 export interface NotificationVehicle {
   id: string;
   make: string;
@@ -124,8 +90,7 @@ export interface NotificationItem {
   body?: string;
   actorId?: string;
   vehicleId?: string;
-  commentId?: string;
-  conversationId?: string;
+  	commentId?: string;
   vehicle?: NotificationVehicle;
   data?: Record<string, unknown>;
   read: boolean;
@@ -135,7 +100,6 @@ export interface NotificationItem {
 
 export interface NotificationPreferences {
   newListings: boolean;
-  messages: boolean;
   comments: boolean;
   favorites: boolean;
   savedSearches: boolean;

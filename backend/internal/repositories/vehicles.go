@@ -197,8 +197,8 @@ func (s *Store) DeleteVehicle(ctx context.Context, id, sellerID primitive.Object
 }
 
 // DeleteVehicleDependents removes every row that points at a deleted listing.
-// Without this, buyers keep conversations (whose car preview renders blank),
-// favourites and notifications for a listing that no longer exists.
+// Without this, buyers keep favourites, comments and notifications for a
+// listing that no longer exists.
 func (s *Store) DeleteVehicleDependents(ctx context.Context, vehicleID primitive.ObjectID) error {
 	var firstErr error
 	remove := func(err error) {
@@ -221,32 +221,6 @@ func (s *Store) DeleteVehicleDependents(ctx context.Context, vehicleID primitive
 	remove(err)
 	_, err = s.reports().DeleteMany(ctx, bson.M{"targetType": "vehicle", "targetId": vehicleID})
 	remove(err)
-
-	cur, err := s.conversations().Find(ctx, bson.M{"vehicleId": vehicleID},
-		options.Find().SetProjection(bson.M{"_id": 1}))
-	if err != nil {
-		remove(err)
-		return firstErr
-	}
-	var rows []struct {
-		ID primitive.ObjectID `bson:"_id"`
-	}
-	err = cur.All(ctx, &rows)
-	cur.Close(ctx)
-	if err != nil {
-		remove(err)
-		return firstErr
-	}
-	ids := make([]primitive.ObjectID, 0, len(rows))
-	for _, r := range rows {
-		ids = append(ids, r.ID)
-	}
-	if len(ids) > 0 {
-		_, err = s.messages().DeleteMany(ctx, bson.M{"conversationId": bson.M{"$in": ids}})
-		remove(err)
-		_, err = s.conversations().DeleteMany(ctx, bson.M{"_id": bson.M{"$in": ids}})
-		remove(err)
-	}
 	return firstErr
 }
 

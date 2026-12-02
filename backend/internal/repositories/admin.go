@@ -25,7 +25,6 @@ type AdminDashboard struct {
 	Vehicles    int64 `json:"vehicles"`
 	Active      int64 `json:"activeVehicles"`
 	Sold        int64 `json:"soldVehicles"`
-	Messages    int64 `json:"messages"`
 	Favorites   int64 `json:"favorites"`
 	Reports     int64 `json:"reports"`
 	PendingCars int64 `json:"pendingVehicles"`
@@ -47,9 +46,6 @@ func (s *Store) AdminDashboard(ctx context.Context) (AdminDashboard, error) {
 		return d, err
 	}
 	if d.PendingCars, err = s.CountVehicles(ctx, bson.M{"status": models.StatusPending}); err != nil {
-		return d, err
-	}
-	if d.Messages, err = s.CountMessages(ctx); err != nil {
 		return d, err
 	}
 	if d.Favorites, err = s.CountFavorites(ctx); err != nil {

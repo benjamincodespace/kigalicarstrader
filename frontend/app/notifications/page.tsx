@@ -135,7 +135,6 @@ export default function NotificationsPage() {
   }, [filtered]);
 
   function destination(item: NotificationItem): string {
-    if (item.conversationId) return `/messages?c=${item.conversationId}`;
     if (item.vehicleId) return item.commentId ? `/cars/${item.vehicleId}#comments` : `/cars/${item.vehicleId}`;
     if (item.type === "account_verified" || item.type === "security") return "/account/edit";
     return "/account";

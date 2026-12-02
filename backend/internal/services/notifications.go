@@ -19,8 +19,6 @@ func prefEnabled(t string, p models.NotificationPreferences) bool {
 		return p.NewListings
 	case "saved_search":
 		return p.SavedSearches
-	case "message":
-		return p.Messages
 	case "comment", "reply", "review":
 		return p.Comments
 	case "price_drop":
@@ -45,12 +43,6 @@ func dedupeFilter(userID primitive.ObjectID, n models.Notification) bson.M {
 	if n.CommentID != nil {
 		f["commentId"] = *n.CommentID
 		keyed = true
-	}
-	if n.ConversationID != nil && n.Data != nil {
-		if mid, ok := n.Data["messageId"].(string); ok && mid != "" {
-			f["data.messageId"] = mid
-			keyed = true
-		}
 	}
 	if !keyed {
 		return nil
@@ -332,6 +324,11 @@ func (s *Service) DeleteSavedSearch(ctx context.Context, userID, id primitive.Ob
 
 func (s *Service) Notifications(ctx context.Context, userID primitive.ObjectID, page, pageSize int, unreadOnly bool) ([]models.Notification, int64, error) {
 	return s.Store.ListNotifications(ctx, userID, page, pageSize, unreadOnly)
+}
+
+// UnreadCounts is what the header badge reads.
+func (s *Service) UnreadCounts(ctx context.Context, userID primitive.ObjectID) (int64, error) {
+	return s.Store.UnreadNotificationCount(ctx, userID)
 }
 
 func (s *Service) MarkNotificationRead(ctx context.Context, id, userID primitive.ObjectID) error {

@@ -2,8 +2,6 @@ import { getSessionToken } from "./session";
 import type {
   AnalyticsOverview,
   CommentItem,
-  Conversation,
-  Message,
   Meta,
   NotificationItem,
   NotificationPreferences,
@@ -91,7 +89,7 @@ export const api = {
   updateMe: (patch: Partial<PublicUser> & { avatarPublicId?: string }) =>
     request<PublicUser>("/users/me", { method: "PATCH", body: JSON.stringify(patch) }),
   wsTicket: () => request<{ ticket: string; expiresAt: string }>("/auth/ws-ticket"),
-  unread: () => request<{ messages: number; notifications: number }>("/unread"),
+  unread: () => request<{ notifications: number }>("/unread"),
 
   // vehicles
   vehicles: (params: Record<string, string | number | boolean | undefined> = {}) => {
@@ -125,25 +123,15 @@ export const api = {
   removeDislike: (vehicleId: string) =>
     request<{ disliked: boolean }>(`/dislikes/${vehicleId}`, { method: "DELETE" }),
 
-  // messaging
-  conversations: () => request<Conversation[]>("/conversations"),
-  startConversation: (input: { vehicleId?: string; userId?: string }) =>
-    request<{ id: string }>("/conversations", { method: "POST", body: JSON.stringify(input) }),
-  messages: (conversationId: string) => request<Message[]>(`/conversations/${conversationId}/messages`),
-  sendMessage: (conversationId: string, body: string) =>
-    request<Message>(`/conversations/${conversationId}/messages`, { method: "POST", body: JSON.stringify({ body }) }),
-  readConversation: (conversationId: string) =>
-    request<{ updated: number }>(`/conversations/${conversationId}/read`, { method: "PATCH" }),
-
   // notifications
   notifications: (unreadOnly = false) =>
-    request<{ items: NotificationItem[]; unreadMessages: number; unreadNotifications: number }>(
+    request<{ items: NotificationItem[]; unreadNotifications: number }>(
       `/notifications${unreadOnly ? "?unread=true" : ""}`,
     ),
   readNotification: (id: string) => request<{ read: boolean }>(`/notifications/${id}/read`, { method: "PATCH" }),
   readAllNotifications: () => request<{ updated: number }>("/notifications/read-all", { method: "PATCH" }),
   deleteNotification: (id: string) => request<{ deleted: boolean }>(`/notifications/${id}`, { method: "DELETE" }),
-  unreadCount: () => request<{ messages: number; notifications: number }>("/notifications/unread-count"),
+  unreadCount: () => request<{ notifications: number }>("/notifications/unread-count"),
 
   // notification preferences & saved searches
   notificationPreferences: () => request<NotificationPreferences>("/users/me/notification-preferences"),
@@ -174,8 +162,6 @@ export const api = {
   reportVehicle: (vehicleId: string, reason: string) =>
     request<{ reported: boolean }>(`/vehicles/${vehicleId}/report`, { method: "POST", body: JSON.stringify({ reason }) }),
   user: (id: string) => request<PublicUser>(`/users/${id}`),
-  // Public member directory used by the "new chat" sheet.
-  users: (q = "") => request<PublicUser[]>(`/users?pageSize=50${q ? `&q=${encodeURIComponent(q)}` : ""}`),
 
   // admin moderation
   adminReports: (status = "open") =>

@@ -81,20 +81,6 @@ func main() {
 		vehicleIDs = append(vehicleIDs, res.InsertedID.(primitive.ObjectID))
 	}
 
-	// A conversation with messages so the Messages screen is populated.
-	if len(vehicleIDs) > 0 {
-		conv, err := store.FindOrCreateConversation(ctx, buyer.ID, seller.ID, vehicleIDs[0])
-		if err != nil {
-			log.Fatalf("conversation: %v", err)
-		}
-		msg := &models.Message{ConversationID: conv.ID, SenderID: buyer.ID, Body: "Is this car still available?"}
-		if err := store.CreateMessage(ctx, msg); err != nil {
-			log.Fatalf("seed message: %v", err)
-		}
-		if err := store.TouchConversation(ctx, conv.ID, msg.Body); err != nil {
-			log.Fatalf("seed conversation: %v", err)
-		}
-	}
 
 	log.Printf("seeded: seller=%s buyer=%s password=%s", seller.Phone, buyer.Phone, password)
 }

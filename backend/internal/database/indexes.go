@@ -42,10 +42,6 @@ func EnsureIndexes(ctx context.Context, db *mongo.Database) error {
 		{"dislikes", bson.D{{Key: "userId", Value: 1}, {Key: "vehicleId", Value: 1}}, true, "uniq_user_vehicle_dislike"},
 		{"dislikes", bson.D{{Key: "userId", Value: 1}, {Key: "createdAt", Value: -1}}, false, "user_created"},
 		{"dislikes", bson.D{{Key: "vehicleId", Value: 1}}, false, "vehicle"},
-		{"conversations", bson.D{{Key: "participants", Value: 1}, {Key: "lastMessageAt", Value: -1}}, false, "participants_recent"},
-		{"messages", bson.D{{Key: "conversationId", Value: 1}, {Key: "createdAt", Value: 1}}, false, "conversation_created"},
-		// Unread badges are read on every page load for every signed-in user.
-		{"messages", bson.D{{Key: "conversationId", Value: 1}, {Key: "readBy", Value: 1}}, false, "conversation_read"},
 		{"notifications", bson.D{{Key: "userId", Value: 1}, {Key: "read", Value: 1}, {Key: "createdAt", Value: -1}}, false, "user_read_created"},
 		{"comments", bson.D{{Key: "vehicleId", Value: 1}, {Key: "createdAt", Value: -1}}, false, "vehicle_created"},
 		{"comments", bson.D{{Key: "parentCommentId", Value: 1}, {Key: "createdAt", Value: 1}}, false, "parent_created"},
@@ -112,15 +108,6 @@ func ensureValidators(ctx context.Context, db *mongo.Database) error {
 					"priceRwf":  bson.M{"bsonType": "long", "minimum": 1},
 					"condition": bson.M{"enum": []string{"new", "used"}},
 					"status":    bson.M{"enum": []string{"active", "sold", "pending", "hidden"}},
-				},
-			},
-		},
-		"messages": {
-			"$jsonSchema": bson.M{
-				"bsonType": "object",
-				"required": []string{"conversationId", "senderId", "body", "createdAt"},
-				"properties": bson.M{
-					"body": bson.M{"bsonType": "string", "minLength": 1, "maxLength": 4000},
 				},
 			},
 		},

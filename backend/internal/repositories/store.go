@@ -19,8 +19,6 @@ func (s *Store) users() *mongo.Collection         { return s.DB.Collection("user
 func (s *Store) vehicles() *mongo.Collection      { return s.DB.Collection("vehicles") }
 func (s *Store) favorites() *mongo.Collection     { return s.DB.Collection("favorites") }
 func (s *Store) dislikes() *mongo.Collection      { return s.DB.Collection("dislikes") }
-func (s *Store) conversations() *mongo.Collection { return s.DB.Collection("conversations") }
-func (s *Store) messages() *mongo.Collection      { return s.DB.Collection("messages") }
 func (s *Store) notifications() *mongo.Collection { return s.DB.Collection("notifications") }
 func (s *Store) comments() *mongo.Collection      { return s.DB.Collection("comments") }
 func (s *Store) reviews() *mongo.Collection       { return s.DB.Collection("reviews") }

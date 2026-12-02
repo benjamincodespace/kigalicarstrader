@@ -13,7 +13,7 @@ interface AuthState {
   signIn: (phone: string, password: string) => Promise<PublicUser>;
   signUp: (name: string, phone: string, password: string) => Promise<PublicUser>;
   signOut: () => Promise<void>;
-  unread: { messages: number; notifications: number };
+  unread: { notifications: number };
   refreshUnread: () => Promise<void>;
 }
 
@@ -22,7 +22,7 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<PublicUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [unread, setUnread] = useState({ messages: 0, notifications: 0 });
+  const [unread, setUnread] = useState({ notifications: 0 });
 
   const refresh = useCallback(async () => {
     try {
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data } = await api.unread();
       setUnread(data);
     } catch {
-      setUnread({ messages: 0, notifications: 0 });
+      setUnread({ notifications: 0 });
     }
   }, []);
 
@@ -65,7 +65,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // persisted server-side first, so a reconnect replays the stored unread count.
   useEffect(() => {
     if (!user) return;
-    const viewerID = user.id;
     let closed = false;
     let socket: WebSocket | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -81,20 +80,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
         socket.onmessage = (event) => {
           try {
-            const frame = JSON.parse(event.data) as {
-              type?: string;
-              payload?: { message?: { senderId?: string } };
-            };
+            const frame = JSON.parse(event.data) as { type?: string };
             if (frame.type === "notification") {
-              setUnread((prev) => ({ ...prev, notifications: prev.notifications + 1 }));
-            }
-            if (frame.type === "message") {
-              // The socket echoes our own messages too; only a message from the
-              // other participant is unread.
-              const sender = frame.payload?.message?.senderId;
-              if (sender && sender !== viewerID) {
-                setUnread((prev) => ({ ...prev, messages: prev.messages + 1 }));
-              }
+              setUnread((prev) => ({ notifications: prev.notifications + 1 }));
             }
           } catch {
             /* ignore malformed frames */
@@ -142,7 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await api.logout().catch(() => undefined);
     clearSessionToken();
     setUser(null);
-    setUnread({ messages: 0, notifications: 0 });
+    setUnread({ notifications: 0 });
   }, []);
 
   const value = useMemo(

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Car, CirclePlus, Home, Send, Settings } from "lucide-react";
-import { useAuth } from "@/lib/auth";
 
 const items = [
   { href: "/", label: "Home", icon: Home },
@@ -15,7 +14,6 @@ const items = [
 
 export function BottomNav() {
   const pathname = usePathname();
-  const { unread } = useAuth();
   const hidden = pathname === "/login" || pathname === "/signup" || /^\/cars\/[a-f0-9]{24}$/.test(pathname);
   if (hidden) return null;
 
@@ -61,11 +59,6 @@ export function BottomNav() {
                   </span>
                 ) : (
                   <Icon className="size-[21px] md:size-[23px]" strokeWidth={isActive ? 2.4 : 1.9} />
-                )}
-                {item.href === "/messages" && unread.messages > 0 && (
-                  <span className="absolute -right-2.5 -top-1 grid size-4 place-items-center rounded-full bg-[#e8352b] text-[9px] font-bold text-white">
-                    {unread.messages > 9 ? "9+" : unread.messages}
-                  </span>
                 )}
               </span>
               <span>{item.label}</span>

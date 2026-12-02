@@ -164,12 +164,12 @@ func (h *Handler) WSTicket(c *gin.Context) {
 }
 
 func (h *Handler) UnreadCounts(c *gin.Context) {
-	messages, notifications, err := h.Svc.UnreadCounts(c.Request.Context(), currentUser(c))
+	notifications, err := h.Svc.UnreadCounts(c.Request.Context(), currentUser(c))
 	if err != nil {
 		utils.Internal(c)
 		return
 	}
-	utils.OK(c, gin.H{"messages": messages, "notifications": notifications})
+	utils.OK(c, gin.H{"notifications": notifications})
 }
 
 var _ = primitive.NilObjectID

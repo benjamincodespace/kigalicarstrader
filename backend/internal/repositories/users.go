@@ -104,36 +104,6 @@ func (s *Store) ListUsers(ctx context.Context, page, pageSize int, q string) ([]
 	return out, total, nil
 }
 
-// ListPublicUsers feeds the member directory that lets people start a chat with
-// any registered account. Admins stay out of it and the caller is skipped.
-func (s *Store) ListPublicUsers(ctx context.Context, exclude primitive.ObjectID, page, pageSize int, q string) ([]models.User, int64, error) {
-	filter := bson.M{"role": bson.M{"$ne": models.RoleAdmin}}
-	if !exclude.IsZero() {
-		filter["_id"] = bson.M{"$ne": exclude}
-	}
-	if q != "" {
-		filter["$or"] = bson.A{
-			bson.M{"name": bson.M{"$regex": primitive.Regex{Pattern: q, Options: "i"}}},
-			bson.M{"location": bson.M{"$regex": primitive.Regex{Pattern: q, Options: "i"}}},
-		}
-	}
-	total, err := s.users().CountDocuments(ctx, filter)
-	if err != nil {
-		return nil, 0, err
-	}
-	opts := paginate(page, pageSize).SetSort(bson.M{"createdAt": -1})
-	cur, err := s.users().Find(ctx, filter, opts)
-	if err != nil {
-		return nil, 0, err
-	}
-	defer cur.Close(ctx)
-	var out []models.User
-	if err := cur.All(ctx, &out); err != nil {
-		return nil, 0, err
-	}
-	return out, total, nil
-}
-
 func (s *Store) CountUsers(ctx context.Context) (int64, error) {
 	return s.users().CountDocuments(ctx, bson.M{})
 }

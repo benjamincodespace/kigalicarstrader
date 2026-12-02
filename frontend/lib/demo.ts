@@ -1,4 +1,4 @@
-import type { AnalyticsOverview, Conversation, NotificationItem, PublicUser, Vehicle, VehicleDetail } from "./types";
+import type { AnalyticsOverview, NotificationItem, PublicUser, Vehicle, VehicleDetail } from "./types";
 
 /**
  * Design-preview data. It is used only when the Go API cannot be reached, so the
@@ -210,51 +210,7 @@ export function demoVehicleDetail(id: string): VehicleDetail | null {
   };
 }
 
-export const demoConversations: Conversation[] = [
-  {
-    id: "64f1a2b3c4d5e6f7a8b9c101",
-    otherUser: { id: demoSeller.id, name: "Jean Claude", verified: true },
-    vehicle: { id: demoVehicles[0]!.id, make: "Toyota", model: "RAV4", year: 2024, priceRwf: 40_000_000, status: "active", image: "/images/rav4-white.jpg" },
-    lastMessage: "Is this car still available?",
-    lastMessageAt: iso(2),
-    unread: 1,
-  },
-  {
-    id: "64f1a2b3c4d5e6f7a8b9c102",
-    otherUser: { id: "64f1a2b3c4d5e6f7a8b9c0f2", name: "Aline Mukamana", verified: false },
-    vehicle: { id: demoVehicles[6]!.id, make: "Toyota", model: "RAV4", year: 2022, priceRwf: 32_000_000, status: "active", image: "/images/rav4-black.jpg" },
-    lastMessage: "Can you lower the price?",
-    lastMessageAt: iso(15),
-    unread: 0,
-  },
-  {
-    id: "64f1a2b3c4d5e6f7a8b9c103",
-    otherUser: { id: "64f1a2b3c4d5e6f7a8b9c0f3", name: "Moses Niyonzima", verified: false },
-    vehicle: { id: demoVehicles[2]!.id, make: "BMW", model: "X5", year: 2024, priceRwf: 85_000_000, status: "active", image: "/images/x5-white.jpg" },
-    lastMessage: "Thanks for your response!",
-    lastMessageAt: iso(60),
-    unread: 1,
-  },
-  {
-    id: "64f1a2b3c4d5e6f7a8b9c104",
-    otherUser: { id: "64f1a2b3c4d5e6f7a8b9c0f4", name: "David Uwimana", verified: false },
-    vehicle: { id: demoVehicles[1]!.id, make: "Mercedes-Benz", model: "C-Class", year: 2019, priceRwf: 32_000_000, status: "active", image: "/images/cclass-black.jpg" },
-    lastMessage: "Where are you located?",
-    lastMessageAt: iso(120),
-    unread: 0,
-  },
-  {
-    id: "64f1a2b3c4d5e6f7a8b9c105",
-    otherUser: { id: "64f1a2b3c4d5e6f7a8b9c0f5", name: "Uwase Liliane", verified: false },
-    vehicle: { id: demoVehicles[2]!.id, make: "BMW", model: "X5", year: 2024, priceRwf: 85_000_000, status: "active", image: "/images/x5-white.jpg" },
-    lastMessage: "I'm interested in this BMW.",
-    lastMessageAt: iso(180),
-    unread: 0,
-  },
-];
-
 export const demoNotifications: NotificationItem[] = [
-  { id: "n1", type: "message", title: "New message from John", body: "About Toyota RAV4", read: false, createdAt: iso(2) },
   { id: "n2", type: "favorite", title: "Someone liked your car", body: "BMW X5", read: false, createdAt: iso(60) },
   { id: "n3", type: "comment", title: "New comment", body: "Nice car!", read: false, createdAt: iso(120) },
   { id: "n4", type: "sold", title: "Your car was sold!", body: "Honda CR-V", read: true, createdAt: iso(1440) },

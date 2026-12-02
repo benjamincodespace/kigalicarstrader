@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { useAuth } from "./auth";
 
 export interface RealtimeEvent {
-  type: "message" | "typing" | "read" | "presence" | "notification" | "error";
+  type: "notification" | "error";
   payload?: Record<string, unknown>;
 }
 
@@ -23,7 +23,6 @@ export function socketBase(): string {
 export function useRealtime(onEvent: (event: RealtimeEvent) => void, enabled = true) {
   const { user } = useAuth();
   const handlerRef = useRef(onEvent);
-  const socketRef = useRef<WebSocket | null>(null);
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
@@ -35,26 +34,26 @@ export function useRealtime(onEvent: (event: RealtimeEvent) => void, enabled = t
     let closed = false;
     let attempt = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let socket: WebSocket | null = null;
 
     async function connect() {
       try {
         const { data } = await api.wsTicket();
         if (closed) return;
-        const ws = new WebSocket(`${socketBase()}/api/v1/ws?ticket=${encodeURIComponent(data.ticket)}`);
-        socketRef.current = ws;
+        socket = new WebSocket(`${socketBase()}/api/v1/ws?ticket=${encodeURIComponent(data.ticket)}`);
 
-        ws.onopen = () => {
+        socket.onopen = () => {
           attempt = 0;
           setConnected(true);
         };
-        ws.onmessage = (event) => {
+        socket.onmessage = (event) => {
           try {
             handlerRef.current(JSON.parse(event.data) as RealtimeEvent);
           } catch {
             /* ignore malformed frames */
           }
         };
-        ws.onclose = () => {
+        socket.onclose = () => {
           setConnected(false);
           if (!closed) {
             const delay = Math.min(1000 * 2 ** attempt, 15_000);
@@ -62,7 +61,7 @@ export function useRealtime(onEvent: (event: RealtimeEvent) => void, enabled = t
             timer = setTimeout(connect, delay);
           }
         };
-        ws.onerror = () => ws.close();
+        socket.onerror = () => socket?.close();
       } catch {
         if (!closed) timer = setTimeout(connect, 5000);
       }
@@ -72,15 +71,10 @@ export function useRealtime(onEvent: (event: RealtimeEvent) => void, enabled = t
     return () => {
       closed = true;
       if (timer) clearTimeout(timer);
-      socketRef.current?.close();
-      socketRef.current = null;
+      socket?.close();
+      socket = null;
     };
   }, [user, enabled]);
 
-  const send = useCallback((payload: Record<string, unknown>) => {
-    const ws = socketRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
-  }, []);
-
-  return { connected, send };
+  return { connected };
 }

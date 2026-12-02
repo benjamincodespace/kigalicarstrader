@@ -194,27 +194,6 @@ export default function VehiclePage() {
     }
   }
 
-  async function messageSeller() {
-    if (offline) {
-      flash("The API is offline, so messaging is unavailable");
-      return;
-    }
-    if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent(`/cars/${vehicle.id}`)}`);
-      return;
-    }
-    try {
-      const { data } = await api.startConversation({ vehicleId: vehicle.id });
-      router.push(`/messages?c=${data.id}`);
-    } catch (err) {
-      flash(
-        err instanceof ApiError && err.status === 400
-          ? "This is your own listing — buyers will message you here."
-          : "Could not start the conversation",
-      );
-    }
-  }
-
   async function share() {
     const url = window.location.href;
     try {
@@ -413,8 +392,11 @@ export default function VehiclePage() {
               <MessageCircle className="size-4" strokeWidth={2.2} /> Chat on WhatsApp
             </a>
           ) : (
-            <button onClick={() => void messageSeller()} className="flex h-11 items-center justify-center gap-2 rounded-full bg-ink text-[12.5px] font-bold text-white">
-              <MessageCircle className="size-4" strokeWidth={2.2} /> Message Seller
+            <button
+              onClick={() => flash("This seller hasn't added a phone number yet.")}
+              className="flex h-11 items-center justify-center gap-2 rounded-full bg-ink text-[12.5px] font-bold text-white"
+            >
+              <MessageCircle className="size-4" strokeWidth={2.2} /> Chat on WhatsApp
             </button>
           )}
           {seller.phone ? (
@@ -434,14 +416,6 @@ export default function VehiclePage() {
             </button>
           )}
         </div>
-        {!isOwner && (
-          <button
-            onClick={() => void messageSeller()}
-            className="mt-2 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-[#F2F2F3] text-[11px] font-bold"
-          >
-            <MessageCircle className="size-3.5" /> Message seller in the app
-          </button>
-        )}
         {notice && (
           <p
             role="status"
@@ -596,14 +570,28 @@ export default function VehiclePage() {
         <div className="h-4" />
       </div>
 
-      <div className="fixed bottom-0 left-1/2 z-30 w-full max-w-[460px] -translate-x-1/2 border-t border-ink/10 bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 lg:hidden">
-        <button
-          onClick={() => (isOwner ? router.push("/messages") : void messageSeller())}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-bold text-white"
-        >
-          <Car className="size-5" strokeWidth={2.2} /> {isOwner ? "View buyer messages" : "Contact Seller"}
-        </button>
-      </div>
+      {!isOwner && (
+        <div className="fixed bottom-0 left-1/2 z-30 w-full max-w-[460px] -translate-x-1/2 border-t border-ink/10 bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 lg:hidden">
+          {seller.phone ? (
+            <a
+              href={waLink(seller.phone, message)}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => void api.recordContact(vehicle.id, "whatsapp").catch(() => undefined)}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-bold text-white"
+            >
+              <MessageCircle className="size-5" strokeWidth={2.2} /> Contact Seller
+            </a>
+          ) : (
+            <button
+              onClick={() => flash("This seller hasn't added a phone number yet.")}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-bold text-white"
+            >
+              <MessageCircle className="size-5" strokeWidth={2.2} /> Contact Seller
+            </button>
+          )}
+        </div>
+      )}
 
       {full && images.length > 0 && (
         <PhotoStory

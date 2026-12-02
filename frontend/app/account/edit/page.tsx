@@ -278,8 +278,7 @@ export default function EditProfilePage() {
 	              {(
 	                [
 	                  { key: "newListings", label: "New car listings", hint: "Cars posted in the marketplace" },
-	                  { key: "messages", label: "Messages", hint: "New chats and replies" },
-	                  { key: "comments", label: "Comments & replies", hint: "Activity on your listings and comments" },
+		                  { key: "comments", label: "Comments & replies", hint: "Activity on your listings and comments" },
 	                  { key: "favorites", label: "Favourites & car activity", hint: "Saves, reports and listing decisions" },
 	                  { key: "savedSearches", label: "Saved search matches", hint: "New cars matching your filters" },
 	                  { key: "priceDrops", label: "Price drop alerts", hint: "When a saved car gets cheaper" },

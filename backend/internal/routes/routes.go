@@ -12,8 +12,8 @@ import (
 	"github.com/kigalicarstrader/backend/internal/utils"
 )
 
-// Register mounts the API. REST handles CRUD; the WebSocket carries realtime
-// chat, typing, read receipts and presence.
+// Register mounts the API. REST handles CRUD; the WebSocket pushes
+// notifications to signed-in clients.
 func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	auth := middleware.Auth(cfg.JWTSecret)
 	optional := middleware.OptionalAuth(cfg.JWTSecret)
@@ -43,7 +43,6 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	me.GET("/auth/ws-ticket", h.WSTicket)
 	me.GET("/unread", h.UnreadCounts)
 
-	api.GET("/users", optional, h.PublicUsers)
 	api.GET("/users/:id", optional, h.PublicUser)
 	api.GET("/users/:id/reviews", h.ListReviews)
 	api.GET("/users/:id/reviews/summary", h.ReviewSummary)
@@ -79,13 +78,6 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	me.GET("/dislikes", h.ListDislikes)
 	me.POST("/dislikes/:vehicleId", h.AddDislike)
 	me.DELETE("/dislikes/:vehicleId", h.RemoveDislike)
-
-	// Messaging
-	me.GET("/conversations", h.Conversations)
-	me.POST("/conversations", h.CreateConversation)
-	me.GET("/conversations/:id/messages", h.ConversationMessages)
-	me.POST("/conversations/:id/messages", h.SendMessage)
-	me.PATCH("/conversations/:id/read", h.MarkConversationRead)
 
 	// Notifications
 	me.GET("/notifications", h.ListNotifications)
