@@ -147,17 +147,16 @@ export default function SellPage() {
 
         <div className="px-4 md:mx-auto md:max-w-[520px] md:px-6">
           <div className="-mt-4 rounded-2xl bg-white p-4 text-ink sm:p-5">
-            <h2 className="text-[17px] font-extrabold leading-none">Want to add your car?</h2>
+            <h2 className="text-[17px] font-extrabold leading-none">Call or chat with our team</h2>
             <p className="mt-2 text-[11.5px] leading-snug text-ink/60">
-              Cars are posted by the Kigali Car&apos;s Trade admin team. Call us or send a WhatsApp message with your car
-              details and photos, and we will publish the listing for you.
+              Our team will guide you through selling your car safely, confidently, and at the best possible price.
             </p>
 
             <a
               href={`tel:+250780439778`}
               className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-white"
             >
-              <Phone className="size-4" strokeWidth={2.4} /> Call on phone
+              <Phone className="size-4" strokeWidth={2.4} /> Call
             </a>
             <a
               href={waLink("+250780439778", "Hi Kigali Car's Trade! I want to sell my car.")}

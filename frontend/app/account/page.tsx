@@ -12,6 +12,8 @@ import {
   Headphones,
   LayoutGrid,
   LogOut,
+  MessageCircle,
+  Phone,
   Plus,
   Settings,
   TrendingUp,
@@ -22,7 +24,7 @@ import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { demoAnalytics, demoVehicles } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
-import { formatCompact, formatRwf } from "@/lib/format";
+import { formatCompact, formatRwf, waLink } from "@/lib/format";
 import { prefetchVehicle } from "@/lib/prefetch";
 import type { AnalyticsStats, Vehicle } from "@/lib/types";
 
@@ -53,13 +55,30 @@ export default function AccountPage() {
     return (
       <main className="app-column flex min-h-screen flex-col items-center justify-center px-6 text-center">
         <User className="size-10" />
-        <h1 className="mt-4 text-2xl font-extrabold">You&apos;re not logged in</h1>
-        <p className="mt-2 text-sm text-ink/60">Log in to manage your cars and see your activity.</p>
-        <Link href="/login?redirect=/account" className="mt-5 rounded-full bg-ink px-6 py-2.5 text-sm font-bold text-white">
-          Login
-        </Link>
-        <Link href="/signup" className="mt-2 rounded-full border border-ink px-6 py-2.5 text-sm font-bold">
-          Create account
+        <h1 className="mt-4 text-2xl font-extrabold">Call or chat with our team</h1>
+        <p className="mt-2 max-w-[290px] text-sm leading-snug text-ink/60">
+          Our team will guide you through selling your car safely, confidently, and at the best possible price.
+        </p>
+        <a
+          href="tel:+250780439778"
+          className="mt-5 flex h-11 w-full max-w-[260px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-white"
+        >
+          <Phone className="size-4" strokeWidth={2.4} /> Call
+        </a>
+        <a
+          href={waLink("+250780439778", "Hi Kigali Car's Trade! I want to sell my car.")}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 flex h-11 w-full max-w-[260px] items-center justify-center gap-2 rounded-full border border-ink px-6 text-sm font-bold"
+        >
+          <MessageCircle className="size-4" strokeWidth={2.4} /> Chat on WhatsApp
+        </a>
+        <p className="mt-2 text-[11px] text-ink/50">0780 439 778</p>
+        <Link
+          href="/login?redirect=/account"
+          className="mt-5 text-[11px] font-semibold text-ink/50 underline underline-offset-2"
+        >
+          Administrator? Log in
         </Link>
       </main>
     );
