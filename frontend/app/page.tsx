@@ -27,28 +27,30 @@ import { demoVehicles } from "@/lib/demo";
 import { localDislikeIDs } from "@/lib/dislikes";
 import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 import type { Vehicle } from "@/lib/types";
 
-const categories = [
-  { label: "New Cars", icon: CarFront, href: "/cars?condition=new" },
-  { label: "Used Cars", icon: ShieldCheck, href: "/cars?condition=used" },
-  { label: "More Filters", icon: SlidersHorizontal, href: "/cars?filters=1" },
-  { label: "Favorites", icon: Heart, href: "/favorites" },
+const categories: { key: MessageKey; icon: typeof CarFront; href: string }[] = [
+  { key: "home.newCars", icon: CarFront, href: "/cars?condition=new" },
+  { key: "home.usedCars", icon: ShieldCheck, href: "/cars?condition=used" },
+  { key: "home.moreFilters", icon: SlidersHorizontal, href: "/cars?filters=1" },
+  { key: "home.favorites", icon: Heart, href: "/favorites" },
 ];
 
 // Small first batch so the home page paints quickly, then one batch per scroll.
 const PAGE_SIZE = 4;
 
-const trust = [
-  { label: "Trusted\nDealership", icon: ShieldCheck },
-  { label: "Fair Prices", icon: Handshake },
-  { label: "24/7 Support", icon: Headphones },
-  { label: "Kigali, Rwanda", icon: MapPin },
+const trust: { key: MessageKey; icon: typeof ShieldCheck }[] = [
+  { key: "home.trust1", icon: ShieldCheck },
+  { key: "home.trust2", icon: Handshake },
+  { key: "home.trust3", icon: Headphones },
+  { key: "home.trust4", icon: MapPin },
 ];
 
 export default function HomePage() {
   const { user, unread } = useAuth();
   const { format } = useCurrency();
+  const { t } = useI18n();
   const router = useRouter();
   // Coming back from a car page renders the feed from memory instead of
   // flashing the skeleton again; the fetch below still refreshes it.
@@ -188,7 +190,7 @@ export default function HomePage() {
           <motion.img
             key={hero}
             src={hero}
-            alt="Featured car in Kigali"
+            alt={t("home.heroAlt")}
             initial={reduceMotion ? false : { opacity: 0, scale: 1.12 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
@@ -203,13 +205,13 @@ export default function HomePage() {
           <div className="flex items-start justify-between">
             <Logo />
             <div className="flex items-center gap-2.5 pt-1">
-              <Link href="/notifications" aria-label="Notifications" className="relative grid size-9 place-items-center">
+              <Link href="/notifications" aria-label={t("home.notificationsAria")} className="relative grid size-9 place-items-center">
                 <Bell className="size-[22px]" strokeWidth={1.9} />
                 {unread.notifications > 0 && (
                   <span className="absolute right-0.5 top-0.5 size-2 rounded-full bg-[#e8352b]" />
                 )}
               </Link>
-              <Link href={user ? "/account" : "/login"} aria-label="Account" className="grid size-9 place-items-center rounded-full bg-white text-ink">
+              <Link href={user ? "/account" : "/login"} aria-label={t("home.accountAria")} className="grid size-9 place-items-center rounded-full bg-white text-ink">
                 <User className="size-5" strokeWidth={2.2} />
               </Link>
             </div>
@@ -217,14 +219,14 @@ export default function HomePage() {
 
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mt-8 md:mt-14">
             <h1 className="text-[41px] font-extrabold leading-[0.93] tracking-[-0.045em] md:text-[64px] lg:text-[72px]">
-              Find Your
+              {t("home.hero1")}
               <br />
-              Next Car
+              {t("home.hero2")}
             </h1>
             <p className="mt-3 max-w-[190px] text-[16px] font-medium italic leading-[1.15] md:mt-5 md:max-w-[300px] md:text-[20px]">
-              Drive Your Dream
+              {t("home.tagline1")}
               <br />
-              in Kigali
+              {t("home.tagline2")}
               <svg viewBox="0 0 90 8" className="mt-1.5 h-2 w-24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
                 <path d="M2 6c22-4 48-5 86-2" strokeLinecap="round" />
               </svg>
@@ -233,14 +235,14 @@ export default function HomePage() {
               href="/cars"
               className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[13px] font-bold text-ink transition hover:bg-white/90 md:mt-7 md:h-12 md:px-7 md:text-[14px]"
             >
-              Browse Cars <ArrowRight className="size-4" strokeWidth={2.4} />
+              {t("home.browse")} <ArrowRight className="size-4" strokeWidth={2.4} />
             </Link>
             <div className="mt-5 flex items-center justify-center gap-1.5">
               {heroSlides.map((src, i) => (
                 <button
                   key={src + i}
                   type="button"
-                  aria-label={`Show hero image ${i + 1}`}
+                  aria-label={t("home.showImage", { n: i + 1 })}
                   aria-current={i === heroIdx % heroSlides.length}
                   onClick={() => setHeroIdx(i)}
                   className={`h-1.5 rounded-full transition-all duration-500 ${
@@ -258,12 +260,12 @@ export default function HomePage() {
           <Search className="size-5 shrink-0 text-ink/70" strokeWidth={2.4} />
           <input
             name="q"
-            aria-label="Search for cars"
-            placeholder="Search for cars..."
+            aria-label={t("home.searchAria")}
+            placeholder={t("home.searchPlaceholder")}
             maxLength={60}
             className="min-w-0 flex-1 bg-transparent py-2 text-[13.5px] outline-none placeholder:text-ink/55"
           />
-          <button type="submit" aria-label="Search" className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-white">
+          <button type="submit" aria-label={t("home.search")} className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-white">
             <SlidersHorizontal className="size-4" strokeWidth={2} />
           </button>
         </form>
@@ -274,13 +276,13 @@ export default function HomePage() {
             const Icon = c.icon;
             return (
               <Link
-                key={c.label}
+                key={c.key}
                 href={c.href}
                 className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white px-1 py-2 text-ink transition active:scale-[0.98]"
               >
                 <Icon className="size-5" strokeWidth={1.9} />
                 <span className="text-center text-[9px] font-bold leading-tight">
-                  {c.label}
+                  {t(c.key)}
                 </span>
               </Link>
             );
@@ -290,7 +292,7 @@ export default function HomePage() {
 
       {offline && (
         <p className="mx-auto mt-4 w-fit max-w-[calc(100%-2rem)] rounded-full bg-white/10 px-3 py-1.5 text-center text-[9.5px] text-white/70 md:text-[10.5px]">
-          Showing showroom examples — the API is offline
+          {t("home.offline")}
         </p>
       )}
 
@@ -298,10 +300,10 @@ export default function HomePage() {
           <div className="flex items-end justify-between px-4 md:px-10 lg:px-12">
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[23px]">
               <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
-              Featured Cars
+              {t("home.featured")}
             </h2>
             <Link href="/cars" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-white/90 md:text-[12.5px]">
-              See All <ArrowRight className="size-3.5" />
+              {t("home.seeAll")} <ArrowRight className="size-3.5" />
             </Link>
           </div>
 
@@ -339,7 +341,7 @@ export default function HomePage() {
                   <button
                     key={car.id}
                     type="button"
-                    aria-label={`Show ${car.make} ${car.model}`}
+                    aria-label={t("home.showCar", { car: `${car.make} ${car.model}` })}
                     aria-current={i === slide % showcase.length}
                     onClick={(e) => {
                       e.preventDefault();
@@ -376,7 +378,7 @@ export default function HomePage() {
                     {format(current.priceRwf)}
                   </p>
                   <span className="mt-auto inline-flex h-8 items-center justify-center gap-1 rounded-full bg-ink text-[11px] font-semibold text-white md:h-10 md:text-[12px] lg:h-11 lg:self-start lg:px-6 lg:text-[12.5px]">
-                    View Details <ArrowRight className="size-3.5 md:size-4" />
+                    {t("home.viewDetails")} <ArrowRight className="size-3.5 md:size-4" />
                   </span>
                 </motion.div>
               </AnimatePresence>
@@ -407,10 +409,10 @@ export default function HomePage() {
         <div className="flex items-end justify-between px-4 md:px-0">
           <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[23px]">
             <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
-            Available Cars
+            {t("home.available")}
           </h2>
           <Link href="/cars" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-white/90 md:text-[12.5px]">
-            See All <ArrowRight className="size-3.5" />
+            {t("home.seeAll")} <ArrowRight className="size-3.5" />
           </Link>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 px-4 md:mt-4 md:grid-cols-2 md:gap-4 md:px-0 2xl:grid-cols-3">
@@ -429,16 +431,16 @@ export default function HomePage() {
         <section className="mt-7 px-4 md:mt-10 md:px-0">
           <h2 className="flex items-center gap-2 text-[16px] font-extrabold leading-tight tracking-[-0.02em] md:text-[18px] lg:text-[20px]">
             <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
-            Why Choose KIGALI CAR&apos;S TRADE?
+            {t("home.whyChoose")}
           </h2>
           <div className="mt-5 grid grid-cols-4 md:mt-6 md:gap-6">
-            {trust.map((t, i) => {
-              const Icon = t.icon;
+            {trust.map((item, i) => {
+              const Icon = item.icon;
               return (
-                <div key={t.label} className={`flex flex-col items-center gap-2 text-center ${i > 0 ? "border-l border-white/15" : ""}`}>
+                <div key={item.key} className={`flex flex-col items-center gap-2 text-center ${i > 0 ? "border-l border-white/15" : ""}`}>
                   <Icon className="size-6 md:size-7" strokeWidth={1.7} />
                   <span className="whitespace-pre-line text-[10px] font-semibold leading-tight text-white/90 md:text-[11px] lg:text-[12.5px]">
-                    {t.label}
+                    {t(item.key)}
                   </span>
                 </div>
               );
@@ -450,11 +452,11 @@ export default function HomePage() {
           <div className="flex items-center gap-3 rounded-2xl border border-white/70 bg-[#101010] px-3.5 py-3.5 shadow-[0_0_28px_rgba(255,255,255,0.10)] md:gap-4 md:px-5 md:py-4">
             <Handshake className="size-9 shrink-0 md:size-10" strokeWidth={1.6} />
             <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-extrabold leading-tight md:text-[16px]">Sell Your Car Easily!</p>
-              <p className="mt-0.5 truncate text-[10.5px] text-white/65 md:text-[12px]">Reach more buyers in Kigali</p>
+              <p className="text-[14px] font-extrabold leading-tight md:text-[16px]">{t("home.sellTitle")}</p>
+              <p className="mt-0.5 truncate text-[10.5px] text-white/65 md:text-[12px]">{t("home.sellSubtitle")}</p>
             </div>
             <Link href="/sell" className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[10.5px] font-bold text-ink md:h-9 md:px-4 md:text-[11.5px]">
-              Post Your Car <ArrowRight className="size-3" />
+              {t("home.postCar")} <ArrowRight className="size-3" />
             </Link>
           </div>
         </section>

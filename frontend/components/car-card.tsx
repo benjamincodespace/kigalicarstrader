@@ -8,10 +8,17 @@ import { ApiError, api, isOffline } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { saveLocalDislike } from "@/lib/dislikes";
 import { useCurrency } from "@/lib/currency";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 import { prefetchVehicle } from "@/lib/prefetch";
 import type { Vehicle } from "@/lib/types";
 
-const dislikeReasons = ["Too expensive", "Too old", "Far from me", "Already sold", "Not my style"];
+const dislikeReasons: MessageKey[] = [
+  "car.reason.expensive",
+  "car.reason.old",
+  "car.reason.far",
+  "car.reason.sold",
+  "car.reason.style",
+];
 
 export function CarCard({
   car,
@@ -26,6 +33,7 @@ export function CarCard({
 }) {
   const { user } = useAuth();
   const { format } = useCurrency();
+  const { t } = useI18n();
   const [sheet, setSheet] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,7 +68,7 @@ export function CarCard({
       // signed out) keeps the card so they can retry.
       const unavailable = isOffline(err) || (err instanceof ApiError && err.status === 404);
       if (!unavailable) {
-        setError("Could not save that. Please try again.");
+        setError(t("car.saveFailed"));
         setBusy(false);
         return;
       }
@@ -100,7 +108,7 @@ export function CarCard({
           wide ? "h-10 text-[12px] md:h-11 md:text-[13px]" : "h-7 text-[9.5px] md:h-8 md:text-[10.5px]"
         }`}
       >
-        View Details <ArrowRight className={wide ? "size-3.5" : "size-3"} />
+        {t("car.viewDetails")} <ArrowRight className={wide ? "size-3.5" : "size-3"} />
       </span>
     </>
   );
@@ -129,12 +137,12 @@ export function CarCard({
               <span
                 className={`absolute left-2.5 top-2.5 z-10 rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize text-white shadow-sm ${conditionTone}`}
               >
-                {car.condition}
+                {conditionKey === "new" ? t("car.new") : conditionKey === "used" ? t("car.used") : car.condition}
               </span>
               <button
                 type="button"
-                aria-label={`Not interested in ${car.make} ${car.model}`}
-                title="Not interested"
+                aria-label={t("car.notInterestedIn", { car: `${car.make} ${car.model}` })}
+                title={t("car.notInterested")}
                 onClick={openDislike}
                 className={`absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full text-ink/70 transition hover:bg-ink/10 ${
                   wide ? "bg-white/85 backdrop-blur-sm" : ""
@@ -174,7 +182,7 @@ export function CarCard({
           className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6"
           role="dialog"
           aria-modal="true"
-          aria-label="Why don't you like this car?"
+          aria-label={t("car.whyTitle")}
           onClick={() => !busy && setSheet(false)}
         >
           <motion.div
@@ -186,14 +194,14 @@ export function CarCard({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-white/45">Not interested</p>
+                <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-white/45">{t("car.notInterested")}</p>
                 <h3 className="mt-1 truncate text-[16px] font-extrabold">
                   {car.make} {car.model}
                 </h3>
               </div>
               <button
                 type="button"
-                aria-label="Close"
+                aria-label={t("car.close")}
                 onClick={() => !busy && setSheet(false)}
                 className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10"
               >
@@ -202,22 +210,25 @@ export function CarCard({
             </div>
 
             <p className="mt-2 text-[11.5px] leading-snug text-white/60">
-              Write why you don&apos;t want this car — it moves to your Not interested list.
+              {t("car.whyBody")}
             </p>
 
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {dislikeReasons.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setReason((prev) => (prev === r ? "" : r))}
-                  className={`rounded-full border px-3 py-1.5 text-[10.5px] font-semibold transition ${
-                    reason === r ? "border-white bg-white text-ink" : "border-white/25 text-white/80 hover:border-white/60"
-                  }`}
-                >
-                  {r}
-                </button>
-              ))}
+              {dislikeReasons.map((key) => {
+                const label = t(key);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setReason((prev) => (prev === label ? "" : label))}
+                    className={`rounded-full border px-3 py-1.5 text-[10.5px] font-semibold transition ${
+                      reason === label ? "border-white bg-white text-ink" : "border-white/25 text-white/80 hover:border-white/60"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
 
             <textarea
@@ -225,8 +236,8 @@ export function CarCard({
               onChange={(e) => setReason(e.target.value)}
               rows={3}
               maxLength={300}
-              placeholder="Or type your own reason..."
-              aria-label="Reason"
+              placeholder={t("car.orReason")}
+              aria-label={t("car.reasonLabel")}
               className="mt-3 w-full resize-none rounded-2xl border border-white/15 bg-white/[0.06] p-3 text-[11.5px] outline-none placeholder:text-white/35 focus:border-white/40"
             />
 
@@ -243,7 +254,7 @@ export function CarCard({
                 disabled={busy}
                 className="h-10 flex-1 rounded-full border border-white/25 text-[11.5px] font-bold disabled:opacity-50"
               >
-                Keep it
+                {t("car.keep")}
               </button>
               <button
                 type="button"
@@ -252,7 +263,7 @@ export function CarCard({
                 className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-white text-[11.5px] font-bold text-ink disabled:opacity-60"
               >
                 {busy ? <Loader2 className="size-3.5 animate-spin" /> : <X className="size-3.5" strokeWidth={2.6} />}
-                Remove car
+                {t("car.remove")}
               </button>
             </div>
           </motion.div>

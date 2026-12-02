@@ -1,0 +1,254 @@
+import { cache } from "react";
+import type { PublicUser, RatingSummary, Vehicle } from "./types";
+
+/**
+ * One place for everything search engines and AI crawlers read.
+ *
+ * The public address is not hard-coded: set NEXT_PUBLIC_SITE_URL (e.g.
+ * https://kigalicarstrader.com) and every canonical URL, Open Graph image,
+ * sitemap entry and JSON-LD @id follows automatically. Buying a domain later
+ * is a one-variable change, no code edits.
+ */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://kigalicarstrader.com"
+).replace(/\/+$/, "");
+
+export const SITE_NAME = "Kigali Car's Trade";
+export const SITE_LEGAL_NAME = "KIGALI CAR'S TRADE";
+export const SITE_PHONE = "+250780439778";
+export const SITE_PHONE_DISPLAY = "0780 439 778";
+export const SITE_CITY = "Kigali";
+export const SITE_COUNTRY = "RW";
+export const SITE_LOCALE = "en_RW";
+export const SITE_LANGUAGES = ["en", "rw", "fr", "sw"] as const;
+export const SITE_LOGO = "/icon.svg";
+export const SITE_IMAGE = "/images/hero-home.jpg";
+
+export const SITE_DESCRIPTION =
+  "Buy and sell new and used cars in Kigali, Rwanda. Browse Toyota, BMW, Mercedes-Benz, Honda, Nissan and more with real prices in RWF, verified sellers and instant WhatsApp contact.";
+
+export const SEO_KEYWORDS = [
+  "Kigali Car's Trade",
+  "kigalicarstrader",
+  "cars for sale in Kigali",
+  "buy a car in Rwanda",
+  "used cars Rwanda",
+  "new cars Kigali",
+  "car dealership Kigali",
+  "Toyota Rwanda",
+  "Toyota RAV4 Kigali",
+  "Toyota Land Cruiser Rwanda",
+  "BMW Rwanda",
+  "Mercedes-Benz Rwanda",
+  "Honda Rwanda",
+  "Nissan Rwanda",
+  "Hyundai Rwanda",
+  "Suzuki Rwanda",
+  "car prices in RWF",
+  "sell my car Rwanda",
+  "second hand cars Kigali",
+  "car marketplace Rwanda",
+];
+
+export function absoluteUrl(path = "/"): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+export function vehicleTitle(v: Pick<Vehicle, "year" | "make" | "model">): string {
+  return `${v.year} ${v.make} ${v.model}`;
+}
+
+export function vehiclePath(v: Pick<Vehicle, "id">): string {
+  return `/cars/${v.id}`;
+}
+
+export function currencyRwf(amount: number): string {
+  return `RWF ${Math.round(amount).toLocaleString("en-US")}`;
+}
+
+export function vehicleDescription(v: Vehicle): string {
+  if (v.description?.trim()) return v.description.trim();
+  const bits = [
+    `${vehicleTitle(v)} ${v.condition === "new" ? "brand new" : "used"} car for sale in ${
+      v.location ?? SITE_CITY
+    }, Rwanda`,
+    v.mileageKm ? `${v.mileageKm.toLocaleString("en-US")} km` : null,
+    v.fuel ? `${v.fuel} engine` : null,
+    v.transmission ? v.transmission.toLowerCase() : null,
+    v.bodyType ? v.bodyType.toLowerCase() : null,
+    `priced at ${currencyRwf(v.priceRwf)}`,
+  ].filter(Boolean);
+  return `${bits.join(", ")}. Contact the seller on Kigali Car's Trade.`;
+}
+
+/** Every car page's structured data, in schema.org Car/Product form. */
+export function vehicleJsonLd(
+  v: Vehicle,
+  seller?: PublicUser | null,
+  rating?: RatingSummary | null,
+): Record<string, unknown> {
+  const url = absoluteUrl(vehiclePath(v));
+  const images = (v.images ?? [])
+    .map((img) => (img?.url ? absoluteUrl(img.url) : ""))
+    .filter(Boolean);
+
+  const sellerNode = seller
+    ? {
+        "@type": "Person",
+        name: seller.name,
+        url: absoluteUrl(`/sellers/${seller.id}`),
+        ...(seller.avatarUrl ? { image: absoluteUrl(seller.avatarUrl) } : {}),
+        ...(seller.phone ? { telephone: seller.phone } : {}),
+        ...(seller.location ? { address: seller.location } : {}),
+      }
+    : {
+        "@type": "AutoDealer",
+        name: SITE_NAME,
+        url: SITE_URL,
+        telephone: SITE_PHONE,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: SITE_CITY,
+          addressCountry: SITE_COUNTRY,
+        },
+      };
+
+  return {
+    "@context": "https://schema.org",
+    "@type": ["Product", "Car"],
+    "@id": `${url}#vehicle`,
+    name: vehicleTitle(v),
+    description: vehicleDescription(v),
+    url,
+    ...(images.length ? { image: images } : {}),
+    sku: v.id,
+    productID: v.id,
+    brand: { "@type": "Brand", name: v.make },
+    manufacturer: { "@type": "Brand", name: v.make },
+    model: v.model,
+    vehicleModelDate: String(v.year),
+    ...(v.bodyType ? { bodyType: v.bodyType } : {}),
+    ...(v.fuel ? { fuelType: v.fuel } : {}),
+    ...(v.transmission ? { vehicleTransmission: v.transmission } : {}),
+    ...(v.engine ? { vehicleEngine: { "@type": "EngineSpecification", name: v.engine } } : {}),
+    ...(v.color ? { color: v.color } : {}),
+    ...(typeof v.mileageKm === "number"
+      ? {
+          mileageFromOdometer: {
+            "@type": "QuantitativeValue",
+            value: v.mileageKm,
+            unitCode: "KMT",
+          },
+        }
+      : {}),
+    itemCondition:
+      v.condition === "new" ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
+    offers: {
+      "@type": "Offer",
+      "@id": `${url}#offer`,
+      url,
+      price: v.priceRwf,
+      priceCurrency: "RWF",
+      availability:
+        v.status === "sold" ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+      itemCondition:
+        v.condition === "new" ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
+      seller: sellerNode,
+      areaServed: { "@type": "City", name: SITE_CITY },
+      ...(v.createdAt
+        ? { priceValidUntil: new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10) }
+        : {}),
+    },
+    ...(rating && rating.count > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: Number(rating.average.toFixed(1)),
+            reviewCount: rating.count,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
+    ...(v.location
+      ? { availableAtOrFrom: { "@type": "Place", name: `${v.location}, Rwanda` } }
+      : {}),
+  };
+}
+
+export function breadcrumbJsonLd(items: { name: string; path: string }[]): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: absoluteUrl(item.path),
+    })),
+  };
+}
+
+export function vehicleListJsonLd(vehicles: Vehicle[]): Record<string, unknown> | null {
+  if (!vehicles.length) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Cars for sale in Kigali, Rwanda",
+    numberOfItems: vehicles.length,
+    itemListElement: vehicles.map((v, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      url: absoluteUrl(vehiclePath(v)),
+      name: vehicleTitle(v),
+    })),
+  };
+}
+
+/* ------------------------------------------------------------------ *
+ * Server-side reads of the Go API. Used by metadata, sitemap, llms.txt *
+ * ------------------------------------------------------------------ */
+
+const API_BASE = process.env.BACKEND_URL ?? "http://localhost:8080";
+
+async function apiGet<T>(path: string): Promise<T | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1${path}`, {
+      headers: { Accept: "application/json" },
+      next: { revalidate: 900 },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { data?: T };
+    return body?.data ?? null;
+  } catch {
+    // Build time or an offline API: SEO output degrades to static pages only.
+    return null;
+  }
+}
+
+export async function fetchAllVehicles(pageSize = 500): Promise<Vehicle[]> {
+  const data = await apiGet<Vehicle[]>(`/vehicles?pageSize=${pageSize}&sort=newest`);
+  return Array.isArray(data) ? data.filter((v) => v?.id) : [];
+}
+
+export const getVehicle = cache(
+  async (id: string): Promise<{ vehicle: Vehicle; seller?: PublicUser; rating?: RatingSummary } | null> => {
+    const data = await apiGet<{
+      vehicle: Vehicle;
+      seller?: PublicUser;
+      rating?: RatingSummary;
+    }>(`/vehicles/${encodeURIComponent(id)}`);
+    return data?.vehicle ? data : null;
+  },
+);
+
+export const getSeller = cache(async (id: string): Promise<PublicUser | null> => {
+  return apiGet<PublicUser>(`/users/${encodeURIComponent(id)}`);
+});
+
+export function jsonLdScript(data: Record<string, unknown> | null) {
+  if (!data) return null;
+  return { __html: JSON.stringify(data) };
+}

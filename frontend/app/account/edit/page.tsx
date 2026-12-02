@@ -22,10 +22,14 @@ import {
 } from "lucide-react";
 import { api, ApiError, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useCurrency, CURRENCIES, type CurrencyCode } from "@/lib/currency";
+import { useI18n } from "@/lib/i18n";
 import type { NotificationPreferences, SavedSearch } from "@/lib/types";
 
 export default function EditProfilePage() {
   const { user, loading, refresh } = useAuth();
+  const { setLanguage } = useI18n();
+  const { setCurrency } = useCurrency();
   const router = useRouter();
   const [form, setForm] = useState({ name: "", email: "", bio: "", location: "", language: "en", currency: "RWF" });
   const [avatar, setAvatar] = useState<{ url: string; publicId: string } | null>(null);
@@ -207,11 +211,16 @@ export default function EditProfilePage() {
               <span className="w-24 text-[10.5px] font-semibold text-ink/60">Language</span>
               <GlassSelect
                 value={form.language}
-                onChange={(v) => setForm({ ...form, language: v })}
+                onChange={(v) => {
+                  setForm({ ...form, language: v });
+                  // Apply the choice to the site right away, not only after saving.
+                  if (v === "en" || v === "rw" || v === "fr" || v === "sw") setLanguage(v);
+                }}
                 options={[
                   { value: "en", label: "English" },
                   { value: "rw", label: "Kinyarwanda" },
                   { value: "fr", label: "Français" },
+                  { value: "sw", label: "Kiswahili" },
                 ]}
                 ariaLabel="Language"
                 align="right"
@@ -225,12 +234,11 @@ export default function EditProfilePage() {
               <span className="w-24 text-[10.5px] font-semibold text-ink/60">Currency</span>
               <GlassSelect
                 value={form.currency}
-                onChange={(v) => setForm({ ...form, currency: v })}
-                options={[
-                  { value: "RWF", label: "RWF" },
-                  { value: "USD", label: "USD" },
-                  { value: "EUR", label: "EUR" },
-                ]}
+                onChange={(v) => {
+                  setForm({ ...form, currency: v });
+                  setCurrency(v as CurrencyCode);
+                }}
+                options={CURRENCIES.map((c) => ({ value: c.code, label: c.code }))}
                 ariaLabel="Currency"
                 align="right"
                 className="min-w-0 flex-1 justify-end text-right text-[11.5px] font-medium"

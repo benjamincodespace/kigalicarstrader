@@ -15,6 +15,7 @@ import { cachedList, listKey, prefetchSoon, put } from "@/lib/prefetch";
 import { FUEL_OPTIONS, LOCATION_OPTIONS, POPULAR_FILTERS, PRICE_MAX, YEAR_OPTIONS, glassField } from "@/lib/filters";
 import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 import type { Meta, Vehicle } from "@/lib/types";
 
 const PAGE_SIZE = 6;
@@ -24,6 +25,7 @@ function CarsView() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const { format } = useCurrency();
+  const { t } = useI18n();
 
   const q = params.get("q") ?? "";
   const condition = params.get("condition") ?? "";
@@ -186,7 +188,7 @@ function CarsView() {
       return;
     }
     if (activeFilters.length === 0) {
-      setSaveNote("Apply at least one filter first, then save it.");
+      setSaveNote(t("cars.filterFirst"));
       return;
     }
     const label = activeFilters
@@ -200,7 +202,7 @@ function CarsView() {
 
   async function saveSearch() {
     if (!saveName.trim()) {
-      setSaveNote("Give this search a name.");
+      setSaveNote(t("cars.giveName"));
       return;
     }
     const payload: Record<string, string> = {};
@@ -212,9 +214,9 @@ function CarsView() {
     try {
       await api.createSavedSearch(saveName.trim(), payload);
       setSaveOpen(false);
-      setSaveNote("Saved — you'll be notified when a matching car is listed.");
+      setSaveNote(t("cars.savedNote"));
     } catch (err) {
-      setSaveNote(err instanceof Error ? err.message : "Could not save this search");
+      setSaveNote(err instanceof Error ? err.message : t("cars.saveFailed"));
     } finally {
       setSaveBusy(false);
     }
@@ -224,6 +226,13 @@ function CarsView() {
     `inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[10.5px] font-semibold transition ${
       active ? "border-ink bg-ink text-white" : "border-ink/15 bg-white text-ink hover:border-ink/40"
     }`;
+
+  // "Any Year" / "Any Fuel" / "Any location" follow the selected language.
+  const yearOptions = YEAR_OPTIONS.map((o) => (o.value === "" ? { ...o, label: t("cars.anyYear") } : o));
+  const fuelOptions = FUEL_OPTIONS.map((o) => (o.value === "" ? { ...o, label: t("cars.anyFuel") } : o));
+  const locationOptions = LOCATION_OPTIONS.map((o) =>
+    o.value === "" ? { ...o, label: t("cars.anyLocation") } : o,
+  );
 
   const pages = Math.max(1, meta?.totalPages ?? 1);
   const visible = cars.filter((c) => !hidden.includes(c.id));
@@ -249,21 +258,21 @@ function CarsView() {
           <div className="flex items-start justify-between">
             <Logo size="sm" />
             <div className="flex items-center gap-2 pt-0.5">
-              <button aria-label="Search" onClick={() => document.getElementById("cars-search")?.focus()} className="grid size-9 place-items-center">
+              <button aria-label={t("cars.search")} onClick={() => document.getElementById("cars-search")?.focus()} className="grid size-9 place-items-center">
                 <Search className="size-[21px]" strokeWidth={2} />
               </button>
-              <Link href={user ? "/account" : "/login"} aria-label="Account" className="grid size-9 place-items-center rounded-full bg-white text-ink">
+              <Link href={user ? "/account" : "/login"} aria-label={t("cars.accountAria")} className="grid size-9 place-items-center rounded-full bg-white text-ink">
                 <User className="size-5" strokeWidth={2.2} />
               </Link>
             </div>
           </div>
 
           <div className="mt-9 md:mt-14">
-            <h1 className="text-[38px] font-extrabold leading-none tracking-[-0.045em] md:text-[56px]">{mine ? "My Listings" : "All Cars"}</h1>
+            <h1 className="text-[38px] font-extrabold leading-none tracking-[-0.045em] md:text-[56px]">{mine ? t("cars.mineTitle") : t("cars.title")}</h1>
             <p className="mt-2 max-w-[175px] text-[14.5px] font-medium italic leading-[1.2] md:mt-3 md:max-w-[260px] md:text-[17px]">
-              Discover the best cars
+              {t("cars.tagline1")}
               <br />
-              in Kigali
+              {t("cars.tagline2")}
               <svg viewBox="0 0 90 8" className="mt-1 h-2 w-24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
                 <path d="M2 6c22-4 48-5 86-2" strokeLinecap="round" />
               </svg>
@@ -285,32 +294,32 @@ function CarsView() {
             id="cars-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search cars by brand, model..."
+            placeholder={t("cars.searchPlaceholder")}
             maxLength={60}
-            aria-label="Search cars"
+            aria-label={t("cars.searchAria")}
             className="min-w-0 flex-1 bg-transparent py-2 text-[11.5px] outline-none placeholder:text-ink/50"
           />
-          <button className="h-9 shrink-0 rounded-full bg-ink px-4 text-[11px] font-bold text-white">Search</button>
+          <button className="h-9 shrink-0 rounded-full bg-ink px-4 text-[11px] font-bold text-white">{t("cars.search")}</button>
         </form>
 
         <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar md:flex-wrap md:overflow-visible">
           <button className={chip(!condition)} onClick={() => apply({ condition: undefined })}>
-            All
+            {t("cars.all")}
           </button>
           <button className={chip(condition === "new")} onClick={() => apply({ condition: "new" })}>
-            <CarFront className="size-3.5" /> New
+            <CarFront className="size-3.5" /> {t("cars.new")}
           </button>
           <button className={chip(condition === "used")} onClick={() => apply({ condition: "used" })}>
-            <RefreshCw className="size-3.5" /> Used
+            <RefreshCw className="size-3.5" /> {t("cars.used")}
           </button>
           <button className={chip(!!maxPrice)} onClick={() => setPriceOpen((v) => !v)}>
-            <Tag className="size-3.5" /> Price <ChevronDown className="size-3" />
+            <Tag className="size-3.5" /> {t("cars.price")} <ChevronDown className="size-3" />
           </button>
           <button className={`${chip(sheet)} md:hidden`} onClick={() => setSheet(true)}>
-            <SlidersHorizontal className="size-3.5" /> More Filters <ChevronDown className="size-3" />
+            <SlidersHorizontal className="size-3.5" /> {t("home.moreFilters")} <ChevronDown className="size-3" />
           </button>
           <button className={chip(false)} onClick={openSaveSearch}>
-            <Bell className="size-3.5" /> Save search
+            <Bell className="size-3.5" /> {t("cars.saveSearch")}
           </button>
         </div>
 
@@ -326,7 +335,7 @@ function CarsView() {
                 onClick={() => apply({ maxPrice: String(p) })}
                 className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[12px] font-medium hover:bg-black/5"
               >
-                Under {format(p)}
+                {t("cars.under", { price: format(p) })}
                 {Number(maxPrice) === p && <span className="size-1.5 rounded-full bg-ink" />}
               </button>
             ))}
@@ -357,7 +366,7 @@ function CarsView() {
           <div className="min-w-0">
         {offline && (
           <p className="mt-3 rounded-full bg-white px-3 py-1.5 text-center text-[9.5px] text-ink/60">
-            Showing showroom examples — the API is offline
+            {t("cars.offline")}
           </p>
         )}
 
@@ -375,10 +384,10 @@ function CarsView() {
           </div>
         ) : (
           <div className="mt-6 rounded-2xl border border-dashed border-ink/20 bg-white p-8 text-center">
-            <p className="text-sm font-bold">No cars match your search</p>
-            <p className="mt-1 text-[11.5px] text-ink/60">Try a different brand or clear the filters.</p>
+            <p className="text-sm font-bold">{t("cars.noMatch")}</p>
+            <p className="mt-1 text-[11.5px] text-ink/60">{t("cars.tryDifferent")}</p>
             <Link href="/cars" className="mt-4 inline-block rounded-full border border-ink px-4 py-2 text-[11.5px] font-semibold">
-              Clear filters
+              {t("cars.clearFilters")}
             </Link>
           </div>
         )}
@@ -397,7 +406,7 @@ function CarsView() {
               </Link>
             ))}
             {page < pages && (
-              <Link aria-label="Next page" href={pageHref(page + 1)} className="grid size-8 place-items-center rounded-full border border-ink/20 bg-white text-ink">
+              <Link aria-label={t("cars.nextPage")} href={pageHref(page + 1)} className="grid size-8 place-items-center rounded-full border border-ink/20 bg-white text-ink">
                 <ChevronRight className="size-4" />
               </Link>
             )}
@@ -412,26 +421,26 @@ function CarsView() {
       {saveOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-5" onClick={() => setSaveOpen(false)}>
           <div className="w-full max-w-[380px] rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-[15px] font-extrabold">Save this search</h2>
-            <p className="mt-1 text-[10.5px] text-ink/55">We&apos;ll notify you when a matching car is listed.</p>
+            <h2 className="text-[15px] font-extrabold">{t("cars.saveSearchTitle")}</h2>
+            <p className="mt-1 text-[10.5px] text-ink/55">{t("cars.saveSearchBody")}</p>
             <input
               value={saveName}
               onChange={(e) => setSaveName(e.target.value)}
               maxLength={60}
-              placeholder="Search name"
+              placeholder={t("cars.searchName")}
               className="mt-3 h-10 w-full rounded-full bg-[#F1F1F2] px-4 text-[11.5px] outline-none"
-              aria-label="Saved search name"
+              aria-label={t("cars.searchName")}
             />
             <div className="mt-3 flex gap-2">
               <button onClick={() => setSaveOpen(false)} className="h-9 flex-1 rounded-full border border-ink/20 text-[11px] font-bold">
-                Cancel
+                {t("cars.cancel")}
               </button>
               <button
                 onClick={() => void saveSearch()}
                 disabled={saveBusy || !saveName.trim()}
                 className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-ink text-[11px] font-bold text-white disabled:opacity-50"
               >
-                {saveBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Bell className="size-3.5" />} Save
+                {saveBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Bell className="size-3.5" />} {t("cars.save")}
               </button>
             </div>
           </div>
@@ -445,14 +454,14 @@ function CarsView() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-[17px] font-extrabold">Search Filters</h2>
-              <button aria-label="Close filters" onClick={() => setSheet(false)} className="grid size-8 place-items-center rounded-full bg-black/5">
+              <h2 className="text-[17px] font-extrabold">{t("cars.filtersTitle")}</h2>
+              <button aria-label={t("cars.closeFilters")} onClick={() => setSheet(false)} className="grid size-8 place-items-center rounded-full bg-black/5">
                 <X className="size-4" />
               </button>
             </div>
 
             <div className="mt-5">
-              <p className="text-[12px] font-bold">Price Range</p>
+              <p className="text-[12px] font-bold">{t("cars.priceRange")}</p>
               <p className="mt-1 text-[11px] text-ink/60">
                 {format(draft.min)} – {draft.max >= PRICE_MAX ? `${format(PRICE_MAX)}+` : format(draft.max)}
               </p>
@@ -464,43 +473,43 @@ function CarsView() {
                 value={draft.max}
                 onChange={(e) => setDraft({ ...draft, max: Number(e.target.value) })}
                 className="mt-3 w-full accent-black"
-                aria-label="Maximum price"
+                aria-label={t("cars.maxPrice")}
               />
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">
               <label className="text-[11px] font-bold">
-                Year
+                {t("cars.year")}
                 <GlassSelect
                   value={draft.year}
                   onChange={(v) => setDraft({ ...draft, year: v })}
-                  ariaLabel="Year"
-                  placeholder="Any Year"
-                  options={YEAR_OPTIONS}
+                  ariaLabel={t("cars.year")}
+                  placeholder={t("cars.anyYear")}
+                  options={yearOptions}
                   className={glassField}
 
                 />
               </label>
               <label className="text-[11px] font-bold">
-                Fuel Type
+                {t("cars.fuelType")}
                 <GlassSelect
                   value={draft.fuel}
                   onChange={(v) => setDraft({ ...draft, fuel: v })}
-                  ariaLabel="Fuel type"
-                  placeholder="Any Fuel"
-                  options={FUEL_OPTIONS}
+                  ariaLabel={t("cars.fuelType")}
+                  placeholder={t("cars.anyFuel")}
+                  options={fuelOptions}
                   className={glassField}
 
                 />
               </label>
               <label className="text-[11px] font-bold">
-                Location
+                {t("cars.location")}
                 <GlassSelect
                   value={draft.location}
                   onChange={(v) => setDraft({ ...draft, location: v })}
-                  ariaLabel="Location"
-                  placeholder="Any location"
-                  options={LOCATION_OPTIONS}
+                  ariaLabel={t("cars.location")}
+                  placeholder={t("cars.anyLocation")}
+                  options={locationOptions}
                   className={glassField}
 
                 />
@@ -510,12 +519,12 @@ function CarsView() {
                   onClick={applyDraft}
                   className="h-10 w-full rounded-full bg-ink text-[11.5px] font-bold text-white"
                 >
-                  Apply Filters
+                  {t("cars.applyFilters")}
                 </button>
               </div>
             </div>
 
-            <p className="mt-6 text-[11px] font-bold">Popular Filters</p>
+            <p className="mt-6 text-[11px] font-bold">{t("cars.popular")}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {POPULAR_FILTERS.map((f) => (
                 <button
@@ -523,7 +532,7 @@ function CarsView() {
                   onClick={() => apply(f.patch as Record<string, string>)}
                   className="rounded-full border border-ink/15 px-3 py-1.5 text-[11px] font-medium"
                 >
-                  {f.label}
+                  {f.label === "Used" ? t("cars.used") : f.label}
                 </button>
               ))}
             </div>

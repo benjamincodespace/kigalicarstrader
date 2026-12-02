@@ -163,18 +163,24 @@ export default function AccountPage() {
         )}
 
         <div className="rounded-2xl bg-white px-4">
-          <Link href="/account/edit" className="flex items-center gap-3 border-b border-ink/10 py-3">
+          <Link href="/settings" className="flex items-center gap-3 border-b border-ink/10 py-3">
             <Globe className="size-5" />
             <div className="flex-1">
               <p className="text-[12px] font-bold">Language</p>
               <p className="text-[9.5px] text-ink/50">Choose your language</p>
             </div>
             <span className="inline-flex items-center gap-1 rounded-full border border-ink/15 px-3 py-1 text-[10px] font-semibold">
-              {user?.language === "rw" ? "🇷🇼 Kinyarwanda" : user?.language === "fr" ? "🇫🇷 Français" : "🇬🇧 English"}{" "}
+              {user?.language === "rw"
+                ? "🇷🇼 Kinyarwanda"
+                : user?.language === "fr"
+                  ? "🇫🇷 Français"
+                  : user?.language === "sw"
+                    ? "🇹🇿 Kiswahili"
+                    : "🇬🇧 English"}{" "}
               <ChevronRight className="size-3" />
             </span>
           </Link>
-          <Link href="/account/edit" className="flex items-center gap-3 py-3">
+          <Link href="/settings" className="flex items-center gap-3 py-3">
             <LayoutGrid className="size-5" />
             <div className="flex-1">
               <p className="text-[12px] font-bold">Currency</p>

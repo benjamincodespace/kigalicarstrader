@@ -6,10 +6,11 @@ import { usePathname } from "next/navigation";
 import { CarFront, CirclePlus, Handshake, Home, Send, Settings, type LucideIcon } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { CurrencySelect } from "@/components/currency-select";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 
 type NavItem = {
   href: string;
-  label: string;
+  labelKey: MessageKey;
   icon: LucideIcon;
   /** Used instead of `icon` in the desktop top bar. */
   desktopIcon?: LucideIcon;
@@ -17,11 +18,11 @@ type NavItem = {
 };
 
 const items: NavItem[] = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/cars", label: "Cars", icon: CarFront },
-  { href: "/sell", label: "Sell", icon: CirclePlus, desktopIcon: Handshake, center: true },
-  { href: "/messages", label: "Messages", icon: Send },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/", labelKey: "nav.home", icon: Home },
+  { href: "/cars", labelKey: "nav.cars", icon: CarFront },
+  { href: "/sell", labelKey: "nav.sell", icon: CirclePlus, desktopIcon: Handshake, center: true },
+  { href: "/messages", labelKey: "nav.messages", icon: Send },
+  { href: "/settings", labelKey: "nav.settings", icon: Settings },
 ];
 
 // How long the page has to stand still before the bar slides back in.
@@ -34,6 +35,7 @@ const DESKTOP_QUERY = "(min-width: 768px)";
 export function BottomNav() {
   const pathname = usePathname();
   const reduceMotion = useReducedMotion();
+  const { t } = useI18n();
   const [hidden, setHidden] = useState(false);
   const [desktop, setDesktop] = useState(false);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -152,7 +154,7 @@ export function BottomNav() {
                   <Icon className="size-[21px] md:size-[20px]" strokeWidth={isActive ? 2.4 : 1.9} />
                 )}
               </span>
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
               <span
                 className={`absolute bottom-1.5 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-full md:bottom-0 ${
                   isActive ? (dark ? "bg-white" : "bg-ink") : "bg-transparent"

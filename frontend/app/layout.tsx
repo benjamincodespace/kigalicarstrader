@@ -2,34 +2,210 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import { CurrencyProvider } from "@/lib/currency";
+import { LanguageProvider } from "@/lib/i18n";
 import { BottomNav } from "@/components/bottom-nav";
 import { GlassDialogHost } from "@/lib/glass-dialog";
+import {
+  SEO_KEYWORDS,
+  SITE_CITY,
+  SITE_COUNTRY,
+  SITE_DESCRIPTION,
+  SITE_IMAGE,
+  SITE_LANGUAGES,
+  SITE_LEGAL_NAME,
+  SITE_LOCALE,
+  SITE_LOGO,
+  SITE_NAME,
+  SITE_PHONE,
+  SITE_PHONE_DISPLAY,
+  SITE_URL,
+  absoluteUrl,
+} from "@/lib/seo";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Kigali Car's Trade — Find Your Next Car",
-    template: "%s | Kigali Car's Trade",
+    default: `${SITE_NAME} — New & Used Cars for Sale in Kigali, Rwanda`,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Buy and sell new and used cars in Kigali, Rwanda. Save favourites and list your car in minutes.",
-  applicationName: "Kigali Car's Trade",
-  keywords: ["cars", "Kigali", "Rwanda", "buy cars", "sell cars", "automotive marketplace"],
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  generator: "Next.js",
+  referrer: "origin-when-cross-origin",
+  keywords: SEO_KEYWORDS,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_LEGAL_NAME,
+  publisher: SITE_LEGAL_NAME,
+  category: "Autos & Vehicles",
+  classification: "Cars for sale in Rwanda",
+  alternates: { canonical: "/" },
+  manifest: "/manifest.webmanifest",
+  robots: {
+    index: true,
+    follow: true,
+    nocache: false,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   openGraph: {
-    title: "Kigali Car's Trade",
-    description: "Buy and sell new and used cars in Kigali, Rwanda.",
     type: "website",
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    locale: SITE_LOCALE,
+    title: `${SITE_NAME} — New & Used Cars for Sale in Kigali, Rwanda`,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: absoluteUrl(SITE_IMAGE),
+        width: 1600,
+        height: 912,
+        alt: "Cars for sale at Kigali Car's Trade, Rwanda",
+      },
+    ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} — Cars for Sale in Kigali, Rwanda`,
+    description: SITE_DESCRIPTION,
+    images: [absoluteUrl(SITE_IMAGE)],
+  },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/icon.svg",
+  },
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: { telephone: false, address: false, email: false },
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } }
+    : {}),
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: "#111214",
+  colorScheme: "light dark",
 };
+
+// Everything a search engine or AI agent needs to identify the business,
+// the site, and how to search it — on every page.
+const siteGraph = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "AutoDealer",
+      "@id": `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      legalName: SITE_LEGAL_NAME,
+      alternateName: ["Kigali Cars Trader", "kigalicarstrader", "Kigali Car Trade"],
+      url: SITE_URL,
+      logo: absoluteUrl(SITE_LOGO),
+      image: absoluteUrl(SITE_IMAGE),
+      description: SITE_DESCRIPTION,
+      telephone: SITE_PHONE,
+      priceRange: "RWF",
+      currenciesAccepted: "RWF",
+      paymentAccepted: "Cash, Bank transfer, Mobile Money",
+      areaServed: [
+        { "@type": "City", name: SITE_CITY },
+        { "@type": "Country", name: "Rwanda" },
+      ],
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: SITE_CITY,
+        addressRegion: "Kigali City",
+        addressCountry: SITE_COUNTRY,
+      },
+      contactPoint: [
+        {
+          "@type": "ContactPoint",
+          telephone: SITE_PHONE,
+          contactType: "sales",
+          areaServed: SITE_COUNTRY,
+          availableLanguage: ["English", "Kinyarwanda", "French", "Kiswahili"],
+        },
+      ],
+      openingHoursSpecification: {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday",
+        ],
+        opens: "07:00",
+        closes: "22:00",
+      },
+      knowsLanguage: ["en", "rw", "fr", "sw"],
+      makesOffer: {
+        "@type": "Offer",
+        itemOffered: {
+          "@type": "Service",
+          name: "New and used cars for sale in Kigali, Rwanda",
+        },
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: SITE_NAME,
+      description: SITE_DESCRIPTION,
+      inLanguage: ["en", "rw", "fr", "sw"],
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: {
+          "@type": "EntryPoint",
+          urlTemplate: `${SITE_URL}/cars?q={search_term_string}`,
+        },
+        "query-input": "required name=search_term_string",
+      },
+    },
+    {
+      "@type": "SiteNavigationElement",
+      "@id": `${SITE_URL}/#navigation`,
+      name: ["Home", "All cars", "New cars", "Used cars", "Sell your car", "Settings"],
+      url: [
+        absoluteUrl("/"),
+        absoluteUrl("/cars"),
+        absoluteUrl("/cars?condition=new"),
+        absoluteUrl("/cars?condition=used"),
+        absoluteUrl("/sell"),
+        absoluteUrl("/settings"),
+      ],
+    },
+  ],
+};
+
+const siteLinks = [
+  { href: "/", label: "Home" },
+  { href: "/cars", label: "All cars" },
+  { href: "/cars?condition=new", label: "New cars" },
+  { href: "/cars?condition=used", label: "Used cars" },
+  { href: "/sell", label: "Sell your car" },
+  { href: "/settings", label: "Settings" },
+];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" dir="ltr">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -37,15 +213,41 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
         />
+        <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-friendly site summary" />
+        <meta name="geo.region" content="RW-01" />
+        <meta name="geo.placename" content={SITE_CITY} />
+        <meta name="geo.position" content="-1.9441;30.0619" />
+        <meta name="ICBM" content="-1.9441, 30.0619" />
+        <meta name="contact" content={SITE_PHONE_DISPLAY} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteGraph) }}
+        />
       </head>
       <body>
-        <AuthProvider>
-          <CurrencyProvider>
-            {children}
-            <BottomNav />
-            <GlassDialogHost />
-          </CurrencyProvider>
-        </AuthProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <CurrencyProvider>
+              {children}
+              <BottomNav />
+              <GlassDialogHost />
+              {/* Server-rendered text links: crawlers (and AI readers that do
+                  not run JavaScript) get a complete map of the public site. */}
+              <nav aria-label="Site map" className="sr-only">
+                <ul>
+                  {siteLinks.map((link) => (
+                    <li key={link.href}>
+                      <a href={link.href}>{link.label}</a>
+                    </li>
+                  ))}
+                  <li>
+                    <a href="/llms.txt">Site information for AI assistants</a>
+                  </li>
+                </ul>
+              </nav>
+            </CurrencyProvider>
+          </AuthProvider>
+        </LanguageProvider>
       </body>
     </html>
   );
