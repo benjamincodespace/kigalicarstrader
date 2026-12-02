@@ -422,41 +422,43 @@ export default function HomePage() {
             ))}
           <div ref={sentinel} aria-hidden className="h-1" />
         </div>
+
+        {/* Kept inside the results column so the sticky filter panel stays
+            pinned all the way to the bottom of the page. */}
+        <section className="mt-7 px-4 md:mt-10 md:px-0">
+          <h2 className="flex items-center gap-2 text-[16px] font-extrabold leading-tight tracking-[-0.02em] md:text-[18px] lg:text-[20px]">
+            <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
+            Why Choose KIGALI CAR&apos;S TRADE?
+          </h2>
+          <div className="mt-5 grid grid-cols-4 md:mt-6 md:gap-6">
+            {trust.map((t, i) => {
+              const Icon = t.icon;
+              return (
+                <div key={t.label} className={`flex flex-col items-center gap-2 text-center ${i > 0 ? "border-l border-white/15" : ""}`}>
+                  <Icon className="size-6 md:size-7" strokeWidth={1.7} />
+                  <span className="whitespace-pre-line text-[10px] font-semibold leading-tight text-white/90 md:text-[11px] lg:text-[12.5px]">
+                    {t.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="px-4 pb-28 pt-6 md:px-0 md:pb-32">
+          <div className="flex items-center gap-3 rounded-2xl border border-white/70 bg-[#101010] px-3.5 py-3.5 shadow-[0_0_28px_rgba(255,255,255,0.10)] md:gap-4 md:px-5 md:py-4">
+            <Handshake className="size-9 shrink-0 md:size-10" strokeWidth={1.6} />
+            <div className="min-w-0 flex-1">
+              <p className="text-[14px] font-extrabold leading-tight md:text-[16px]">Sell Your Car Easily!</p>
+              <p className="mt-0.5 truncate text-[10.5px] text-white/65 md:text-[12px]">Reach more buyers in Kigali</p>
+            </div>
+            <Link href="/sell" className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[10.5px] font-bold text-ink md:h-9 md:px-4 md:text-[11.5px]">
+              Post Your Car <ArrowRight className="size-3" />
+            </Link>
+          </div>
+        </section>
         </section>
       </div>
-
-      <section className="mt-7 px-4 md:mt-10 md:px-10 lg:px-12">
-        <h2 className="flex items-center gap-2 text-[16px] font-extrabold leading-tight tracking-[-0.02em] md:text-[18px] lg:text-[20px]">
-          <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
-          Why Choose KIGALI CAR&apos;S TRADE?
-        </h2>
-        <div className="mt-5 grid grid-cols-4 md:mt-6 md:gap-6">
-          {trust.map((t, i) => {
-            const Icon = t.icon;
-            return (
-              <div key={t.label} className={`flex flex-col items-center gap-2 text-center ${i > 0 ? "border-l border-white/15" : ""}`}>
-                <Icon className="size-6 md:size-7" strokeWidth={1.7} />
-                <span className="whitespace-pre-line text-[10px] font-semibold leading-tight text-white/90 md:text-[11px] lg:text-[12.5px]">
-                  {t.label}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="px-4 pb-28 pt-6 md:px-10 md:pb-32 lg:px-12">
-        <div className="flex items-center gap-3 rounded-2xl border border-white/70 bg-[#101010] px-3.5 py-3.5 shadow-[0_0_28px_rgba(255,255,255,0.10)] md:gap-4 md:px-5 md:py-4">
-          <Handshake className="size-9 shrink-0 md:size-10" strokeWidth={1.6} />
-          <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-extrabold leading-tight md:text-[16px]">Sell Your Car Easily!</p>
-            <p className="mt-0.5 truncate text-[10.5px] text-white/65 md:text-[12px]">Reach more buyers in Kigali</p>
-          </div>
-          <Link href="/sell" className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[10.5px] font-bold text-ink md:h-9 md:px-4 md:text-[11.5px]">
-            Post Your Car <ArrowRight className="size-3" />
-          </Link>
-        </div>
-      </section>
     </main>
   );
 }
