@@ -23,12 +23,14 @@ import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { demoAnalytics, demoVehicles } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
-import { formatCompact, formatRwf, waLink } from "@/lib/format";
+import { formatCompact, waLink } from "@/lib/format";
+import { useCurrency } from "@/lib/currency";
 import { prefetchVehicle } from "@/lib/prefetch";
 import type { AnalyticsStats, Vehicle } from "@/lib/types";
 
 export default function AccountPage() {
   const { user, loading, signOut, unread } = useAuth();
+  const { format } = useCurrency();
   const [cars, setCars] = useState<Vehicle[]>([]);
   const [stats, setStats] = useState<AnalyticsStats>(demoAnalytics.stats);
   const [offline, setOffline] = useState(false);
@@ -291,7 +293,7 @@ export default function AccountPage() {
 
         {cars.length > 1 && (
           <p className="mt-3 text-center text-[9px] text-ink/40">
-            {cars.length} listings · {formatRwf(cars.reduce((sum, c) => sum + c.priceRwf, 0))} total value
+            {cars.length} listings · {format(cars.reduce((sum, c) => sum + c.priceRwf, 0))} total value
           </p>
         )}
       </div>

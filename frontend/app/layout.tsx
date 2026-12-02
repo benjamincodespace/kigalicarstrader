@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
+import { CurrencyProvider } from "@/lib/currency";
 import { BottomNav } from "@/components/bottom-nav";
 import { GlassDialogHost } from "@/lib/glass-dialog";
 
@@ -39,9 +40,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <AuthProvider>
-          {children}
-          <BottomNav />
-          <GlassDialogHost />
+          <CurrencyProvider>
+            {children}
+            <BottomNav />
+            <GlassDialogHost />
+          </CurrencyProvider>
         </AuthProvider>
       </body>
     </html>

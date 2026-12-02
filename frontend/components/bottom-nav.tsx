@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CarFront, CirclePlus, Handshake, Home, Send, Settings, type LucideIcon } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
+import { CurrencySelect } from "@/components/currency-select";
 
 type NavItem = {
   href: string;
@@ -116,11 +117,11 @@ export function BottomNav() {
             ? { duration: 0 }
             : { type: "spring", stiffness: 420, damping: 34, mass: 0.9, opacity: { duration: 0.22 } }
         }
-        className={`pointer-events-auto w-full max-w-[460px] border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl backdrop-saturate-[1.8] will-change-transform sm:max-w-[600px] md:max-w-none md:rounded-none md:border-x-0 md:border-t-0 md:border-b md:px-4 md:py-1.5 md:pb-1.5 md:shadow-[0_2px_18px_rgba(0,0,0,0.08)] ${
+        className={`pointer-events-auto w-full max-w-[460px] border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl backdrop-saturate-[1.8] will-change-transform sm:max-w-[600px] md:max-w-none md:rounded-none md:border-x-0 md:border-t-0 md:border-b md:relative md:px-4 md:py-1.5 md:pb-1.5 md:shadow-[0_2px_18px_rgba(0,0,0,0.08)] ${
           dark ? "border-white/15 bg-ink/65" : "border-white/50 bg-white/60"
         }`}
       >
-        <div className="grid grid-cols-5 md:mx-auto md:max-w-[720px] md:gap-2">
+        <div className="grid grid-cols-5 md:mx-auto md:max-w-[560px] md:gap-2">
         {items.map((item) => {
           const isActive = active(item.href);
           const Icon = item.icon;
@@ -160,6 +161,9 @@ export function BottomNav() {
             </Link>
           );
         })}
+        </div>
+        <div className="absolute right-4 top-1/2 hidden -translate-y-1/2 md:block">
+          <CurrencySelect dark={dark} />
         </div>
       </motion.nav>
     </div>

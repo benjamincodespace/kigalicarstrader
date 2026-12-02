@@ -20,12 +20,14 @@ import {
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { formatRwf, timeAgo, waLink } from "@/lib/format";
+import { timeAgo, waLink } from "@/lib/format";
+import { useCurrency } from "@/lib/currency";
 import { confirmGlass } from "@/lib/glass-dialog";
 import type { AdminDashboardStats, PublicUser, ReportItem, Vehicle } from "@/lib/types";
 
 export function AdminDashboard() {
   const { user, loading, signIn, signOut } = useAuth();
+  const { format } = useCurrency();
   const [dashboard, setDashboard] = useState<AdminDashboardStats | null>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [reports, setReports] = useState<ReportItem[]>([]);
@@ -280,7 +282,7 @@ export function AdminDashboard() {
                   {v.make} {v.model}
                 </p>
                 <p className="text-[9px] text-ink/50">
-                  {formatRwf(v.priceRwf)} · {v.status}
+                  {format(v.priceRwf)} · {v.status}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1">
@@ -321,7 +323,7 @@ export function AdminDashboard() {
               )}
               {report.vehicle && (
                 <p className="mt-1 text-[11px] font-semibold">
-                  {report.vehicle.year} {report.vehicle.make} {report.vehicle.model} · {formatRwf(report.vehicle.priceRwf)}
+                  {report.vehicle.year} {report.vehicle.make} {report.vehicle.model} · {format(report.vehicle.priceRwf)}
                 </p>
               )}
               <p className="mt-1 text-[9.5px] text-ink/50">Reason: {report.reason}</p>

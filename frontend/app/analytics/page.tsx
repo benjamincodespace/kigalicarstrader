@@ -7,7 +7,8 @@ import { GlassSelect } from "@/components/glass-select";
 import { api, isOffline } from "@/lib/api";
 import { demoAnalytics } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
-import { formatCompact, formatRwf } from "@/lib/format";
+import { formatCompact } from "@/lib/format";
+import { useCurrency } from "@/lib/currency";
 import type { AnalyticsOverview } from "@/lib/types";
 
 const RANGES = [
@@ -61,6 +62,7 @@ function TrendChart({ points }: { points: { date: string; count: number }[] }) {
 
 export default function AnalyticsPage() {
   const { user, loading } = useAuth();
+  const { format } = useCurrency();
   const [range, setRange] = useState(30);
   const [data, setData] = useState<AnalyticsOverview>(demoAnalytics);
   const [offline, setOffline] = useState(false);
@@ -183,7 +185,7 @@ export default function AnalyticsPage() {
                   {data.topVehicle.make} {data.topVehicle.model}
                 </p>
                 <p className="text-[9.5px] text-ink/50">
-                  {formatCompact(data.topVehicle.views)} views · {formatRwf(data.topVehicle.priceRwf)}
+                  {formatCompact(data.topVehicle.views)} views · {format(data.topVehicle.priceRwf)}
                 </p>
               </div>
               <Link

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { ApiError, api, isOffline } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { saveLocalDislike } from "@/lib/dislikes";
-import { formatRwf } from "@/lib/format";
+import { useCurrency } from "@/lib/currency";
 import { prefetchVehicle } from "@/lib/prefetch";
 import type { Vehicle } from "@/lib/types";
 
@@ -25,6 +25,7 @@ export function CarCard({
   wide?: boolean;
 }) {
   const { user } = useAuth();
+  const { format } = useCurrency();
   const [sheet, setSheet] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -92,7 +93,7 @@ export function CarCard({
           wide ? "mt-2 text-[18px] md:text-[20px]" : "mt-1.5 text-[14.5px] md:mt-2 md:text-[16px]"
         }`}
       >
-        {formatRwf(car.priceRwf)}
+        {format(car.priceRwf)}
       </p>
       <span
         className={`mt-auto flex items-center justify-center gap-1 rounded-full border border-ink font-bold ${

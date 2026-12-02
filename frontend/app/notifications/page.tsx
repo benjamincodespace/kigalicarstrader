@@ -21,7 +21,8 @@ import {
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useRealtime } from "@/lib/realtime";
-import { formatRwf, timeAgo } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
+import { useCurrency } from "@/lib/currency";
 import type { NotificationItem } from "@/lib/types";
 
 const iconFor = (type: string) => {
@@ -66,6 +67,7 @@ function groupOf(value: string): "Today" | "Yesterday" | "Earlier" {
 export default function NotificationsPage() {
   const { user, loading, refreshUnread } = useAuth();
   const router = useRouter();
+  const { format } = useCurrency();
   const [tab, setTab] = useState<"all" | "unread">("all");
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loadingItems, setLoadingItems] = useState(true);
@@ -271,7 +273,7 @@ export default function NotificationsPage() {
                                   {n.vehicle.year} {n.vehicle.make} {n.vehicle.model}
                                 </span>
                                 <span className="text-ink/40">·</span>
-                                {formatRwf(n.vehicle.priceRwf)}
+                                {format(n.vehicle.priceRwf)}
                               </span>
                             )}
                           </span>

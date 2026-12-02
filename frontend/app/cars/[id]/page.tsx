@@ -41,7 +41,8 @@ import { api, ApiError, isOffline } from "@/lib/api";
 import { demoVehicleDetail } from "@/lib/demo";
 import { cachedVehicle, putVehicle } from "@/lib/prefetch";
 import { useAuth } from "@/lib/auth";
-import { formatKm, formatRwf, timeAgo, waLink } from "@/lib/format";
+import { formatKm, timeAgo, waLink } from "@/lib/format";
+import { useCurrency } from "@/lib/currency";
 import { confirmGlass } from "@/lib/glass-dialog";
 import type { VehicleDetail } from "@/lib/types";
 
@@ -57,6 +58,7 @@ export default function VehiclePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
+  const { format } = useCurrency();
   // A car the buyer hovered or tapped a moment ago is already in memory: paint
   // it on the first render and let the request below only refresh it.
   const [detail, setDetail] = useState<VehicleDetail | null>(() => cachedVehicle(id));
@@ -373,7 +375,7 @@ export default function VehiclePage() {
           </span>
         </div>
 
-        <p className="mt-2.5 text-[26px] font-extrabold tracking-[-0.03em] lg:text-[31px]">{formatRwf(vehicle.priceRwf)}</p>
+        <p className="mt-2.5 text-[26px] font-extrabold tracking-[-0.03em] lg:text-[31px]">{format(vehicle.priceRwf)}</p>
         {sold && (
           <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[9.5px] font-bold text-white">
             Sold

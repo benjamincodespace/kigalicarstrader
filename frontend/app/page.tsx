@@ -25,7 +25,7 @@ import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { demoVehicles } from "@/lib/demo";
 import { localDislikeIDs } from "@/lib/dislikes";
-import { formatRwf } from "@/lib/format";
+import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import type { Vehicle } from "@/lib/types";
 
@@ -48,6 +48,7 @@ const trust = [
 
 export default function HomePage() {
   const { user, unread } = useAuth();
+  const { format } = useCurrency();
   const router = useRouter();
   // Coming back from a car page renders the feed from memory instead of
   // flashing the skeleton again; the fetch below still refreshes it.
@@ -372,7 +373,7 @@ export default function HomePage() {
                     {[current.year, current.transmission, current.fuel].filter(Boolean).join(" • ")}
                   </p>
                   <p className="mt-2 text-[15.5px] font-extrabold tracking-[-0.02em] md:text-[18px] lg:text-[22px]">
-                    {formatRwf(current.priceRwf)}
+                    {format(current.priceRwf)}
                   </p>
                   <span className="mt-auto inline-flex h-8 items-center justify-center gap-1 rounded-full bg-ink text-[11px] font-semibold text-white md:h-10 md:text-[12px] lg:h-11 lg:self-start lg:px-6 lg:text-[12.5px]">
                     View Details <ArrowRight className="size-3.5 md:size-4" />

@@ -7,12 +7,13 @@ import { ArrowLeft, Loader2, RotateCcw, X } from "lucide-react";
 import { api, isOffline } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { mergeDislikes, readLocalDislikes, removeLocalDislike } from "@/lib/dislikes";
-import { formatRwf } from "@/lib/format";
+import { useCurrency } from "@/lib/currency";
 import { prefetchVehicle } from "@/lib/prefetch";
 import type { DislikedVehicle } from "@/lib/types";
 
 export default function DislikesPage() {
   const { user, loading } = useAuth();
+  const { format } = useCurrency();
   const [rows, setRows] = useState<DislikedVehicle[]>([]);
   const [offline, setOffline] = useState(false);
   const [loadingRows, setLoadingRows] = useState(true);
@@ -146,7 +147,7 @@ export default function DislikesPage() {
                         <p className="mt-0.5 truncate text-[10px] text-ink/55">
                           {[row.vehicle.year, row.vehicle.fuel, row.vehicle.transmission].filter(Boolean).join(" · ")}
                         </p>
-                        <p className="mt-0.5 text-[12px] font-extrabold">{formatRwf(row.vehicle.priceRwf)}</p>
+                        <p className="mt-0.5 text-[12px] font-extrabold">{format(row.vehicle.priceRwf)}</p>
                         <p className="mt-auto truncate text-[10px] italic text-ink/50">
                           &ldquo;{row.reason || "No reason given"}&rdquo;
                         </p>
