@@ -133,7 +133,7 @@ export function BottomNav() {
               key={item.href}
               href={item.href}
               className={`relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition md:flex-row md:justify-center md:gap-2 md:rounded-full md:px-3 md:py-2 md:text-[10.5px] ${
-                item.center ? "-mt-7 md:mt-0" : ""
+                item.center ? "-mt-5 md:mt-0" : ""
               } ${
                 dark ? (isActive ? "text-white" : "text-white/60") : isActive ? "text-ink" : "text-ink/60"
               }`}
@@ -141,11 +141,11 @@ export function BottomNav() {
               <span className="relative">
                 {item.center ? (
                   <span
-                    className={`grid size-[52px] place-items-center rounded-full bg-ink text-white shadow-[0_10px_26px_rgba(0,0,0,0.35)] ring-[5px] ring-white transition-transform active:scale-95 md:size-7 md:shadow-none md:ring-0 ${
-                      dark ? "shadow-[0_10px_26px_rgba(0,0,0,0.6)] ring-white/85 md:shadow-none md:ring-0" : ""
+                    className={`grid size-[40px] place-items-center rounded-full bg-ink text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] ring-[4px] ring-white transition-transform active:scale-95 md:size-7 md:shadow-none md:ring-0 ${
+                      dark ? "shadow-[0_8px_20px_rgba(0,0,0,0.5)] ring-white/85 md:shadow-none md:ring-0" : ""
                     }`}
                   >
-                    <Icon className="size-7 md:hidden" strokeWidth={2} />
+                    <Icon className="size-5 md:hidden" strokeWidth={2} />
                     {DesktopIcon && (
                       <DesktopIcon className="hidden md:block md:size-[15px]" strokeWidth={2} />
                     )}
