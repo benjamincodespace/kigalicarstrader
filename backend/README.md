@@ -12,7 +12,7 @@ internal/config    environment loading and validation
 internal/database  MongoDB connection, indexes, validators
 internal/models    document models
 internal/repositories  every MongoDB query (incl. aggregation pipelines)
-internal/services  business rules (auth, vehicles, chat, analytics, admin)
+internal/services  business rules (auth, vehicles, social, notifications, analytics, admin)
 internal/handlers  HTTP translation only
 internal/routes    route table
 internal/middleware auth, CORS, rate limit, security headers
@@ -46,7 +46,8 @@ go run ./cmd/api        # http://localhost:8080
 go run ./cmd/seed       # creates demo data (password: Password123!)
 ```
 
-Demo accounts: `+250788123456` (seller), `+250788223344` (buyer), `+250788000000` (admin).
+Demo account: `+250788000000` (admin). Only administrators can sign in; the seeded
+seller and buyer records are listing data.
 
 `go test ./...` runs the unit tests (JWT, bcrypt, phone normalisation, Cloudinary
 signatures, WebSocket routing) — none of them need a database.
@@ -56,18 +57,16 @@ signatures, WebSocket routing) — none of them need a database.
 All responses use `{ "success": true, "data": ..., "meta": ... }` or
 `{ "success": false, "error": { "code", "message" } }`.
 
-Auth: `POST /api/v1/auth/signup|login|logout|forgot-password|reset-password`,
+Auth: `POST /api/v1/auth/login|logout|forgot-password|reset-password`,
 `GET /api/v1/auth/ws-ticket`, `GET /api/v1/users/me`, `PATCH /api/v1/users/me`,
-`GET /api/v1/users/:id`.
+`GET /api/v1/users/:id`. Public signup is closed; administrators create accounts
+with `POST /api/v1/admin/users`.
 
 Vehicles: `GET/POST /api/v1/vehicles`, `GET/PATCH/DELETE /api/v1/vehicles/:id`,
 `PATCH /api/v1/vehicles/:id/sold`, `POST /api/v1/vehicles/:id/contact`,
 `GET/POST /api/v1/vehicles/:id/comments`, `GET /api/v1/users/me/vehicles`.
 
 Favorites: `GET /api/v1/favorites`, `POST|DELETE /api/v1/favorites/:vehicleId`.
-
-Messaging: `GET/POST /api/v1/conversations`,
-`GET/POST /api/v1/conversations/:id/messages`, `PATCH /api/v1/conversations/:id/read`.
 
 Notifications: `GET /api/v1/notifications`, `PATCH /api/v1/notifications/:id/read`,
 `PATCH /api/v1/notifications/read-all`, `GET /api/v1/unread`.
@@ -79,7 +78,7 @@ Analytics: `GET /api/v1/analytics/overview`, `GET /api/v1/analytics/vehicles/:id
 
 Uploads: `POST /api/v1/uploads/signature`, `DELETE /api/v1/uploads`.
 
-Admin: `GET /api/v1/admin/dashboard|users|vehicles`,
+Admin: `GET /api/v1/admin/dashboard|users|vehicles`, `POST /api/v1/admin/users`,
 `PATCH /api/v1/admin/vehicles/:id/status`.
 
 Health: `GET /api/v1/health`.
@@ -88,18 +87,10 @@ Health: `GET /api/v1/health`.
 
 1. `GET /api/v1/auth/ws-ticket` returns a 60-second JWT with `scope=ws`.
 2. Connect to `ws://host:8080/api/v1/ws?ticket=<ticket>`.
-3. Frames:
 
-```json
-{ "type": "message", "conversationId": "...", "body": "Hello" }
-{ "type": "typing", "conversationId": "..." }
-{ "type": "read", "conversationId": "...", "messageId": "..." }
-```
-
-Server events: `message`, `typing`, `read`, `presence`, `notification`, `error`.
-The server checks conversation membership before routing any frame; one account
-can have several sockets (tabs). Ping/pong every 54 s; clients reconnect with a
-fresh ticket.
+The socket is server-to-client only: the API pushes `notification` frames for the
+signed-in account. One account can have several sockets (tabs). Ping/pong every
+54 s; clients reconnect with a fresh ticket.
 
 ## Security
 

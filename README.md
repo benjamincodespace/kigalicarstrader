@@ -1,7 +1,7 @@
 # KIGALI CAR'S TRADE
 
-Mobile-first automotive marketplace for Kigali: discover, compare, buy and sell cars,
-with real-time buyer/seller chat, seller analytics and moderation.
+Mobile-first automotive marketplace for Kigali: discover and compare cars, with
+seller analytics and moderation.
 
 - **`frontend/`** — Next.js (App Router) + React + TypeScript + Tailwind CSS + Framer Motion + Lucide
 - **`backend/`** — Go + Gin + MongoDB (official driver) + JWT + WebSockets + Cloudinary
@@ -15,11 +15,10 @@ stays same-origin). There are no Next.js API routes duplicating backend logic.
 - Home (hero, search, category tiles, featured cars, sell banner), All Cars with filter sheet
   (brand, condition, price range, year, fuel, body type, location, sorting, pagination)
 - Car detail with gallery, specs, seller card, comments, contact actions, share
-- Sell wizard with signed Cloudinary uploads and progress
-- Login / signup / forgot password, session context, protected routes
+- Admin-only sell wizard with signed Cloudinary uploads and progress
+- Admin login, forgot password and session context (accounts are created by an
+  administrator from the admin console)
 - Favorites, notifications, account dashboard, edit profile
-- Buyer ↔ seller messaging: conversation list, unread counts, typing indicators, read
-  receipts, presence, live delivery over WebSockets
 - Public seller profile with reviews, rating summary and review form
 - Seller analytics (views trend, top vehicles, contacts, favourites, success rate)
 - Admin dashboard with users, listings and moderation actions
@@ -83,12 +82,13 @@ If `NEXT_PUBLIC_WS_URL` is unset the client derives it from the page host on por
 which is what local development needs. When the API is deployed on another origin, set
 `NEXT_PUBLIC_WS_URL` to its `wss://` URL.
 
-### Demo accounts (after `go run ./cmd/seed`)
+### Demo account (after `go run ./cmd/seed`)
+
+Only administrators can sign in; the seeded seller and buyer records exist as
+listing data.
 
 | Role | Phone | Password |
 | --- | --- | --- |
-| Seller — Jean Claude | `+250788123456` | `Password123!` |
-| Buyer — Aline Mukamana | `+250788223344` | `Password123!` |
 | Admin | `+250788000000` | `Password123!` |
 
 ## Configuration
@@ -117,13 +117,13 @@ Never commit real secrets; `.env` files are git-ignored.
 Verified in this workspace against a real MongoDB 7 instance and the built frontend:
 
 - `go build ./...`, `go vet ./...`, `go test ./...` pass.
-- Seeded data, health, list/detail vehicles, phone+password login, session cookie,
-  `users/me`, favorites, conversation creation, REST messages, comments, reviews,
-  seller analytics aggregation, notification/unread counters.
-- Status codes: `401` unauthenticated, `403` non-admin on `/admin/*` and on a foreign
-  conversation, `400` invalid signup, `503` upload signature without Cloudinary keys.
-- WebSocket: two authenticated sockets, REST→socket delivery, socket→socket delivery with
-  persistence, typing indicator, unauthorized socket rejected.
+- Seeded data, health, list/detail vehicles, phone+password admin login, session cookie,
+  `users/me`, favorites, comments, reviews, seller analytics aggregation,
+  notification/unread counters.
+- Status codes: `401` unauthenticated, `403` non-admin on `/admin/*`, `503` upload
+  signature without Cloudinary keys.
+- WebSocket: ticket authentication and notification delivery to a signed-in account;
+  unauthorized sockets are rejected.
 - `next build` and `tsc --noEmit` pass; pages render live MongoDB data and the login form
   signs in through the proxy.
 
@@ -136,9 +136,8 @@ Not verified here:
   token; in development it is returned in the response, in production only the request is
   acknowledged.
 - **WebSocket through the cloud preview host** — the preview exposes only port 3000, so the
-  browser cannot reach `:8080`; chat realtime works against a directly reachable API (as
-  tested) and in local development. Deploy the API behind `wss://` and set
-  `NEXT_PUBLIC_WS_URL`.
+  browser cannot reach `:8080`; notification push works against a directly reachable API
+  and in local development. Deploy the API behind `wss://` and set `NEXT_PUBLIC_WS_URL`.
 - Rate limiting is in-process (per instance), and `docker compose` images were not built
   in this environment.
 
