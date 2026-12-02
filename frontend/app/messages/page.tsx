@@ -93,11 +93,11 @@ export default function MessagesPage() {
         </svg>
       </header>
 
-      <div className="mx-auto w-full max-w-[720px] px-4 pt-4 md:px-6">
+      <div className="w-full px-4 pt-4 md:px-6 lg:px-10">
         <h1 className="text-[26px] font-extrabold tracking-[-0.03em]">Messages</h1>
 
-        {/* Two channels per row, so all six fit in three short rows. */}
-        <div className="mt-5 grid grid-cols-2 gap-2.5">
+        {/* Columns follow the viewport so wide screens use the full width. */}
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
           {CHANNELS.map((channel) => {
             const Icon = channel.icon;
             return (
