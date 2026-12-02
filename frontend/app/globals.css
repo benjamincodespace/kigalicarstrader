@@ -67,11 +67,12 @@
       max-width: none;
     }
   }
-  /* Desktop navigation is a fixed rail on the left, so content starts clear of it. */
+  /* Desktop navigation sits in a fixed top bar, so pages start below it. Only
+     apply the offset on routes that actually render the bar. */
   @media (min-width: 768px) {
-    .app-column,
-    .app-column-dark {
-      padding-left: 7rem;
+    body:has([data-app-nav]) .app-column,
+    body:has([data-app-nav]) .app-column-dark {
+      padding-top: 4rem;
     }
   }
   .safe-bottom {
