@@ -63,7 +63,7 @@ const CHANNELS: Channel[] = [
   {
     name: "Telegram",
     hint: "Chat with our team",
-    href: "https://t.me/kigalicarstrader",
+    href: "https://t.me/+250732852094",
     icon: FaTelegram,
     avatar: "bg-[#229ED9]",
     iconSize: "size-[23px]",
