@@ -1,7 +1,8 @@
 "use client";
 
-import { BadgeCheck, ChevronRight, Facebook, Instagram, MessageCircle, Send } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { BadgeCheck, ChevronRight } from "lucide-react";
+import { FaFacebookF, FaInstagram, FaTelegram, FaWhatsapp, FaXTwitter } from "react-icons/fa6";
+import type { IconType } from "react-icons";
 
 // Official channels. Update the handles here and every button follows.
 const WHATSAPP_NUMBER = "250788123456";
@@ -10,9 +11,9 @@ type Channel = {
   name: string;
   hint: string;
   href: string;
-  icon?: LucideIcon;
-  glyph?: string;
+  icon: IconType;
   avatar: string;
+  iconSize?: string;
 };
 
 const CHANNELS: Channel[] = [
@@ -20,36 +21,42 @@ const CHANNELS: Channel[] = [
     name: "WhatsApp",
     hint: "Chat with us right away",
     href: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Kigali Car's Trade!")}`,
-    icon: MessageCircle,
+    icon: FaWhatsapp,
     avatar: "bg-[#25D366]",
+    iconSize: "size-[26px]",
   },
   {
     name: "Instagram",
     hint: "DM us on Instagram",
     href: "https://instagram.com/kigalicarstrader",
-    icon: Instagram,
-    avatar: "bg-[radial-gradient(circle_at_28%_100%,#FFDB55_0%,#FF8A3D_28%,#F5495C_52%,#B530A8_72%,#6A43D0_100%)]",
+    icon: FaInstagram,
+    avatar:
+      "bg-[radial-gradient(circle_at_28%_100%,#FFDB55_0%,#FF8A3D_28%,#F5495C_52%,#B530A8_72%,#6A43D0_100%)]",
+    iconSize: "size-[23px]",
   },
   {
     name: "Facebook",
     hint: "Message our page",
     href: "https://facebook.com/kigalicarstrader",
-    icon: Facebook,
+    icon: FaFacebookF,
     avatar: "bg-[#1877F2]",
+    iconSize: "size-[22px]",
   },
   {
     name: "X",
     hint: "Send us a direct message",
     href: "https://x.com/kigalicarstrader",
-    glyph: "X",
+    icon: FaXTwitter,
     avatar: "bg-black",
+    iconSize: "size-[19px]",
   },
   {
     name: "Telegram",
     hint: "Chat with our team",
     href: "https://t.me/kigalicarstrader",
-    icon: Send,
+    icon: FaTelegram,
     avatar: "bg-[#229ED9]",
+    iconSize: "size-[23px]",
   },
 ];
 
@@ -72,11 +79,7 @@ export default function MessagesPage() {
                 className="flex items-center gap-3.5 px-4 py-3 transition active:bg-ink/[0.03] hover:bg-ink/[0.03] [&+&]:border-t [&+&]:border-ink/5"
               >
                 <span className={`grid size-12 shrink-0 place-items-center rounded-full text-white ${channel.avatar}`}>
-                  {Icon ? (
-                    <Icon className="size-6" strokeWidth={2} />
-                  ) : (
-                    <span className="text-[19px] font-extrabold leading-none">{channel.glyph}</span>
-                  )}
+                  <Icon className={channel.iconSize ?? "size-[22px]"} aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1">
