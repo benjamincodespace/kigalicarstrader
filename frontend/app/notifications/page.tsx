@@ -82,17 +82,10 @@ export default function NotificationsPage() {
     else setLoadingItems(true);
     setError("");
     try {
-      const { data, meta } = await api.notifications();
-      // The list endpoint returns the newest page; for page > 1 we ask again with the page query.
-      const result =
-        nextPage === 1
-          ? { data, meta }
-          : await fetch(`/api/v1/notifications?page=${nextPage}`, { credentials: "include" })
-              .then((r) => r.json())
-              .then((body) => ({ data: body.data as typeof data, meta: body.meta as typeof meta }));
-      setItems((prev) => (append ? [...prev, ...result.data.items] : result.data.items));
+      const { data, meta } = await api.notifications(false, nextPage);
+      setItems((prev) => (append ? [...prev, ...data.items] : data.items));
       setPage(nextPage);
-      setTotalPages(result.meta?.totalPages ?? 1);
+      setTotalPages(meta?.totalPages ?? 1);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not load notifications. Is the API running?");
     } finally {

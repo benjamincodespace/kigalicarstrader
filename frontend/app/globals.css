@@ -67,6 +67,13 @@
       max-width: none;
     }
   }
+  /* Desktop navigation is a fixed rail on the left, so content starts clear of it. */
+  @media (min-width: 768px) {
+    .app-column,
+    .app-column-dark {
+      padding-left: 7rem;
+    }
+  }
   .safe-bottom {
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }

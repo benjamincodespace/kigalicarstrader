@@ -23,22 +23,11 @@ import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatRwf, timeAgo, waLink } from "@/lib/format";
 import { confirmGlass } from "@/lib/glass-dialog";
-import type { PublicUser, ReportItem, Vehicle } from "@/lib/types";
-
-interface Dashboard {
-  users: number;
-  vehicles: number;
-  activeVehicles: number;
-  soldVehicles: number;
-  messages: number;
-  favorites: number;
-  reports: number;
-  pendingVehicles: number;
-}
+import type { AdminDashboardStats, PublicUser, ReportItem, Vehicle } from "@/lib/types";
 
 export function AdminDashboard() {
   const { user, loading, signIn, signOut } = useAuth();
-  const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const [dashboard, setDashboard] = useState<AdminDashboardStats | null>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [people, setPeople] = useState<PublicUser[]>([]);
@@ -54,16 +43,12 @@ export function AdminDashboard() {
   useEffect(() => {
     if (!user || user.role !== "admin") return;
     api
-      .analytics(30)
-      .catch(() => undefined)
-      .finally(() => undefined);
-    fetch("/api/v1/admin/dashboard", { credentials: "include" })
-      .then((r) => r.json())
-      .then((body) => setDashboard(body.data as Dashboard))
+      .adminDashboard()
+      .then(({ data }) => setDashboard(data))
       .catch(() => setError("Could not load the dashboard"));
-    fetch("/api/v1/admin/vehicles?pageSize=12", { credentials: "include" })
-      .then((r) => r.json())
-      .then((body) => setVehicles((body.data as Vehicle[]) ?? []))
+    api
+      .adminVehicles(12)
+      .then(({ data }) => setVehicles(data ?? []))
       .catch(() => undefined);
     api.adminReports("open").then(({ data }) => setReports(data)).catch(() => undefined);
     api.adminUsers().then(({ data }) => setPeople(data)).catch(() => undefined);
@@ -125,13 +110,7 @@ export function AdminDashboard() {
 
   async function setStatus(id: string, status: string) {
     try {
-      const res = await fetch(`/api/v1/admin/vehicles/${id}/status`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      if (!res.ok) throw new Error("failed");
+      await api.adminSetVehicleStatus(id, status);
       setVehicles((prev) => prev.map((v) => (v.id === id ? { ...v, status: status as Vehicle["status"] } : v)));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not update the listing");

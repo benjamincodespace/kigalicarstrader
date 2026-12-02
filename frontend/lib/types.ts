@@ -185,6 +185,18 @@ export interface AnalyticsOverview {
   } | null;
 }
 
+export interface AdminDashboardStats {
+  users: number;
+  vehicles: number;
+  activeVehicles: number;
+  soldVehicles: number;
+  favorites: number;
+  reports: number;
+  pendingVehicles: number;
+  /** Not returned by the API since in-app messaging was removed. */
+  messages?: number;
+}
+
 export interface UploadParams {
   cloudName: string;
   apiKey: string;

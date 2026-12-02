@@ -18,14 +18,34 @@ const items = [
 const REST_DELAY = 300;
 // Ignore the tiny scroll jitter a trackpad produces mid-gesture.
 const MIN_DELTA = 6;
+// Desktop gets a fixed left rail instead of the scroll-away bottom bar.
+const DESKTOP_QUERY = "(min-width: 768px)";
 
 export function BottomNav() {
   const pathname = usePathname();
   const reduceMotion = useReducedMotion();
   const [hidden, setHidden] = useState(false);
+  const [desktop, setDesktop] = useState(false);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    const query = window.matchMedia(DESKTOP_QUERY);
+    const sync = () => {
+      setDesktop(query.matches);
+      // The rail never hides, so leave any in-flight mobile state behind.
+      if (query.matches) setHidden(false);
+    };
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    // On desktop the rail stays put; there is nothing to hide or settle.
+    if (desktop) {
+      setHidden(false);
+      return;
+    }
     let lastY = window.scrollY;
 
     const onScroll = () => {
@@ -49,7 +69,7 @@ export function BottomNav() {
       window.removeEventListener("scroll", onScroll);
       if (settle.current) clearTimeout(settle.current);
     };
-  }, []);
+  }, [desktop]);
 
   useEffect(() => {
     setHidden(false);
@@ -71,24 +91,24 @@ export function BottomNav() {
   };
 
   return (
-    <motion.nav
-      initial={false}
-      animate={{
-        x: "-50%",
-        y: hidden && !reduceMotion ? "140%" : "0%",
-        opacity: hidden && !reduceMotion ? 0 : 1,
-        scale: hidden && !reduceMotion ? 0.96 : 1,
-      }}
-      transition={
-        reduceMotion
-          ? { duration: 0 }
-          : { type: "spring", stiffness: 420, damping: 34, mass: 0.9, opacity: { duration: 0.22 } }
-      }
-      className={`fixed bottom-0 left-1/2 z-40 w-full max-w-[460px] border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl backdrop-saturate-[1.8] will-change-transform sm:max-w-[600px] md:bottom-5 md:max-w-[600px] md:rounded-full md:border md:px-3 md:py-1 md:shadow-[0_12px_36px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.55)] ${
-        dark ? "border-white/15 bg-ink/65" : "border-white/50 bg-white/60"
-      }`}
-    >
-      <div className="grid grid-cols-5">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center md:inset-y-0 md:left-0 md:right-auto md:w-[104px] md:items-center md:justify-start md:pl-3">
+      <motion.nav
+        initial={false}
+        animate={{
+          y: !desktop && hidden && !reduceMotion ? "140%" : 0,
+          opacity: !desktop && hidden && !reduceMotion ? 0 : 1,
+          scale: !desktop && hidden && !reduceMotion ? 0.96 : 1,
+        }}
+        transition={
+          reduceMotion
+            ? { duration: 0 }
+            : { type: "spring", stiffness: 420, damping: 34, mass: 0.9, opacity: { duration: 0.22 } }
+        }
+        className={`pointer-events-auto w-full max-w-[460px] border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl backdrop-saturate-[1.8] will-change-transform sm:max-w-[600px] md:w-[84px] md:max-w-none md:rounded-[26px] md:border md:px-1.5 md:py-2 md:pb-2 md:shadow-[0_12px_36px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.55)] ${
+          dark ? "border-white/15 bg-ink/65" : "border-white/50 bg-white/60"
+        }`}
+      >
+        <div className="grid grid-cols-5 md:grid-cols-1 md:gap-0.5">
         {items.map((item) => {
           const isActive = active(item.href);
           const Icon = item.icon;
@@ -97,7 +117,7 @@ export function BottomNav() {
               key={item.href}
               href={item.href}
               className={`relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition md:py-2 md:text-[10.5px] ${
-                item.center ? "-mt-7 md:-mt-9" : ""
+                item.center ? "-mt-7 md:mt-0" : ""
               } ${
                 dark ? (isActive ? "text-white" : "text-white/60") : isActive ? "text-ink" : "text-ink/60"
               }`}
@@ -117,14 +137,15 @@ export function BottomNav() {
               </span>
               <span>{item.label}</span>
               <span
-                className={`absolute bottom-1.5 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-full md:bottom-[3px] ${
+                className={`absolute bottom-1.5 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-full md:bottom-auto md:left-1 md:top-1/2 md:h-6 md:w-[3px] md:-translate-y-1/2 md:translate-x-0 ${
                   isActive ? (dark ? "bg-white" : "bg-ink") : "bg-transparent"
                 }`}
               />
             </Link>
           );
         })}
-      </div>
-    </motion.nav>
+        </div>
+      </motion.nav>
+    </div>
   );
 }

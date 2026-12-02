@@ -1,5 +1,6 @@
 import { getSessionToken } from "./session";
 import type {
+  AdminDashboardStats,
   AnalyticsOverview,
   CommentItem,
   Meta,
@@ -124,10 +125,14 @@ export const api = {
     request<{ disliked: boolean }>(`/dislikes/${vehicleId}`, { method: "DELETE" }),
 
   // notifications
-  notifications: (unreadOnly = false) =>
-    request<{ items: NotificationItem[]; unreadNotifications: number }>(
-      `/notifications${unreadOnly ? "?unread=true" : ""}`,
-    ),
+  notifications: (unreadOnly = false, page = 1) => {
+    const qs = new URLSearchParams();
+    if (unreadOnly) qs.set("unread", "true");
+    if (page > 1) qs.set("page", String(page));
+    return request<{ items: NotificationItem[]; unreadNotifications: number }>(
+      `/notifications${qs.size ? `?${qs}` : ""}`,
+    );
+  },
   readNotification: (id: string) => request<{ read: boolean }>(`/notifications/${id}/read`, { method: "PATCH" }),
   readAllNotifications: () => request<{ updated: number }>("/notifications/read-all", { method: "PATCH" }),
   deleteNotification: (id: string) => request<{ deleted: boolean }>(`/notifications/${id}`, { method: "DELETE" }),
@@ -142,6 +147,8 @@ export const api = {
     request<SavedSearch>("/users/me/saved-searches", { method: "POST", body: JSON.stringify({ name, params }) }),
   deleteSavedSearch: (id: string) => request<void>(`/users/me/saved-searches/${id}`, { method: "DELETE" }),
 
+  adminDashboard: () => request<AdminDashboardStats>("/admin/dashboard"),
+  adminVehicles: (pageSize = 12) => request<Vehicle[]>(`/admin/vehicles?pageSize=${pageSize}`),
   adminUsers: (q = "") => request<PublicUser[]>(`/admin/users?pageSize=20${q ? `&q=${encodeURIComponent(q)}` : ""}`),
   adminVerifyUser: (id: string, verified: boolean) =>
     request<PublicUser>(`/admin/users/${id}/verify`, { method: "PATCH", body: JSON.stringify({ verified }) }),
