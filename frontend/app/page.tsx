@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -17,6 +18,7 @@ import {
   User,
 } from "lucide-react";
 import { CarCard } from "@/components/car-card";
+import { MoreFiltersPanel } from "@/components/more-filters";
 import { CarCardSkeleton, FeaturedSkeleton } from "@/components/car-skeleton";
 import { cachedFeed, feedKey, prefetchSoon, prefetchVehicle, put } from "@/lib/prefetch";
 import { Logo } from "@/components/logo";
@@ -46,6 +48,7 @@ const trust = [
 
 export default function HomePage() {
   const { user, unread } = useAuth();
+  const router = useRouter();
   // Coming back from a car page renders the feed from memory instead of
   // flashing the skeleton again; the fetch below still refreshes it.
   const [cars, setCars] = useState<Vehicle[]>(() => cachedFeed() ?? []);
@@ -382,8 +385,21 @@ export default function HomePage() {
           )}
       </section>
 
-      <section className="mt-7 md:mt-10">
-        <div className="flex items-end justify-between px-4 md:px-10 lg:px-12">
+      <div className="mt-7 md:mt-10 md:grid md:grid-cols-[280px_minmax(0,1fr)] md:items-start md:gap-5 md:px-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6 lg:px-12">
+        {/* Same frosted filter card as the All Cars page; phones keep the tile. */}
+        <aside className="sticky top-20 hidden self-start md:block">
+          <MoreFiltersPanel
+            onApply={(patch) => {
+              const qs = new URLSearchParams();
+              Object.entries(patch).forEach(([key, value]) => {
+                if (value) qs.set(key, value);
+              });
+              router.push(`/cars${qs.size ? `?${qs}` : ""}`);
+            }}
+          />
+        </aside>
+        <section className="min-w-0">
+        <div className="flex items-end justify-between px-4 md:px-0">
           <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[23px]">
             <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
             Available Cars
@@ -392,7 +408,7 @@ export default function HomePage() {
             See All <ArrowRight className="size-3.5" />
           </Link>
         </div>
-        <div className="mt-3 grid grid-cols-1 gap-3 px-4 md:mt-4 md:grid-cols-2 md:gap-4 md:px-10 lg:px-12 2xl:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-3 px-4 md:mt-4 md:grid-cols-2 md:gap-4 md:px-0 2xl:grid-cols-3">
           {available.map((car) => (
             <CarCard key={car.id} car={car} wide onRemove={dropCard} />
           ))}
@@ -402,7 +418,8 @@ export default function HomePage() {
             ))}
           <div ref={sentinel} aria-hidden className="h-1" />
         </div>
-      </section>
+        </section>
+      </div>
 
       <section className="mt-7 px-4 md:mt-10 md:px-10 lg:px-12">
         <h2 className="flex items-center gap-2 text-[16px] font-extrabold leading-tight tracking-[-0.02em] md:text-[18px] lg:text-[20px]">
