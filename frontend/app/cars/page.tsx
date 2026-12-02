@@ -17,6 +17,31 @@ import type { Meta, Vehicle } from "@/lib/types";
 const PRICE_MAX = 100_000_000;
 const PAGE_SIZE = 6;
 
+const YEAR_OPTIONS = [
+  { value: "", label: "Any Year" },
+  ...Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i).map((y) => ({
+    value: String(y),
+    label: String(y),
+  })),
+];
+const FUEL_OPTIONS = [
+  { value: "", label: "Any Fuel" },
+  ...["Petrol", "Diesel", "Hybrid", "Electric"].map((f) => ({ value: f, label: f })),
+];
+const LOCATION_OPTIONS = [
+  { value: "", label: "Any location" },
+  ...["Kigali", "Huye", "Musanze", "Rubavu"].map((l) => ({ value: l, label: l })),
+];
+const POPULAR_FILTERS: { label: string; patch: Record<string, string> }[] = [
+  { label: "Automatic", patch: { transmission: "Automatic" } },
+  { label: "Diesel", patch: { fuel: "Diesel" } },
+  { label: "SUV", patch: { bodyType: "SUV" } },
+  { label: "Used", patch: { condition: "used" } },
+];
+// Frosted field styling shared by the filter sheet and the desktop panel.
+const glassField =
+  "mt-1 h-10 w-full rounded-xl border border-white/70 bg-white/70 px-3 text-[11.5px] font-medium backdrop-blur-xl shadow-[0_4px_16px_rgba(0,0,0,0.06)]";
+
 function CarsView() {
   const params = useSearchParams();
   const router = useRouter();
@@ -164,6 +189,15 @@ function CarsView() {
     router.push(`/cars?${next.toString()}`);
   };
 
+  const applyDraft = () =>
+    apply({
+      minPrice: draft.min ? String(draft.min) : undefined,
+      maxPrice: draft.max < PRICE_MAX ? String(draft.max) : undefined,
+      year: draft.year || undefined,
+      fuel: draft.fuel || undefined,
+      location: draft.location || undefined,
+    });
+
   const activeFilters = ["q", "condition", "fuel", "year", "location", "transmission", "bodyType", "minPrice", "maxPrice"]
     .map((key) => [key, params.get(key)] as const)
     .filter(([, value]) => Boolean(value));
@@ -294,7 +328,7 @@ function CarsView() {
           <button className={chip(!!maxPrice)} onClick={() => setPriceOpen((v) => !v)}>
             <Tag className="size-3.5" /> Price <ChevronDown className="size-3" />
           </button>
-          <button className={chip(sheet)} onClick={() => setSheet(true)}>
+          <button className={`${chip(sheet)} md:hidden`} onClick={() => setSheet(true)}>
             <SlidersHorizontal className="size-3.5" /> More Filters <ChevronDown className="size-3" />
           </button>
           <button className={chip(false)} onClick={openSaveSearch}>
@@ -321,6 +355,101 @@ function CarsView() {
           </div>
         )}
 
+        <div className="md:grid md:grid-cols-[280px_minmax(0,1fr)] md:items-start md:gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6">
+          {/* Desktop-only frosted filter panel; phones keep the bottom sheet. */}
+          <aside className="sticky top-20 hidden self-start md:block">
+            <div className="rounded-[26px] border border-white/60 bg-white/55 p-5 shadow-[0_18px_45px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-2xl backdrop-saturate-150">
+              <div className="flex items-center justify-between">
+                <p className="flex items-center gap-1.5 text-[12.5px] font-extrabold">
+                  <SlidersHorizontal className="size-4" /> More Filters
+                </p>
+                {activeFilters.length > 0 && (
+                  <button
+                    onClick={() => router.push("/cars")}
+                    className="text-[10px] font-bold text-ink/55 underline underline-offset-2"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+
+              <div className="mt-4">
+                <p className="text-[11px] font-bold">Price Range</p>
+                <p className="mt-1 text-[11px] text-ink/60">
+                  RWF {(draft.min / 1_000_000).toFixed(0)}M –{" "}
+                  {draft.max >= PRICE_MAX ? "100M+" : `${(draft.max / 1_000_000).toFixed(0)}M`}
+                </p>
+                <input
+                  type="range"
+                  min={0}
+                  max={PRICE_MAX}
+                  step={1_000_000}
+                  value={draft.max}
+                  onChange={(e) => setDraft({ ...draft, max: Number(e.target.value) })}
+                  className="mt-3 w-full accent-black"
+                  aria-label="Maximum price"
+                />
+              </div>
+
+              <div className="mt-4 space-y-3">
+                <label className="block text-[11px] font-bold">
+                  Year
+                  <GlassSelect
+                    value={draft.year}
+                    onChange={(v) => setDraft({ ...draft, year: v })}
+                    ariaLabel="Year"
+                    placeholder="Any Year"
+                    options={YEAR_OPTIONS}
+                    className={glassField}
+                  />
+                </label>
+                <label className="block text-[11px] font-bold">
+                  Fuel Type
+                  <GlassSelect
+                    value={draft.fuel}
+                    onChange={(v) => setDraft({ ...draft, fuel: v })}
+                    ariaLabel="Fuel type"
+                    placeholder="Any Fuel"
+                    options={FUEL_OPTIONS}
+                    className={glassField}
+                  />
+                </label>
+                <label className="block text-[11px] font-bold">
+                  Location
+                  <GlassSelect
+                    value={draft.location}
+                    onChange={(v) => setDraft({ ...draft, location: v })}
+                    ariaLabel="Location"
+                    placeholder="Any location"
+                    options={LOCATION_OPTIONS}
+                    className={glassField}
+                  />
+                </label>
+              </div>
+
+              <button
+                onClick={applyDraft}
+                className="mt-4 h-10 w-full rounded-full bg-ink text-[11.5px] font-bold text-white"
+              >
+                Apply Filters
+              </button>
+
+              <p className="mt-5 text-[11px] font-bold">Popular Filters</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {POPULAR_FILTERS.map((f) => (
+                  <button
+                    key={f.label}
+                    onClick={() => apply(f.patch)}
+                    className="rounded-full border border-ink/15 bg-white/60 px-2.5 py-1.5 text-[10.5px] font-medium transition hover:border-ink/40"
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </aside>
+
+          <div className="min-w-0">
         {offline && (
           <p className="mt-3 rounded-full bg-white px-3 py-1.5 text-center text-[9.5px] text-ink/60">
             Showing showroom examples — the API is offline
@@ -328,13 +457,13 @@ function CarsView() {
         )}
 
         {loading && visible.length === 0 ? (
-          <div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-56 animate-pulse rounded-2xl bg-white" />
             ))}
           </div>
         ) : visible.length ? (
-          <div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
             {visible.map((c) => (
               <CarCard key={c.id} car={c} onRemove={dropCard} />
             ))}
@@ -369,6 +498,8 @@ function CarsView() {
             )}
           </div>
         )}
+          </div>
+        </div>
 
         <div className="h-32 md:h-24" />
       </div>
@@ -440,14 +571,8 @@ function CarsView() {
                   onChange={(v) => setDraft({ ...draft, year: v })}
                   ariaLabel="Year"
                   placeholder="Any Year"
-                  options={[
-                    { value: "", label: "Any Year" },
-                    ...Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i).map((y) => ({
-                      value: String(y),
-                      label: String(y),
-                    })),
-                  ]}
-                  className="mt-1 h-10 w-full rounded-xl border border-white/70 bg-white/70 px-3 text-[11.5px] font-medium backdrop-blur-xl shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
+                  options={YEAR_OPTIONS}
+                  className={glassField}
 
                 />
               </label>
@@ -458,8 +583,8 @@ function CarsView() {
                   onChange={(v) => setDraft({ ...draft, fuel: v })}
                   ariaLabel="Fuel type"
                   placeholder="Any Fuel"
-                  options={[{ value: "", label: "Any Fuel" }, ...["Petrol", "Diesel", "Hybrid", "Electric"].map((f) => ({ value: f, label: f }))]}
-                  className="mt-1 h-10 w-full rounded-xl border border-white/70 bg-white/70 px-3 text-[11.5px] font-medium backdrop-blur-xl shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
+                  options={FUEL_OPTIONS}
+                  className={glassField}
 
                 />
               </label>
@@ -470,22 +595,14 @@ function CarsView() {
                   onChange={(v) => setDraft({ ...draft, location: v })}
                   ariaLabel="Location"
                   placeholder="Any location"
-                  options={[{ value: "", label: "Any location" }, ...["Kigali", "Huye", "Musanze", "Rubavu"].map((l) => ({ value: l, label: l }))]}
-                  className="mt-1 h-10 w-full rounded-xl border border-white/70 bg-white/70 px-3 text-[11.5px] font-medium backdrop-blur-xl shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
+                  options={LOCATION_OPTIONS}
+                  className={glassField}
 
                 />
               </label>
               <div className="flex items-end">
                 <button
-                  onClick={() =>
-                    apply({
-                      minPrice: draft.min ? String(draft.min) : undefined,
-                      maxPrice: draft.max < PRICE_MAX ? String(draft.max) : undefined,
-                      year: draft.year || undefined,
-                      fuel: draft.fuel || undefined,
-                      location: draft.location || undefined,
-                    })
-                  }
+                  onClick={applyDraft}
                   className="h-10 w-full rounded-full bg-ink text-[11.5px] font-bold text-white"
                 >
                   Apply Filters
@@ -495,12 +612,7 @@ function CarsView() {
 
             <p className="mt-6 text-[11px] font-bold">Popular Filters</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              {([
-                { label: "Automatic", patch: { transmission: "Automatic" } },
-                { label: "Diesel", patch: { fuel: "Diesel" } },
-                { label: "SUV", patch: { bodyType: "SUV" } },
-                { label: "Used", patch: { condition: "used" } },
-              ] as { label: string; patch: Record<string, string> }[]).map((f) => (
+              {POPULAR_FILTERS.map((f) => (
                 <button
                   key={f.label}
                   onClick={() => apply(f.patch as Record<string, string>)}
