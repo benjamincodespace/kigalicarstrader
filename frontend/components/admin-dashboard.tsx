@@ -11,7 +11,6 @@ import {
   Loader2,
   LogIn,
   MessageCircle,
-  MessageSquare,
   Phone,
   ShieldCheck,
   Trash2,
@@ -244,11 +243,10 @@ export function AdminDashboard() {
 
       <div className="px-3.5 pt-4 md:mx-auto md:max-w-[920px] md:px-6 md:pt-6">
         {error && <p className="mb-2 text-center text-[10.5px] text-red-600">{error}</p>}
-        <div className="grid grid-cols-3 gap-1.5 md:grid-cols-6 md:gap-3">
+        <div className="grid grid-cols-3 gap-1.5 md:grid-cols-5 md:gap-3">
           {[
             { icon: Users, v: dashboard?.users ?? 0, l: "Users" },
             { icon: Car, v: dashboard?.vehicles ?? 0, l: "Vehicles" },
-            { icon: MessageSquare, v: dashboard?.messages ?? 0, l: "Messages" },
             { icon: Check, v: dashboard?.soldVehicles ?? 0, l: "Sold" },
             { icon: ShieldCheck, v: dashboard?.pendingVehicles ?? 0, l: "Pending" },
             { icon: X, v: dashboard?.reports ?? 0, l: "Reports" },

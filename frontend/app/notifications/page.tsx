@@ -26,8 +26,6 @@ import type { NotificationItem } from "@/lib/types";
 
 const iconFor = (type: string) => {
   switch (type) {
-    case "message":
-      return MessageCircle;
     case "favorite":
     case "price_drop":
       return Heart;

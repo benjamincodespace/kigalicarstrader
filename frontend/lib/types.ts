@@ -193,8 +193,6 @@ export interface AdminDashboardStats {
   favorites: number;
   reports: number;
   pendingVehicles: number;
-  /** Not returned by the API since in-app messaging was removed. */
-  messages?: number;
 }
 
 export interface UploadParams {

@@ -95,7 +95,6 @@ export default function MessagesPage() {
 
       <div className="mx-auto w-full max-w-[720px] px-4 pt-4 md:px-6">
         <h1 className="text-[26px] font-extrabold tracking-[-0.03em]">Messages</h1>
-        <p className="mt-1 text-[12px] text-ink/55">Chat with buyers and sellers — or reach us on social media.</p>
 
         {/* Two channels per row, so all six fit in three short rows. */}
         <div className="mt-5 grid grid-cols-2 gap-2.5">

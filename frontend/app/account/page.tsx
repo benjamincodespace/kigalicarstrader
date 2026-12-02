@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Globe,
   Heart,
-  Headphones,
   LayoutGrid,
   LogOut,
   MessageCircle,
@@ -133,12 +132,11 @@ export default function AccountPage() {
             )}
           </div>
 
-          <div className="mt-5 grid grid-cols-4 gap-2">
+          <div className="mt-5 grid grid-cols-3 gap-2">
             {[
               { href: "/account#cars", label: "My Cars", sub: `(${activeCars.length})`, icon: Car },
               { href: "/analytics", label: "My Analytics", icon: BarChart3 },
               { href: "/favorites", label: "My Favorites", icon: Heart },
-              { href: "/messages", label: "Messages", icon: Headphones },
             ].map((a) => {
               const Icon = a.icon;
               return (
