@@ -21,7 +21,7 @@ const items: NavItem[] = [
   { href: "/cars", label: "Cars", icon: CarFront },
   { href: "/sell", label: "Sell", icon: CirclePlus, desktopIcon: Handshake, center: true },
   { href: "/messages", label: "Messages", icon: Send },
-  { href: "/account", label: "More", icon: Settings },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 // How long the page has to stand still before the bar slides back in.
@@ -93,9 +93,9 @@ export function BottomNav() {
   const active = (href: string) => {
     if (href === "/") return pathname === "/";
     if (href === "/cars") return pathname === "/cars" || pathname.startsWith("/cars/") && pathname !== "/sell";
-    if (href === "/account")
-      return ["/account", "/favorites", "/dislikes", "/notifications", "/analytics", "/admin"].some((p) =>
-        pathname.startsWith(p),
+    if (href === "/settings")
+      return ["/settings", "/account", "/favorites", "/dislikes", "/notifications", "/analytics", "/admin"].some(
+        (p) => pathname.startsWith(p),
       );
     return pathname.startsWith(href);
   };
