@@ -20,6 +20,7 @@ import { Logo } from "@/components/logo";
 import { GlassSelect } from "@/components/glass-select";
 import { api, ApiError, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useCurrency } from "@/lib/currency";
 import { waLink } from "@/lib/format";
 import type { VehicleImage } from "@/lib/types";
 
@@ -33,6 +34,7 @@ function priceValue(text: string) {
 
 export default function SellPage() {
   const { user, loading } = useAuth();
+  const { currency, toRwf } = useCurrency();
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -82,7 +84,7 @@ export default function SellPage() {
     if (!form.model.trim()) return "Enter the car model.";
     const year = Number(form.year.trim());
     if (!Number.isInteger(year) || year < 1950 || year > 2100) return "Enter a valid year between 1950 and 2100.";
-    if (form.price.trim() === "") return "Enter the asking price in RWF.";
+    if (form.price.trim() === "") return `Enter the asking price in ${currency}.`;
     if (priceValue(form.price) <= 0) return "Enter a price greater than zero.";
     if (form.description.length > 2000) return "The description must be 2000 characters or fewer.";
     return "";
@@ -101,7 +103,7 @@ export default function SellPage() {
         make: form.make.trim(),
         model: form.model.trim(),
         year: Number(form.year.trim()),
-        priceRwf: priceValue(form.price),
+        priceRwf: Math.round(toRwf(priceValue(form.price))),
         condition: form.condition,
         fuel: form.fuel || undefined,
         transmission: form.transmission,
@@ -299,15 +301,15 @@ export default function SellPage() {
             </label>
 
             <label className="flex h-10 items-center gap-2 rounded-full border border-ink/15 px-3">
-              <span className="text-[13px] font-bold">RWF</span>
+              <span className="text-[13px] font-bold">{currency}</span>
               <input
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value.replace(/[^\d]/g, "") })}
                 inputMode="numeric"
                 required
-                placeholder="Price (RWF) *"
+                placeholder={`Price (${currency}) *`}
                 className="min-w-0 flex-1 bg-transparent text-[11.5px] font-medium outline-none placeholder:text-ink/45"
-                aria-label="Price in RWF"
+                aria-label={`Price in ${currency}`}
               />
             </label>
           </div>

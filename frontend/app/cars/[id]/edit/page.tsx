@@ -15,6 +15,7 @@ import {
 import { GlassSelect } from "@/components/glass-select";
 import { api, ApiError, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useCurrency } from "@/lib/currency";
 import type { VehicleDetail, VehicleImage } from "@/lib/types";
 
 const FUELS = ["Petrol", "Diesel", "Hybrid", "Electric"];
@@ -25,6 +26,7 @@ export default function EditVehiclePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user, loading } = useAuth();
+  const { currency, rate, toRwf } = useCurrency();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [detail, setDetail] = useState<VehicleDetail | null>(null);
@@ -65,7 +67,7 @@ export default function EditVehiclePage() {
           make: v.make,
           model: v.model,
           year: String(v.year),
-          price: String(v.priceRwf),
+          price: String(Math.round(v.priceRwf * rate)),
           condition: v.condition,
           fuel: v.fuel ?? "",
           transmission: v.transmission ?? "Automatic",
@@ -131,7 +133,7 @@ export default function EditVehiclePage() {
         make: form.make.trim(),
         model: form.model.trim(),
         year: Number(form.year),
-        priceRwf: Number(form.price.replace(/[,\s]/g, "")),
+        priceRwf: Math.round(toRwf(Number(form.price.replace(/[,\s]/g, "")))),
         condition: form.condition,
         fuel: form.fuel || undefined,
         transmission: form.transmission,
@@ -229,7 +231,7 @@ export default function EditVehiclePage() {
               />
             </label>
             <label className={label}>
-              Price (RWF)
+              Price ({currency})
               <input
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value })}

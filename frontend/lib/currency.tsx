@@ -34,6 +34,10 @@ type CurrencyContextValue = {
   setCurrency: (code: CurrencyCode) => void;
   /** Formats an amount stored in RWF using the live rate. */
   format: (rwf: number) => string;
+  /** RWF → selected currency rate, e.g. 0.000675 for USD. */
+  rate: number;
+  /** Converts an amount typed in the selected currency back to RWF. */
+  toRwf: (amount: number) => number;
 };
 
 const CurrencyContext = createContext<CurrencyContextValue | null>(null);
@@ -92,17 +96,26 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     window.localStorage.setItem(CURRENCY_KEY, code);
   }, []);
 
+  const rate = rates[currency] || FALLBACK_RATES[currency];
+
   const format = useCallback(
     (rwf: number) => {
       const info = CURRENCIES.find((c) => c.code === currency) ?? CURRENCIES[0];
-      const rate = rates[currency] || FALLBACK_RATES[currency];
       const value = Math.round((Number.isFinite(rwf) ? rwf : 0) * rate);
       return `${info.symbol}${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value)}`;
     },
-    [currency, rates],
+    [currency, rate],
   );
 
-  const value = useMemo(() => ({ currency, setCurrency, format }), [currency, setCurrency, format]);
+  const toRwf = useCallback(
+    (amount: number) => (Number.isFinite(amount) ? amount / (rate || 1) : 0),
+    [rate],
+  );
+
+  const value = useMemo(
+    () => ({ currency, setCurrency, format, rate, toRwf }),
+    [currency, setCurrency, format, rate, toRwf],
+  );
 
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
 }

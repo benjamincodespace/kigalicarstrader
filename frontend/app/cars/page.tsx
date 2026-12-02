@@ -13,6 +13,7 @@ import { demoVehicles } from "@/lib/demo";
 import { localDislikeIDs } from "@/lib/dislikes";
 import { cachedList, listKey, prefetchSoon, put } from "@/lib/prefetch";
 import { FUEL_OPTIONS, LOCATION_OPTIONS, POPULAR_FILTERS, PRICE_MAX, YEAR_OPTIONS, glassField } from "@/lib/filters";
+import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import type { Meta, Vehicle } from "@/lib/types";
 
@@ -22,6 +23,7 @@ function CarsView() {
   const params = useSearchParams();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const { format } = useCurrency();
 
   const q = params.get("q") ?? "";
   const condition = params.get("condition") ?? "";
@@ -324,7 +326,7 @@ function CarsView() {
                 onClick={() => apply({ maxPrice: String(p) })}
                 className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[12px] font-medium hover:bg-black/5"
               >
-                Under RWF {(p / 1_000_000).toFixed(0)}M
+                Under {format(p)}
                 {Number(maxPrice) === p && <span className="size-1.5 rounded-full bg-ink" />}
               </button>
             ))}
@@ -452,7 +454,7 @@ function CarsView() {
             <div className="mt-5">
               <p className="text-[12px] font-bold">Price Range</p>
               <p className="mt-1 text-[11px] text-ink/60">
-                RWF {(draft.min / 1_000_000).toFixed(0)}M – {draft.max >= PRICE_MAX ? "100M+" : `${(draft.max / 1_000_000).toFixed(0)}M`}
+                {format(draft.min)} – {draft.max >= PRICE_MAX ? `${format(PRICE_MAX)}+` : format(draft.max)}
               </p>
               <input
                 type="range"

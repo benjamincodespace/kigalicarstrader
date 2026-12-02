@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { GlassSelect } from "./glass-select";
+import { useCurrency } from "@/lib/currency";
 import {
   FUEL_OPTIONS,
   LOCATION_OPTIONS,
@@ -30,6 +31,7 @@ type Props = {
 
 /** Frosted-glass filter card for desktop; phones keep the modal sheet. */
 export function MoreFiltersPanel({ initial, onApply, onClear, activeCount = 0 }: Props) {
+  const { format } = useCurrency();
   const [draft, setDraft] = useState({
     min: initial?.min ?? 0,
     max: initial?.max ?? PRICE_MAX,
@@ -66,8 +68,7 @@ export function MoreFiltersPanel({ initial, onApply, onClear, activeCount = 0 }:
       <div className="mt-4">
         <p className="text-[11px] font-bold">Price Range</p>
         <p className="mt-1 text-[11px] text-ink/60">
-          RWF {(draft.min / 1_000_000).toFixed(0)}M –{" "}
-          {draft.max >= PRICE_MAX ? "100M+" : `${(draft.max / 1_000_000).toFixed(0)}M`}
+          {format(draft.min)} – {draft.max >= PRICE_MAX ? `${format(PRICE_MAX)}+` : format(draft.max)}
         </p>
         <input
           type="range"
