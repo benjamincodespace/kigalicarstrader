@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Car, CirclePlus, Home, Send, Settings } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 
 const items = [
   { href: "/", label: "Home", icon: Home },
@@ -12,10 +14,50 @@ const items = [
   { href: "/account", label: "More", icon: Settings },
 ];
 
+// How long the page has to stand still before the bar slides back in.
+const REST_DELAY = 300;
+// Ignore the tiny scroll jitter a trackpad produces mid-gesture.
+const MIN_DELTA = 6;
+
 export function BottomNav() {
   const pathname = usePathname();
-  const hidden = pathname === "/login" || pathname === "/signup" || /^\/cars\/[a-f0-9]{24}$/.test(pathname);
-  if (hidden) return null;
+  const reduceMotion = useReducedMotion();
+  const [hidden, setHidden] = useState(false);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    let lastY = window.scrollY;
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastY;
+
+      if (Math.abs(delta) >= MIN_DELTA) {
+        lastY = y;
+        // Slide away while travelling down the page, come back on the way up.
+        if (delta > 0 && y > 96) setHidden(true);
+        else if (delta < 0) setHidden(false);
+      }
+
+      // The moment the page stops moving, the bar returns.
+      if (settle.current) clearTimeout(settle.current);
+      settle.current = setTimeout(() => setHidden(false), REST_DELAY);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (settle.current) clearTimeout(settle.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    setHidden(false);
+  }, [pathname]);
+
+  const hiddenRoute =
+    pathname === "/login" || pathname === "/signup" || /^\/cars\/[a-f0-9]{24}$/.test(pathname);
+  if (hiddenRoute) return null;
 
   const dark = pathname === "/";
   const active = (href: string) => {
@@ -29,8 +71,20 @@ export function BottomNav() {
   };
 
   return (
-    <nav
-      className={`fixed bottom-0 left-1/2 z-40 w-full max-w-[460px] -translate-x-1/2 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl backdrop-saturate-[1.8] sm:max-w-[600px] md:bottom-5 md:max-w-[600px] md:rounded-full md:border md:px-3 md:py-1 md:shadow-[0_12px_36px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.55)] ${
+    <motion.nav
+      initial={false}
+      animate={{
+        x: "-50%",
+        y: hidden && !reduceMotion ? "140%" : "0%",
+        opacity: hidden && !reduceMotion ? 0 : 1,
+        scale: hidden && !reduceMotion ? 0.96 : 1,
+      }}
+      transition={
+        reduceMotion
+          ? { duration: 0 }
+          : { type: "spring", stiffness: 420, damping: 34, mass: 0.9, opacity: { duration: 0.22 } }
+      }
+      className={`fixed bottom-0 left-1/2 z-40 w-full max-w-[460px] border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl backdrop-saturate-[1.8] will-change-transform sm:max-w-[600px] md:bottom-5 md:max-w-[600px] md:rounded-full md:border md:px-3 md:py-1 md:shadow-[0_12px_36px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.55)] ${
         dark ? "border-white/15 bg-ink/65" : "border-white/50 bg-white/60"
       }`}
     >
@@ -71,6 +125,6 @@ export function BottomNav() {
           );
         })}
       </div>
-    </nav>
+    </motion.nav>
   );
 }
