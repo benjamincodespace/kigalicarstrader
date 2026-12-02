@@ -128,11 +128,11 @@ export function BottomNav() {
               <span className="relative">
                 {item.center ? (
                   <span
-                    className={`grid size-[52px] place-items-center rounded-full bg-ink text-white shadow-[0_10px_26px_rgba(0,0,0,0.35)] ring-[5px] ring-white transition-transform active:scale-95 md:size-8 md:shadow-none md:ring-0 ${
+                    className={`grid size-[52px] place-items-center rounded-full bg-ink text-white shadow-[0_10px_26px_rgba(0,0,0,0.35)] ring-[5px] ring-white transition-transform active:scale-95 md:size-7 md:shadow-none md:ring-0 ${
                       dark ? "shadow-[0_10px_26px_rgba(0,0,0,0.6)] ring-white/85 md:shadow-none md:ring-0" : ""
                     }`}
                   >
-                    <Icon className="size-7" strokeWidth={2} />
+                    <Icon className="size-7 md:size-[15px]" strokeWidth={2} />
                   </span>
                 ) : (
                   <Icon className="size-[21px] md:size-[20px]" strokeWidth={isActive ? 2.4 : 1.9} />
