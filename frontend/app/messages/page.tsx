@@ -72,7 +72,7 @@ const CHANNELS: Channel[] = [
 
 export default function MessagesPage() {
   return (
-    <main className="app-column min-h-screen bg-[#F4F4F5] pb-28">
+    <main className="app-column min-h-screen bg-[#F4F4F5] pb-32 md:pb-36">
       <header className="relative bg-ink pb-11 pt-4 text-white">
         <div className="mx-auto flex w-full max-w-[880px] items-center justify-between px-4 md:px-6">
           <Link href="/account" aria-label="Open menu" className="grid size-9 place-items-center">
@@ -123,10 +123,6 @@ export default function MessagesPage() {
             );
           })}
         </div>
-
-        <p className="mt-3 px-1 text-center text-[10.5px] leading-snug text-ink/45">
-          In-app chat between buyers and sellers is being rebuilt and will return here.
-        </p>
       </div>
     </main>
   );

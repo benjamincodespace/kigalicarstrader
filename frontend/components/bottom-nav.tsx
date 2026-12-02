@@ -30,7 +30,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className={`fixed bottom-0 left-1/2 z-40 w-full max-w-[460px] -translate-x-1/2 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl backdrop-saturate-[1.8] sm:max-w-[600px] md:bottom-5 md:max-w-[600px] md:rounded-full md:border md:px-3 md:py-1.5 md:shadow-[0_12px_36px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.55)] ${
+      className={`fixed bottom-0 left-1/2 z-40 w-full max-w-[460px] -translate-x-1/2 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl backdrop-saturate-[1.8] sm:max-w-[600px] md:bottom-5 md:max-w-[600px] md:rounded-full md:border md:px-3 md:py-1 md:shadow-[0_12px_36px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.55)] ${
         dark ? "border-white/15 bg-ink/65" : "border-white/50 bg-white/60"
       }`}
     >
@@ -42,8 +42,8 @@ export function BottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition md:gap-1.5 md:py-3.5 md:text-[11.5px] ${
-                item.center ? "-mt-7 md:-mt-10" : ""
+              className={`relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition md:py-2 md:text-[10.5px] ${
+                item.center ? "-mt-7 md:-mt-9" : ""
               } ${
                 dark ? (isActive ? "text-white" : "text-white/60") : isActive ? "text-ink" : "text-ink/60"
               }`}
@@ -51,19 +51,19 @@ export function BottomNav() {
               <span className="relative">
                 {item.center ? (
                   <span
-                    className={`grid size-[52px] place-items-center rounded-full bg-ink text-white shadow-[0_10px_26px_rgba(0,0,0,0.35)] ring-[5px] ring-white transition-transform active:scale-95 md:size-[56px] ${
+                    className={`grid size-[52px] place-items-center rounded-full bg-ink text-white shadow-[0_10px_26px_rgba(0,0,0,0.35)] ring-[5px] ring-white transition-transform active:scale-95 md:size-[48px] ${
                       dark ? "shadow-[0_10px_26px_rgba(0,0,0,0.6)] ring-white/85" : ""
                     }`}
                   >
                     <Icon className="size-7" strokeWidth={2} />
                   </span>
                 ) : (
-                  <Icon className="size-[21px] md:size-[23px]" strokeWidth={isActive ? 2.4 : 1.9} />
+                  <Icon className="size-[21px] md:size-[20px]" strokeWidth={isActive ? 2.4 : 1.9} />
                 )}
               </span>
               <span>{item.label}</span>
               <span
-                className={`absolute bottom-1.5 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-full md:bottom-2 ${
+                className={`absolute bottom-1.5 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-full md:bottom-[3px] ${
                   isActive ? (dark ? "bg-white" : "bg-ink") : "bg-transparent"
                 }`}
               />
