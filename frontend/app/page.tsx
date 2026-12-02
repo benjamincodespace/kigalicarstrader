@@ -267,17 +267,18 @@ export default function HomePage() {
           </button>
         </form>
 
-        <div className="mt-4 grid grid-cols-4 gap-2 md:mx-auto md:mt-5 md:max-w-[720px] md:gap-4">
+        {/* Quick categories are a phone affordance; tablet and desktop drop them. */}
+        <div className="mt-3 grid grid-cols-4 gap-1.5 md:hidden">
           {categories.map((c) => {
             const Icon = c.icon;
             return (
               <Link
                 key={c.label}
                 href={c.href}
-                className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-white px-1 py-3.5 text-ink transition hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] md:gap-3 md:py-5 lg:py-6"
+                className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white px-1 py-2 text-ink transition active:scale-[0.98]"
               >
-                <Icon className="size-7 md:size-8 lg:size-9" strokeWidth={1.9} />
-                <span className="text-center text-[10.5px] font-bold leading-tight md:text-[11.5px] lg:text-[12.5px]">
+                <Icon className="size-5" strokeWidth={1.9} />
+                <span className="text-center text-[9px] font-bold leading-tight">
                   {c.label}
                 </span>
               </Link>
