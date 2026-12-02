@@ -9,7 +9,8 @@ import {
   Gauge,
   ImagePlus,
   Loader2,
-  Lock,
+  MessageCircle,
+  Phone,
   Send,
   ShieldCheck,
   Tag,
@@ -19,6 +20,7 @@ import { Logo } from "@/components/logo";
 import { GlassSelect } from "@/components/glass-select";
 import { api, ApiError, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { waLink } from "@/lib/format";
 import type { VehicleImage } from "@/lib/types";
 
 const MAKES = ["Toyota", "Mercedes-Benz", "BMW", "Honda", "Nissan", "Land Rover", "Hyundai", "Volkswagen", "Mazda", "Suzuki"];
@@ -116,18 +118,72 @@ export default function SellPage() {
     }
   }
 
-  if (!loading && !user) {
+  // Listings are published by the admin team only.
+  if (!loading && user?.role !== "admin") {
     return (
-      <main className="app-column flex min-h-screen flex-col items-center justify-center px-6 text-center">
-        <Lock className="size-10" />
-        <h1 className="mt-4 text-2xl font-extrabold">Log in to sell your car</h1>
-        <p className="mt-2 text-sm text-ink/60">Buyers will contact you on your phone number.</p>
-        <Link href="/login?redirect=/sell" className="mt-5 rounded-full bg-ink px-6 py-2.5 text-sm font-bold text-white">
-          Login
-        </Link>
-        <Link href="/signup" className="mt-2 rounded-full border border-ink px-6 py-2.5 text-sm font-bold">
-          Sign up
-        </Link>
+      <main className="app-column-dark relative min-h-screen overflow-hidden pb-28 text-white">
+        <section className="relative min-h-[250px] md:min-h-[300px]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/hero-cars.jpg"
+            alt=""
+            className="absolute inset-0 h-[250px] w-full object-cover object-[70%_center] opacity-80 md:h-[300px]"
+          />
+          <div className="absolute inset-0 h-[250px] bg-[linear-gradient(90deg,rgba(0,0,0,0.96)_0%,rgba(0,0,0,0.86)_45%,rgba(0,0,0,0.25)_100%)] md:h-[300px]" />
+          <div className="relative px-4 pb-4 pt-4 md:px-10 md:pb-8 md:pt-6">
+            <Logo size="sm" />
+            <div className="mt-6 max-w-[260px] md:mt-10 md:max-w-[420px]">
+              <h1 className="text-[32px] font-extrabold leading-[0.98] tracking-[-0.04em] md:text-[44px]">
+                Sell Your Car
+                <br />
+                With Our Team!
+              </h1>
+              <p className="mt-2 text-[12.5px] leading-snug text-white/85">
+                Our admin team publishes every listing for you.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div className="px-4 md:mx-auto md:max-w-[520px] md:px-6">
+          <div className="-mt-4 rounded-2xl bg-white p-4 text-ink sm:p-5">
+            <h2 className="text-[17px] font-extrabold leading-none">Want to add your car?</h2>
+            <p className="mt-2 text-[11.5px] leading-snug text-ink/60">
+              Cars are posted by the Kigali Car&apos;s Trade admin team. Call us or send a WhatsApp message with your car
+              details and photos, and we will publish the listing for you.
+            </p>
+
+            <a
+              href={`tel:+250780439778`}
+              className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-white"
+            >
+              <Phone className="size-4" strokeWidth={2.4} /> Call on phone
+            </a>
+            <a
+              href={waLink("+250780439778", "Hi Kigali Car's Trade! I want to sell my car.")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-ink text-[13px] font-bold"
+            >
+              <MessageCircle className="size-4" strokeWidth={2.4} /> Chat on WhatsApp
+            </a>
+            <p className="mt-2 text-center text-[10.5px] text-ink/50">0780 439 778</p>
+
+            <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#F4F4F5] px-3 py-2.5">
+              <ShieldCheck className="size-4 shrink-0" />
+              <p className="text-[9.5px] leading-tight text-ink/70">
+                Every car is checked and posted by the KIGALI CAR&apos;S TRADE team
+              </p>
+            </div>
+          </div>
+
+          <p className="mt-4 text-center text-[10.5px] text-white/60">
+            Already the administrator?{" "}
+            <Link href="/login?redirect=/sell" className="font-bold text-white underline underline-offset-2">
+              Log in
+            </Link>
+          </p>
+        </div>
       </main>
     );
   }

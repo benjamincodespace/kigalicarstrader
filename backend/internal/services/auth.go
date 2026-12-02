@@ -62,6 +62,49 @@ func (s *Service) SignUp(ctx context.Context, name, phone, password string) (*Se
 	return &Session{User: public, Token: token}, nil
 }
 
+// CreateAccount is the only path that creates accounts now: an administrator
+// adds sellers or other admins from the admin console.
+func (s *Service) CreateAccount(ctx context.Context, name, phone, password, role string) (*models.User, error) {
+	name = strings.TrimSpace(name)
+	if len([]rune(name)) < 2 || len([]rune(name)) > 80 {
+		return nil, ErrInvalid
+	}
+	normalized := utils.NormalizePhone(phone)
+	if normalized == "" {
+		return nil, ErrInvalid
+	}
+	if len(password) < 8 || len(password) > 100 {
+		return nil, ErrInvalid
+	}
+	if role == "" {
+		role = models.RoleUser
+	}
+	if role != models.RoleUser && role != models.RoleAdmin {
+		return nil, ErrInvalid
+	}
+
+	hash, err := utils.HashPassword(password)
+	if err != nil {
+		return nil, err
+	}
+
+	u := &models.User{
+		Name:         name,
+		Phone:        normalized,
+		PasswordHash: hash,
+		Role:         role,
+		Language:     "en",
+		Currency:     "RWF",
+	}
+	if err := s.Store.CreateUser(ctx, u); err != nil {
+		if repositories.IsDuplicateKey(err) {
+			return nil, ErrConflict
+		}
+		return nil, err
+	}
+	return u, nil
+}
+
 func (s *Service) LogIn(ctx context.Context, phone, password string) (*Session, error) {
 	normalized := utils.NormalizePhone(phone)
 	if normalized == "" {
@@ -76,6 +119,11 @@ func (s *Service) LogIn(ctx context.Context, phone, password string) (*Session, 
 	}
 	if !utils.CheckPassword(u.PasswordHash, password) {
 		return nil, ErrInvalid
+	}
+	// The marketplace is run by the admin team: visitor accounts cannot hold a
+	// session, so only administrators may sign in.
+	if u.Role != models.RoleAdmin {
+		return nil, ErrForbidden
 	}
 	token, err := utils.SignToken(s.Cfg.JWTSecret, u.ID.Hex(), u.Role, utils.ScopeSession, s.Cfg.JWTTTL)
 	if err != nil {

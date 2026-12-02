@@ -145,6 +145,8 @@ export const api = {
   adminUsers: (q = "") => request<PublicUser[]>(`/admin/users?pageSize=20${q ? `&q=${encodeURIComponent(q)}` : ""}`),
   adminVerifyUser: (id: string, verified: boolean) =>
     request<PublicUser>(`/admin/users/${id}/verify`, { method: "PATCH", body: JSON.stringify({ verified }) }),
+  adminCreateUser: (input: { name: string; phone: string; password: string; role: string }) =>
+    request<PublicUser>("/admin/users", { method: "POST", body: JSON.stringify(input) }),
 
   // comments & reviews
   comments: (vehicleId: string, page = 1, pageSize = 10) =>

@@ -53,7 +53,8 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	api.GET("/vehicles/:id", optional, h.GetVehicle)
 	api.GET("/vehicles/:id/comments", h.ListComments)
 	api.POST("/vehicles/:id/contact", optional, h.RecordContact)
-	me.POST("/vehicles", h.CreateVehicle)
+	// Only the admin team publishes listings.
+	me.POST("/vehicles", adminOnly, h.CreateVehicle)
 	me.PATCH("/vehicles/:id", h.UpdateVehicle)
 	me.DELETE("/vehicles/:id", h.DeleteVehicle)
 	me.PATCH("/vehicles/:id/sold", h.MarkVehicleSold)
@@ -113,6 +114,7 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	admin.GET("/reports", h.AdminReports)
 	admin.PATCH("/reports/:id", h.AdminResolveReport)
 	admin.PATCH("/users/:id/verify", h.AdminSetUserVerified)
+	admin.POST("/users", h.AdminCreateUser)
 
 	r.NoRoute(func(c *gin.Context) {
 		utils.Fail(c, http.StatusNotFound, "not_found", "Endpoint not found")

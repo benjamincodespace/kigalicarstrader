@@ -27,6 +27,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const { data } = await api.me();
+      // Only administrators hold a session now: drop anything else.
+      if (data.role !== "admin") {
+        clearSessionToken();
+        setUser(null);
+        void api.logout().catch(() => undefined);
+        return;
+      }
       setUser(data);
       cacheUser(data);
     } catch (err) {
@@ -53,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Show the last known account immediately (avoids flashing the signed-out
     // UI on a slow API); /users/me confirms or clears it right after.
     const cached = cachedUser<PublicUser>();
-    if (cached) setUser(cached);
+    if (cached?.role === "admin") setUser(cached);
     void refresh();
   }, [refresh]);
 

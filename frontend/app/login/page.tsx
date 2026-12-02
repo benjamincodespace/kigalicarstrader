@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Lock, LogIn, Phone, UserPlus } from "lucide-react";
+import { Eye, EyeOff, Lock, LogIn, Phone, ShieldCheck } from "lucide-react";
 import { AuthShell } from "@/components/auth-shell";
 import { useAuth } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 
 function LoginForm() {
-  const { signIn } = useAuth();
+  const { signIn, signOut } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
-  const redirect = params.get("redirect") ?? "/";
+  const redirect = params.get("redirect") ?? "/admin";
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -23,7 +23,12 @@ function LoginForm() {
     setError("");
     setBusy(true);
     try {
-      await signIn(String(data.get("phone")), String(data.get("password")));
+      const signed = await signIn(String(data.get("phone")), String(data.get("password")));
+      if (signed.role !== "admin") {
+        await signOut();
+        setError("Only administrators can sign in.");
+        return;
+      }
       router.push(redirect);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not log in. Is the API running?");
@@ -34,10 +39,10 @@ function LoginForm() {
 
   return (
     <AuthShell
-      heading="Welcome Back!"
-      subtitle="Login to continue your car journey in Kigali."
+      heading="Admin Login"
+      subtitle="Only the Kigali Car's Trade administrator team can sign in."
       title="Login"
-      text="Enter your credentials"
+      text="Enter your admin credentials"
       icon={Lock}
     >
       <form onSubmit={submit} className="space-y-2.5">
@@ -80,18 +85,9 @@ function LoginForm() {
           <LogIn className="size-4" strokeWidth={2.4} /> {busy ? "Logging in…" : "Login"}
         </button>
 
-        <div className="flex items-center gap-3 py-1">
-          <span className="h-px flex-1 bg-ink/10" />
-          <span className="text-[10.5px] text-ink/55">Don&apos;t have an account?</span>
-          <span className="h-px flex-1 bg-ink/10" />
-        </div>
-
-        <Link
-          href="/signup"
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-ink text-[13px] font-bold"
-        >
-          <UserPlus className="size-4" strokeWidth={2.4} /> Sign Up
-        </Link>
+        <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-[10.5px] text-ink/55">
+          <ShieldCheck className="size-3.5" /> Administrator accounts only
+        </p>
 
         <Link href="/forgot-password" className="block text-center text-[10.5px] font-medium text-ink/60 underline underline-offset-2">
           Forgot your password?

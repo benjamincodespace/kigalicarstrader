@@ -1,12 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, BadgeCheck, Car, Check, Flag, Loader2, MessageSquare, ShieldCheck, Trash2, Users, X } from "lucide-react";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Car,
+  Check,
+  Flag,
+  Loader2,
+  LogIn,
+  MessageCircle,
+  MessageSquare,
+  Phone,
+  ShieldCheck,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { formatRwf, timeAgo } from "@/lib/format";
+import { formatRwf, timeAgo, waLink } from "@/lib/format";
 import { confirmGlass } from "@/lib/glass-dialog";
 import type { PublicUser, ReportItem, Vehicle } from "@/lib/types";
 
@@ -22,14 +37,19 @@ interface Dashboard {
 }
 
 export function AdminDashboard() {
-  const pathname = usePathname();
-  const { user, loading } = useAuth();
+  const { user, loading, signIn, signOut } = useAuth();
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [people, setPeople] = useState<PublicUser[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const [gatePhone, setGatePhone] = useState("");
+  const [gatePassword, setGatePassword] = useState("");
+  const [gateError, setGateError] = useState("");
+  const [gateBusy, setGateBusy] = useState(false);
+  const [newUser, setNewUser] = useState({ name: "", phone: "", password: "", role: "user" });
+  const [userNotice, setUserNotice] = useState("");
 
   useEffect(() => {
     if (!user || user.role !== "admin") return;
@@ -118,15 +138,117 @@ export function AdminDashboard() {
     }
   }
 
+  async function gateSignIn(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setGateError("");
+    setGateBusy(true);
+    try {
+      const signed = await signIn(gatePhone, gatePassword);
+      if (signed.role !== "admin") {
+        await signOut();
+        setGateError("Only administrators can sign in.");
+      }
+    } catch (err) {
+      setGateError(err instanceof ApiError ? err.message : "Could not sign in. Is the API running?");
+    } finally {
+      setGateBusy(false);
+    }
+  }
+
+  async function addUser(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setUserNotice("");
+    setBusy("new-user");
+    try {
+      const { data } = await api.adminCreateUser(newUser);
+      setPeople((prev) => [data, ...prev]);
+      setNewUser({ name: "", phone: "", password: "", role: "user" });
+      setUserNotice("Account created.");
+    } catch (err) {
+      setUserNotice(err instanceof ApiError ? err.message : "Could not create the account");
+    } finally {
+      setBusy("");
+    }
+  }
+
   if (!loading && (!user || user.role !== "admin")) {
     return (
-      <main className="app-column flex min-h-screen flex-col items-center justify-center px-6 text-center">
-        <ShieldCheck className="size-9" />
-        <h1 className="mt-4 text-xl font-extrabold">Admins only</h1>
-        <p className="mt-2 text-[12px] text-ink/60">Sign in with an administrator account to moderate listings.</p>
-        <Link href={`/login?redirect=${pathname}`} className="mt-4 rounded-full bg-ink px-5 py-2.5 text-xs font-bold text-white">
-          Login
-        </Link>
+      <main className="app-column flex min-h-screen flex-col justify-center px-5 py-10">
+        <div className="mx-auto w-full max-w-[360px]">
+          <div className="flex flex-col items-center text-center">
+            <span className="grid size-12 place-items-center rounded-full bg-ink text-white">
+              <ShieldCheck className="size-6" />
+            </span>
+            <h1 className="mt-3 text-xl font-extrabold">Admin sign in</h1>
+            <p className="mt-1 text-[11.5px] text-ink/60">
+              Only the Kigali Car&apos;s Trade administrator team can open this page.
+            </p>
+          </div>
+
+          <form onSubmit={gateSignIn} className="mt-4 space-y-2.5">
+            <label className="flex h-11 items-center gap-2.5 rounded-full bg-[#F1F1F2] px-4">
+              <Phone className="size-4 shrink-0" strokeWidth={2.2} />
+              <span className="h-4 w-px bg-ink/15" />
+              <input
+                value={gatePhone}
+                onChange={(e) => setGatePhone(e.target.value)}
+                type="tel"
+                required
+                autoComplete="tel"
+                placeholder="Telephone Number"
+                className="min-w-0 flex-1 bg-transparent text-[12px] outline-none placeholder:text-ink/45"
+              />
+            </label>
+            <label className="flex h-11 items-center gap-2.5 rounded-full bg-[#F1F1F2] px-4">
+              <ShieldCheck className="size-4 shrink-0" strokeWidth={2.2} />
+              <span className="h-4 w-px bg-ink/15" />
+              <input
+                value={gatePassword}
+                onChange={(e) => setGatePassword(e.target.value)}
+                type="password"
+                required
+                autoComplete="current-password"
+                placeholder="Password"
+                className="min-w-0 flex-1 bg-transparent text-[12px] outline-none placeholder:text-ink/45"
+              />
+            </label>
+
+            {gateError && <p role="alert" className="px-2 text-center text-[11px] font-medium text-red-600">{gateError}</p>}
+
+            <button
+              type="submit"
+              disabled={gateBusy}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-white disabled:opacity-60"
+            >
+              <LogIn className="size-4" strokeWidth={2.4} /> {gateBusy ? "Signing in…" : "Sign in as admin"}
+            </button>
+          </form>
+
+          <p className="mt-3 text-center text-[10.5px] text-ink/55">
+            Accounts are created by the admin. Need access?
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <a
+              href="tel:+250780439778"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-full border border-ink/20 text-[10.5px] font-bold"
+            >
+              <Phone className="size-3.5" /> Call
+            </a>
+            <a
+              href={waLink("+250780439778", "Hi Kigali Car's Trade! I need admin access.")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-full border border-ink/20 text-[10.5px] font-bold"
+            >
+              <MessageCircle className="size-3.5" /> WhatsApp
+            </a>
+          </div>
+          <p className="mt-3 text-center text-[10px] text-ink/40">
+            <Link href="/" className="underline underline-offset-2">
+              Back to marketplace
+            </Link>
+          </p>
+        </div>
       </main>
     );
   }
@@ -162,6 +284,13 @@ export function AdminDashboard() {
             );
           })}
         </div>
+
+        <Link
+          href="/sell"
+          className="mt-3 flex h-10 items-center justify-center gap-2 rounded-full bg-ink text-[11.5px] font-bold text-white"
+        >
+          <Car className="size-4" /> Add a car
+        </Link>
 
         <p className="mb-2 mt-4 text-[12px] font-extrabold">Moderate Listings</p>
         <div className="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0">
@@ -252,6 +381,66 @@ export function AdminDashboard() {
             <p className="rounded-2xl bg-white p-6 text-center text-[11px] text-ink/50">No open reports.</p>
           )}
         </div>
+
+        <p className="mb-2 mt-4 flex items-center gap-1.5 text-[12px] font-extrabold">
+          <UserPlus className="size-3.5" /> Add Account
+        </p>
+        <form onSubmit={addUser} className="rounded-2xl bg-white p-3">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <input
+              value={newUser.name}
+              onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
+              required
+              minLength={2}
+              placeholder="Full name"
+              className="h-10 rounded-full border border-ink/15 px-3.5 text-[11.5px] outline-none placeholder:text-ink/45"
+            />
+            <input
+              value={newUser.phone}
+              onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })}
+              type="tel"
+              required
+              placeholder="Phone (07…)"
+              className="h-10 rounded-full border border-ink/15 px-3.5 text-[11.5px] outline-none placeholder:text-ink/45"
+            />
+            <input
+              value={newUser.password}
+              onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+              type="password"
+              required
+              minLength={8}
+              placeholder="Password (min 8)"
+              className="h-10 rounded-full border border-ink/15 px-3.5 text-[11.5px] outline-none placeholder:text-ink/45"
+            />
+            <div className="flex items-center gap-1 rounded-full bg-[#F4F4F5] p-1">
+              {(["user", "admin"] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setNewUser({ ...newUser, role: r })}
+                  className={`h-8 flex-1 rounded-full text-[10.5px] font-bold capitalize ${
+                    newUser.role === r ? "bg-ink text-white" : "text-ink/60"
+                  }`}
+                >
+                  {r === "user" ? "Seller" : "Admin"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={busy === "new-user"}
+            className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-ink text-[11.5px] font-bold text-white disabled:opacity-50"
+          >
+            {busy === "new-user" ? <Loader2 className="size-3.5 animate-spin" /> : <UserPlus className="size-3.5" />} Create
+            account
+          </button>
+          {userNotice && (
+            <p className={`mt-2 text-center text-[10px] font-medium ${userNotice === "Account created." ? "text-emerald-600" : "text-red-600"}`}>
+              {userNotice}
+            </p>
+          )}
+        </form>
 
         <p className="mb-2 mt-4 text-[12px] font-extrabold">Verified Accounts</p>
         <div className="space-y-1.5">

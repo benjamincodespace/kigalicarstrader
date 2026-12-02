@@ -23,25 +23,30 @@ func (h *Handler) clearSession(c *gin.Context) {
 	c.SetCookie(sessionCookie, "", -1, "/", "", h.Cfg.IsProduction(), true)
 }
 
-type signupRequest struct {
-	Name     string `json:"name" binding:"required,min=2,max=80"`
-	Phone    string `json:"phone" binding:"required"`
-	Password string `json:"password" binding:"required,min=8,max=100"`
+// Signup is closed to the public: accounts are created by an administrator
+// from the admin console, so a visitor can never register.
+func (h *Handler) Signup(c *gin.Context) {
+	utils.Fail(c, http.StatusForbidden, "signup_disabled", "Accounts are created by the Kigali Car's Trade administrator")
 }
 
-func (h *Handler) Signup(c *gin.Context) {
-	var req signupRequest
+// AdminCreateUser adds an account (seller or admin) from the admin console.
+func (h *Handler) AdminCreateUser(c *gin.Context) {
+	var req struct {
+		Name     string `json:"name" binding:"required,min=2,max=80"`
+		Phone    string `json:"phone" binding:"required"`
+		Password string `json:"password" binding:"required,min=8,max=100"`
+		Role     string `json:"role"`
+	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		utils.InvalidInput(c, "Name, phone number and a password of at least 8 characters are required")
 		return
 	}
-	session, err := h.Svc.SignUp(c.Request.Context(), req.Name, req.Phone, req.Password)
+	u, err := h.Svc.CreateAccount(c.Request.Context(), req.Name, req.Phone, req.Password, req.Role)
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	h.setSession(c, session.Token)
-	utils.Created(c, session)
+	utils.Created(c, u.ToPublic(true))
 }
 
 type loginRequest struct {
@@ -59,6 +64,10 @@ func (h *Handler) Login(c *gin.Context) {
 	if err != nil {
 		if err == services.ErrInvalid {
 			utils.Fail(c, http.StatusUnauthorized, "invalid_credentials", "Wrong phone number or password")
+			return
+		}
+		if err == services.ErrForbidden {
+			utils.Fail(c, http.StatusForbidden, "admin_only", "Only administrators can sign in")
 			return
 		}
 		fail(c, err)
