@@ -386,9 +386,11 @@ export default function HomePage() {
           )}
       </section>
 
-      <div className="mt-7 md:mt-10 md:grid md:grid-cols-[280px_minmax(0,1fr)] md:items-start md:gap-5 md:px-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6 lg:px-12">
-        {/* Same frosted filter card as the All Cars page; phones keep the tile. */}
-        <aside className="sticky top-20 hidden self-start md:block">
+      <div className="mt-7 md:mt-10 md:grid md:grid-cols-[280px_minmax(0,1fr)] md:gap-5 md:pl-0 md:pr-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6 lg:pr-12">
+        {/* Same frosted filter card as the All Cars page, flush left and pinned
+            while the feed scrolls; phones keep the tile. */}
+        <aside className="hidden md:block">
+          <div className="sticky top-20">
           <MoreFiltersPanel
             onApply={(patch) => {
               const qs = new URLSearchParams();
@@ -398,6 +400,7 @@ export default function HomePage() {
               router.push(`/cars${qs.size ? `?${qs}` : ""}`);
             }}
           />
+          </div>
         </aside>
         <section className="min-w-0">
         <div className="flex items-end justify-between px-4 md:px-0">

@@ -331,9 +331,11 @@ function CarsView() {
           </div>
         )}
 
-        <div className="md:grid md:grid-cols-[280px_minmax(0,1fr)] md:items-start md:gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6">
-          {/* Desktop-only frosted filter panel; phones keep the bottom sheet. */}
-          <aside className="sticky top-20 hidden self-start md:block">
+        <div className="md:-ml-6 md:grid md:grid-cols-[280px_minmax(0,1fr)] md:gap-5 lg:-ml-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6">
+          {/* Desktop-only frosted filter panel, flush left and pinned while the
+              listings scroll; phones keep the bottom sheet. */}
+          <aside className="hidden md:block">
+            <div className="sticky top-20">
             <MoreFiltersPanel
               key={params.toString()}
               initial={{
@@ -347,6 +349,7 @@ function CarsView() {
               onClear={() => router.push("/cars")}
               activeCount={activeFilters.length}
             />
+            </div>
           </aside>
 
           <div className="min-w-0">
