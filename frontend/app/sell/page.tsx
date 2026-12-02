@@ -24,6 +24,11 @@ import type { VehicleImage } from "@/lib/types";
 const MAKES = ["Toyota", "Mercedes-Benz", "BMW", "Honda", "Nissan", "Land Rover", "Hyundai", "Volkswagen", "Mazda", "Suzuki"];
 const FUELS = ["Petrol", "Diesel", "Hybrid", "Electric"];
 
+// Keeps only the digits, so "5,500,000" or "RWF 5 500 000" all parse the same.
+function priceValue(text: string) {
+  return Number(text.replace(/[^\d]/g, "") || 0);
+}
+
 export default function SellPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -70,15 +75,31 @@ export default function SellPage() {
     }
   }
 
+  function validate(): string {
+    if (!form.make.trim()) return "Choose the car brand.";
+    if (!form.model.trim()) return "Enter the car model.";
+    const year = Number(form.year.trim());
+    if (!Number.isInteger(year) || year < 1950 || year > 2100) return "Enter a valid year between 1950 and 2100.";
+    if (form.price.trim() === "") return "Enter the asking price in RWF.";
+    if (priceValue(form.price) <= 0) return "Enter a price greater than zero.";
+    if (form.description.length > 2000) return "The description must be 2000 characters or fewer.";
+    return "";
+  }
+
   async function publish() {
+    const problem = validate();
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setError("");
     setBusy(true);
     try {
       const { data } = await api.createVehicle({
-        make: form.make,
-        model: form.model,
-        year: Number(form.year),
-        priceRwf: Number(form.price.replace(/[,\\s]/g, "")),
+        make: form.make.trim(),
+        model: form.model.trim(),
+        year: Number(form.year.trim()),
+        priceRwf: priceValue(form.price),
         condition: form.condition,
         fuel: form.fuel || undefined,
         transmission: form.transmission,
@@ -217,9 +238,9 @@ export default function SellPage() {
               <Tag className="size-4 shrink-0" strokeWidth={2} />
               <input
                 value={form.year}
-                onChange={(e) => setForm({ ...form, year: e.target.value })}
+                onChange={(e) => setForm({ ...form, year: e.target.value.replace(/[^\d]/g, "") })}
                 inputMode="numeric"
-                placeholder="Year (e.g. 2020)"
+                placeholder="Year (e.g. 2020) *"
                 className="min-w-0 flex-1 bg-transparent text-[11.5px] font-medium outline-none placeholder:text-ink/45"
                 aria-label="Year"
               />
@@ -254,11 +275,12 @@ export default function SellPage() {
               <span className="text-[13px] font-bold">RWF</span>
               <input
                 value={form.price}
-                onChange={(e) => setForm({ ...form, price: e.target.value })}
+                onChange={(e) => setForm({ ...form, price: e.target.value.replace(/[^\d]/g, "") })}
                 inputMode="numeric"
-                placeholder="Price (RWF)"
+                required
+                placeholder="Price (RWF) *"
                 className="min-w-0 flex-1 bg-transparent text-[11.5px] font-medium outline-none placeholder:text-ink/45"
-                aria-label="Price"
+                aria-label="Price in RWF"
               />
             </label>
           </div>
@@ -291,7 +313,7 @@ export default function SellPage() {
           {/* Step 3: Publish Ad */}
           <button
             onClick={publish}
-            disabled={busy || !form.make || !form.model || !form.year || !form.price}
+            disabled={busy}
             className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-white disabled:opacity-50"
           >
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
