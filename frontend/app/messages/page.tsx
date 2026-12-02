@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck, Bell, ChevronRight, Menu } from "lucide-react";
+import { BadgeCheck, Bell, Menu } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { FaFacebookF, FaInstagram, FaTiktok, FaTelegram, FaWhatsapp, FaXTwitter } from "react-icons/fa6";
 import type { IconType } from "react-icons";
@@ -97,7 +97,8 @@ export default function MessagesPage() {
         <h1 className="text-[26px] font-extrabold tracking-[-0.03em]">Messages</h1>
         <p className="mt-1 text-[12px] text-ink/55">Chat with buyers and sellers — or reach us on social media.</p>
 
-        <div className="mt-5 overflow-hidden rounded-2xl border border-ink/10 bg-white">
+        {/* Two channels per row, so all six fit in three short rows. */}
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
           {CHANNELS.map((channel) => {
             const Icon = channel.icon;
             return (
@@ -106,19 +107,18 @@ export default function MessagesPage() {
                 href={channel.href}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-3.5 px-4 py-3 transition active:bg-ink/[0.03] hover:bg-ink/[0.03] [&+&]:border-t [&+&]:border-ink/5"
+                className="flex min-w-0 flex-col items-center gap-2 rounded-2xl border border-ink/10 bg-white px-2.5 py-4 text-center transition active:bg-ink/[0.03] hover:bg-ink/[0.03]"
               >
-                <span className={`grid size-12 shrink-0 place-items-center rounded-full text-white ${channel.avatar}`}>
+                <span className={`grid size-11 shrink-0 place-items-center rounded-full text-white ${channel.avatar}`}>
                   <Icon className={channel.iconSize ?? "size-[22px]"} aria-hidden />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1">
-                    <span className="text-[15px] font-extrabold leading-tight">{channel.name}</span>
-                    <BadgeCheck className="size-4 shrink-0 fill-[#1d9bf0] text-white" strokeWidth={1.6} />
+                <span className="min-w-0">
+                  <span className="flex items-center justify-center gap-1">
+                    <span className="text-[13px] font-extrabold leading-tight">{channel.name}</span>
+                    <BadgeCheck className="size-3.5 shrink-0 fill-[#1d9bf0] text-white" strokeWidth={1.6} />
                   </span>
-                  <span className="mt-0.5 block truncate text-[12px] text-ink/55">{channel.hint}</span>
+                  <span className="mt-0.5 block truncate text-[10.5px] text-ink/55">{channel.hint}</span>
                 </span>
-                <ChevronRight className="size-4 shrink-0 text-ink/30" />
               </a>
             );
           })}
