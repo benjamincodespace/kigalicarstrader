@@ -1,7 +1,7 @@
 "use client";
 
 import { BadgeCheck, ChevronRight } from "lucide-react";
-import { FaFacebookF, FaInstagram, FaTelegram, FaWhatsapp, FaXTwitter } from "react-icons/fa6";
+import { FaFacebookF, FaInstagram, FaTiktok, FaTelegram, FaWhatsapp, FaXTwitter } from "react-icons/fa6";
 import type { IconType } from "react-icons";
 
 // Official channels. Update the handles here and every button follows.
@@ -33,6 +33,14 @@ const CHANNELS: Channel[] = [
     avatar:
       "bg-[radial-gradient(circle_at_28%_100%,#FFDB55_0%,#FF8A3D_28%,#F5495C_52%,#B530A8_72%,#6A43D0_100%)]",
     iconSize: "size-[23px]",
+  },
+  {
+    name: "TikTok",
+    hint: "Watch and message us on TikTok",
+    href: "https://vm.tiktok.com/ZS95FB3uwq3WW-QxtXC/",
+    icon: FaTiktok,
+    avatar: "bg-[#010101]",
+    iconSize: "size-[21px]",
   },
   {
     name: "Facebook",
