@@ -3,13 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CarFront, CirclePlus, Home, Send, Settings } from "lucide-react";
+import { CarFront, CirclePlus, Home, Send, Settings, Tag, type LucideIcon } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 
-const items = [
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** Used instead of `icon` in the desktop top bar. */
+  desktopIcon?: LucideIcon;
+  center?: boolean;
+};
+
+const items: NavItem[] = [
   { href: "/", label: "Home", icon: Home },
   { href: "/cars", label: "Cars", icon: CarFront },
-  { href: "/sell", label: "Sell", icon: CirclePlus, center: true },
+  { href: "/sell", label: "Sell", icon: CirclePlus, desktopIcon: Tag, center: true },
   { href: "/messages", label: "Messages", icon: Send },
   { href: "/account", label: "More", icon: Settings },
 ];
@@ -115,6 +124,7 @@ export function BottomNav() {
         {items.map((item) => {
           const isActive = active(item.href);
           const Icon = item.icon;
+          const DesktopIcon = item.desktopIcon;
           return (
             <Link
               key={item.href}
@@ -132,7 +142,10 @@ export function BottomNav() {
                       dark ? "shadow-[0_10px_26px_rgba(0,0,0,0.6)] ring-white/85 md:shadow-none md:ring-0" : ""
                     }`}
                   >
-                    <Icon className="size-7 md:size-[15px]" strokeWidth={2} />
+                    <Icon className="size-7 md:hidden" strokeWidth={2} />
+                    {DesktopIcon && (
+                      <DesktopIcon className="hidden md:block md:size-[15px]" strokeWidth={2} />
+                    )}
                   </span>
                 ) : (
                   <Icon className="size-[21px] md:size-[20px]" strokeWidth={isActive ? 2.4 : 1.9} />
