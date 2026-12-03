@@ -62,10 +62,10 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: [
       {
-        url: absoluteUrl(SITE_IMAGE),
-        width: 1600,
-        height: 912,
-        alt: "Cars for sale at Kigali Car's Trade, Rwanda",
+        url: absoluteUrl(SITE_LOGO),
+        width: 1024,
+        height: 1024,
+        alt: `${SITE_NAME} logo`,
       },
     ],
   },
@@ -73,7 +73,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${SITE_NAME} — Cars for Sale in Kigali, Rwanda`,
     description: SITE_DESCRIPTION,
-    images: [absoluteUrl(SITE_IMAGE)],
+    images: [absoluteUrl(SITE_LOGO)],
   },
   icons: {
           icon: [
