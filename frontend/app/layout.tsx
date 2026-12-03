@@ -4,6 +4,7 @@ import { AuthProvider } from "@/lib/auth";
 import { CurrencyProvider } from "@/lib/currency";
 import { LanguageProvider } from "@/lib/i18n";
 import { BottomNav } from "@/components/bottom-nav";
+import { PwaInstall } from "@/components/pwa-install";
 import { GlassDialogHost } from "@/lib/glass-dialog";
 import {
   SEO_KEYWORDS,
@@ -75,12 +76,14 @@ export const metadata: Metadata = {
     images: [absoluteUrl(SITE_IMAGE)],
   },
   icons: {
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "any" },
-    ],
-    shortcut: "/favicon.ico",
-    apple: "/icon.svg",
+          icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+        { url: "/favicon.ico", sizes: "any" },
+      ],
+      shortcut: "/favicon.ico",
+      apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
@@ -230,6 +233,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <CurrencyProvider>
               {children}
               <BottomNav />
+              <PwaInstall />
               <GlassDialogHost />
               {/* Server-rendered text links: crawlers (and AI readers that do
                   not run JavaScript) get a complete map of the public site. */}
