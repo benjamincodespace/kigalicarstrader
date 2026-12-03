@@ -9,6 +9,7 @@ import type {
   PublicUser,
   SavedSearch,
   SiteSettings,
+  ListingDraft,
   RatingSummary,
   CommentPage,
   DislikedVehicle,
@@ -149,6 +150,10 @@ export const api = {
   createSavedSearch: (name: string, params: Record<string, string>) =>
     request<SavedSearch>("/users/me/saved-searches", { method: "POST", body: JSON.stringify({ name, params }) }),
   deleteSavedSearch: (id: string) => request<void>(`/users/me/saved-searches/${id}`, { method: "DELETE" }),
+
+  // Reads a pasted advert into the Add-a-car fields (Gemini runs server-side).
+  parseListing: (text: string) =>
+    request<ListingDraft>("/admin/ai/listing", { method: "POST", body: JSON.stringify({ text }) }),
 
   siteSettings: () => request<SiteSettings>("/site/settings"),
   updateSiteSettings: (settings: SiteSettings) =>

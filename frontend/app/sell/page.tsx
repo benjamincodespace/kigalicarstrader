@@ -11,6 +11,7 @@ import {
   Loader2,
   MessageCircle,
   Phone,
+  Sparkles,
   Send,
   ShieldCheck,
   Tag,
@@ -53,7 +54,7 @@ function priceValue(text: string) {
 
 export default function SellPage() {
   const { user, loading } = useAuth();
-  const { currency, toRwf } = useCurrency();
+  const { currency, rate, toRwf } = useCurrency();
   const { telHref, whatsapp, primary } = useSiteSettings();
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -63,6 +64,10 @@ export default function SellPage() {
   const [uploadError, setUploadError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [aiText, setAiText] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiNote, setAiNote] = useState("");
+  const [aiFailed, setAiFailed] = useState(false);
   const [form, setForm] = useState({
     make: "",
     model: "",
@@ -113,6 +118,36 @@ export default function SellPage() {
     }
     if (form.description.length > 2000) return "The description must be 2000 characters or fewer.";
     return "";
+  }
+
+  // Gemini reads the pasted advert and fills every field it can. Anything it
+  // cannot find is left as it was, so the admin only corrects what is wrong.
+  async function autoFill() {
+    setAiBusy(true);
+    setAiNote("");
+    setAiFailed(false);
+    try {
+      const { data } = await api.parseListing(aiText);
+      setForm((prev) => ({
+        ...prev,
+        make: data.make || prev.make,
+        model: data.model || prev.model,
+        year: data.year ? String(data.year) : prev.year,
+        fuel: data.fuel || prev.fuel,
+        transmission: data.transmission || prev.transmission,
+        mileage: data.mileageKm ? String(data.mileageKm) : prev.mileage,
+        price: data.priceRwf ? String(Math.round(data.priceRwf * rate)) : prev.price,
+        condition: data.condition === "new" ? "new" : "used",
+        location: data.location || prev.location,
+        description: data.description || prev.description,
+      }));
+      setAiNote("Fields filled — check them, then publish.");
+    } catch (err) {
+      setAiFailed(true);
+      setAiNote(err instanceof ApiError ? err.message : "The AI helper could not read that text.");
+    } finally {
+      setAiBusy(false);
+    }
   }
 
   async function publish() {
@@ -208,6 +243,41 @@ export default function SellPage() {
 
       <div className="px-4 pt-4 md:mx-auto md:max-w-[860px] md:px-6 md:pt-6">
         <div className="rounded-2xl bg-white p-4 text-ink sm:p-5">
+          {/* Paste the advert: the API asks Gemini for the fields. */}
+          <div className="rounded-2xl border border-[#1a73e8]/25 bg-[linear-gradient(135deg,#eef5ff_0%,#ffffff_65%)] p-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="size-4 text-[#1a73e8]" />
+              <div>
+                <h2 className="text-[13px] font-extrabold leading-none">Auto-fill with AI</h2>
+                <p className="mt-1 text-[9.5px] text-ink/55">
+                  Paste the advert (Kinyarwanda, English or French) and the form fills itself.
+                </p>
+              </div>
+            </div>
+            <textarea
+              value={aiText}
+              onChange={(e) => setAiText(e.target.value)}
+              rows={4}
+              maxLength={4000}
+              placeholder={"❌❌❌ Prius shya !!!❌❌❌\nBrand : Toyota Prius\nYear : 2011\nFuel : Hybrid\nTransmission : Automatic\nPrice: 10,5M"}
+              className="mt-2 w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug outline-none placeholder:text-ink/35"
+            />
+            <button
+              type="button"
+              onClick={() => void autoFill()}
+              disabled={aiBusy || aiText.trim().length < 8}
+              className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#1a73e8] text-[11.5px] font-bold text-white disabled:opacity-50"
+            >
+              {aiBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              {aiBusy ? "Reading the advert…" : "Fill the form with AI"}
+            </button>
+            {aiNote && (
+              <p className={`mt-2 text-center text-[10px] font-medium ${aiFailed ? "text-red-600" : "text-emerald-700"}`}>
+                {aiNote}
+              </p>
+            )}
+          </div>
+
           {/* Step 1: Add Photos */}
           <div className="flex items-center gap-2">
             <ImagePlus className="size-5" strokeWidth={2.2} />

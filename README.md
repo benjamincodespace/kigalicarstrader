@@ -107,6 +107,9 @@ JWT_SECRET=
 JWT_TTL_HOURS=168
 # Super key required to register a new administrator. Empty keeps /signup closed.
 ADMIN_SUPER_KEY=
+# Gemini key for the Add-a-car AI auto-fill (server-side only; empty disables it)
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.5-flash
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=

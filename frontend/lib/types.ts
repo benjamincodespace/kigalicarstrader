@@ -219,6 +219,19 @@ export interface SocialLinks {
   telegram: string;
 }
 
+export interface ListingDraft {
+  make: string;
+  model: string;
+  year: number;
+  condition: "new" | "used";
+  fuel: string;
+  transmission: string;
+  mileageKm: number;
+  priceRwf: number;
+  location: string;
+  description: string;
+}
+
 export interface SiteSettings {
   contacts: ContactNumber[];
   /** Number the chat buttons open; empty means the first contact number. */

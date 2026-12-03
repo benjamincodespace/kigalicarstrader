@@ -121,6 +121,8 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	admin.PATCH("/users/:id/verify", h.AdminSetUserVerified)
 	admin.POST("/users", h.AdminCreateUser)
 	admin.PUT("/site-settings", h.UpdateSiteSettings)
+	// Reads a pasted advert into the Add-a-car fields with Gemini.
+	admin.POST("/ai/listing", middleware.RateLimit(20, time.Minute), h.ParseListingDraft)
 
 	r.NoRoute(func(c *gin.Context) {
 		utils.Fail(c, http.StatusNotFound, "not_found", "Endpoint not found")

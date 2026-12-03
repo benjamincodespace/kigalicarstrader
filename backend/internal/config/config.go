@@ -39,6 +39,11 @@ type Config struct {
 	CloudinaryAPIKey    string
 	CloudinaryAPISecret string
 
+	// Gemini reads a pasted car advert into the Add-a-car fields. The key never
+	// leaves the API; an empty key disables the helper.
+	GeminiAPIKey string
+	GeminiModel  string
+
 	FrontendURLs []string
 
 	// TrustedProxies lists the reverse proxies (the Next.js server) whose
@@ -67,6 +72,8 @@ func Load() (*Config, error) {
 		CloudinaryCloudName: strings.TrimSpace(os.Getenv("CLOUDINARY_CLOUD_NAME")),
 		CloudinaryAPIKey:    strings.TrimSpace(os.Getenv("CLOUDINARY_API_KEY")),
 		CloudinaryAPISecret: strings.TrimSpace(os.Getenv("CLOUDINARY_API_SECRET")),
+		GeminiAPIKey:        strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
+		GeminiModel:         env("GEMINI_MODEL", "gemini-2.5-flash"),
 		FrontendURLs:        splitList(env("FRONTEND_URL", "http://localhost:3000")),
 		TrustedProxies:      splitList(env("TRUSTED_PROXIES", "127.0.0.1,::1")),
 		MaxUploadBytes:      5 << 20, // 5 MiB per image, enforced by the signature policy
