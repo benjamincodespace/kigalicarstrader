@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bell, CarFront, ChevronDown, ChevronRight, Loader2, RefreshCw, Search, SlidersHorizontal, Tag, User, X } from "lucide-react";
+import { Bell, CarFront, ChevronDown, Loader2, RefreshCw, Search, SlidersHorizontal, Tag, User, X } from "lucide-react";
 import { CarCard } from "@/components/car-card";
 import { GlassSelect } from "@/components/glass-select";
 import { MoreFiltersPanel } from "@/components/more-filters";
@@ -17,9 +17,20 @@ import { FUEL_OPTIONS, LOCATION_OPTIONS, POPULAR_FILTERS, PRICE_MAX, YEAR_OPTION
 import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import type { Meta, Vehicle } from "@/lib/types";
+import type { Vehicle } from "@/lib/types";
 
-const PAGE_SIZE = 6;
+// One batch per request, all batches on one page. Small enough that the API
+// answers fast while the first screen paints, and each next batch is fetched
+// only after the previous one arrived, so a fast scroll never floods it.
+const PAGE_SIZE = 12;
+
+type Listing = {
+  key: string;
+  page: number;
+  cars: Vehicle[];
+  hasMore: boolean;
+  loading: boolean;
+};
 
 function CarsView() {
   const params = useSearchParams();
@@ -38,15 +49,28 @@ function CarsView() {
   const maxPrice = params.get("maxPrice") ?? "";
   const minPrice = params.get("minPrice") ?? "";
   const mine = params.get("mine") === "true";
-  const page = Number(params.get("page") ?? 1);
-  const cacheKey = listKey(params.toString());
+  // The key leaves out paging and the "open the filter sheet" flag: one search
+  // owns one growing list, however far the buyer has scrolled.
+  const listParams = new URLSearchParams(params.toString());
+  listParams.delete("page");
+  listParams.delete("filters");
+  const cacheKey = listKey(listParams.toString());
 
   // Reopening this exact search (back from a car, the bottom dock) paints the
-  // results already in memory while the fresh request runs underneath.
-  const [cars, setCars] = useState<Vehicle[]>(() => cachedList(params.toString())?.cars ?? []);
+  // results already in memory while the fresh first batch runs underneath.
+  const [listing, setListing] = useState<Listing>(() => {
+    const cached = cachedList(cacheKey);
+    return { key: cacheKey, page: 1, cars: cached?.cars ?? [], hasMore: true, loading: !cached };
+  });
+
+  // New filters start a fresh list at page 1 before the fetch below runs, so
+  // the previous search never shows through the new one.
+  if (listing.key !== cacheKey) {
+    const cached = cachedList(cacheKey);
+    setListing({ key: cacheKey, page: 1, cars: cached?.cars ?? [], hasMore: true, loading: !cached });
+  }
+
   const [hidden, setHidden] = useState<string[]>([]);
-  const [meta, setMeta] = useState<Meta | null>(() => cachedList(params.toString())?.meta ?? null);
-  const [loading, setLoading] = useState(() => !cachedList(params.toString()));
   const [offline, setOffline] = useState(false);
   const [search, setSearch] = useState(q);
   // "More Filters" on the home screen lands here with the filter sheet open.
@@ -86,7 +110,7 @@ function CarsView() {
   }, [user]);
 
   const dropCard = (id: string) => {
-    setCars((prev) => prev.filter((c) => c.id !== id));
+    setListing((prev) => ({ ...prev, cars: prev.cars.filter((c) => c.id !== id) }));
     setHidden((prev) => [...prev, id]);
   };
 
@@ -100,16 +124,26 @@ function CarsView() {
     return () => window.removeEventListener(CAR_ACTIONS_EVENT, sync);
   }, []);
 
-  // Only the newest retrieval may write to state: fast filter/page changes used
-  // to leave several requests in flight and let an older one overwrite the
-  // latest results, which looked like the list looping back to old cars.
+  // Only the newest request may write to state: fast filter changes leave
+  // earlier responses in flight, and an older one must never overwrite the
+  // list the buyer is looking at now.
   const requestRef = useRef(0);
+  // One batch in flight at a time: the next page is requested only once the
+  // previous has arrived, so scrolling quickly cannot flood the API.
+  const canLoadMore = useRef(false);
+  canLoadMore.current = listing.hasMore && !listing.loading;
+  // Set before the first await, so a second scroll event in the same tick
+  // cannot queue another page on top of the one just requested.
+  const inFlight = useRef(false);
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    let active = true;
     const request = ++requestRef.current;
-    setLoading(true);
-    try {
-      const { data, meta: m } = await api.vehicles({
+    const { key, page } = listing;
+    inFlight.current = true;
+    setListing((prev) => (prev.key === key ? { ...prev, loading: true } : prev));
+    api
+      .vehicles({
         q,
         condition,
         fuel,
@@ -123,16 +157,29 @@ function CarsView() {
         page,
         pageSize: PAGE_SIZE,
         sort: "newest",
-      });
-      if (request !== requestRef.current) return;
-      put(cacheKey, { cars: data, meta: m ?? null });
-      if (page === 1) prefetchSoon(data.map((car) => car.id));
-      setCars(data);
-      setMeta(m ?? null);
-      setOffline(false);
-    } catch (err) {
-      if (request !== requestRef.current) return;
-      if (isOffline(err)) {
+      })
+      .then(({ data }) => {
+        if (!active || request !== requestRef.current) return;
+        if (page === 1) {
+          put(cacheKey, { cars: data, meta: null });
+          prefetchSoon(data.map((car) => car.id));
+        }
+        setListing((prev) => {
+          if (prev.key !== key) return prev;
+          const cars =
+            page === 1
+              ? data
+              : [...prev.cars, ...data.filter((car) => !prev.cars.some((known) => known.id === car.id))];
+          return { ...prev, cars, hasMore: data.length === PAGE_SIZE, loading: false };
+        });
+        setOffline(false);
+      })
+      .catch((err) => {
+        if (!active || request !== requestRef.current) return;
+        if (!isOffline(err)) {
+          setListing((prev) => (prev.key === key ? { ...prev, loading: false } : prev));
+          return;
+        }
         const filtered = demoVehicles.filter(
           (v) =>
             (!q || `${v.make} ${v.model}`.toLowerCase().includes(q.toLowerCase())) &&
@@ -140,23 +187,55 @@ function CarsView() {
             (!fuel || v.fuel === fuel),
         );
         const start = (page - 1) * PAGE_SIZE;
-        setCars(filtered.slice(start, start + PAGE_SIZE));
-        setMeta({
-          page,
-          pageSize: PAGE_SIZE,
-          total: filtered.length,
-          totalPages: Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)),
+        const slice = filtered.slice(start, start + PAGE_SIZE);
+        setListing((prev) => {
+          if (prev.key !== key) return prev;
+          return {
+            ...prev,
+            cars: page === 1 ? slice : [...prev.cars, ...slice],
+            hasMore: start + PAGE_SIZE < filtered.length,
+            loading: false,
+          };
         });
         setOffline(true);
-      }
-    } finally {
-      if (request === requestRef.current) setLoading(false);
-    }
-  }, [q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, page, cacheKey]);
+      })
+      .finally(() => {
+        if (request === requestRef.current) inFlight.current = false;
+      });
+    return () => {
+      active = false;
+    };
+  }, [listing.key, listing.page, q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, cacheKey]);
 
+  const sentinel = useRef<HTMLDivElement | null>(null);
+
+  // Pull the next batch in well before the end is on screen, so the cards are
+  // usually already there by the time the buyer scrolls to them.
   useEffect(() => {
-    void load();
-  }, [load]);
+    const node = sentinel.current;
+    if (!node) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting) && canLoadMore.current && !inFlight.current) {
+          setListing((prev) => ({ ...prev, page: prev.page + 1 }));
+        }
+      },
+      { rootMargin: "1200px 0px" },
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, []);
+
+  // A very fast scroll can leave the end on screen without a fresh
+  // intersection event firing; keep filling until it is out of view. Still one
+  // batch at a time, because loading blocks the next step.
+  useEffect(() => {
+    if (inFlight.current || listing.loading || !listing.hasMore) return;
+    const node = sentinel.current;
+    if (node && node.getBoundingClientRect().top < window.innerHeight + 1200) {
+      setListing((prev) => ({ ...prev, page: prev.page + 1 }));
+    }
+  }, [listing.loading, listing.hasMore, listing.page, listing.cars.length]);
 
   const apply = (patch: Record<string, string | undefined>) => {
     const next = new URLSearchParams(params.toString());
@@ -235,25 +314,13 @@ function CarsView() {
     o.value === "" ? { ...o, label: t("cars.anyLocation") } : o,
   );
 
-  const pages = Math.max(1, meta?.totalPages ?? 1);
   // Same model and mute/"see less" rules as home. If muting would empty an
   // explicit search, keep the matching cars instead of showing "no match".
   const visible = useMemo(() => {
-    const shown = cars.filter((c) => !hidden.includes(c.id));
+    const shown = listing.cars.filter((c) => !hidden.includes(c.id));
     const ranked = applyCarPreferences(shown);
     return ranked.length ? ranked : shown;
-  }, [cars, hidden, prefsVersion]);
-
-  const pageHref = (n: number) =>
-    `/cars?${new URLSearchParams({ ...Object.fromEntries(params.entries()), page: String(n) }).toString()}`;
-
-  // A window around the current page, so "previous/next" never circles back
-  // onto the page you are already on.
-  const pageNumbers = useMemo(() => {
-    const size = Math.min(pages, 5);
-    const start = Math.min(Math.max(1, page - 2), Math.max(1, pages - size + 1));
-    return Array.from({ length: size }, (_, i) => start + i);
-  }, [page, pages]);
+  }, [listing.cars, hidden, prefsVersion]);
 
   return (
     <main className="app-column relative bg-[#F4F4F5]">
@@ -383,7 +450,7 @@ function CarsView() {
           </p>
         )}
 
-        {loading && visible.length === 0 ? (
+        {listing.loading && visible.length === 0 ? (
           <div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-56 animate-pulse rounded-2xl bg-white" />
@@ -405,26 +472,17 @@ function CarsView() {
           </div>
         )}
 
-        {pages > 1 && (
-          <div className="mt-5 flex items-center justify-center gap-1.5 md:mt-7">
-            {pageNumbers.map((n) => (
-              <Link
-                key={n}
-                href={pageHref(n)}
-                className={`grid size-8 place-items-center rounded-full text-[11.5px] font-semibold ${
-                  page === n ? "bg-ink text-white" : "border border-ink/20 bg-white text-ink"
-                }`}
-              >
-                {n}
-              </Link>
-            ))}
-            {page < pages && (
-              <Link aria-label={t("cars.nextPage")} href={pageHref(page + 1)} className="grid size-8 place-items-center rounded-full border border-ink/20 bg-white text-ink">
-                <ChevronRight className="size-4" />
-              </Link>
-            )}
-          </div>
-        )}
+          {/* The end of the list pulls the next batch in by itself. */}
+          <div ref={sentinel} aria-hidden className="h-1" />
+          {listing.loading && visible.length > 0 && (
+            <p role="status" className="mt-4 flex items-center justify-center gap-2 text-ink/45">
+              <Loader2 className="size-4 animate-spin" />
+              <span className="sr-only">Loading more cars</span>
+            </p>
+          )}
+          {!listing.hasMore && visible.length > 0 && (
+            <p className="mt-4 text-center text-[10.5px] font-medium text-ink/40">All cars loaded</p>
+          )}
           </div>
         </div>
 
