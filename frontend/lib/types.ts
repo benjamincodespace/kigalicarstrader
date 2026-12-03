@@ -205,3 +205,22 @@ export interface UploadParams {
   maxBytes: number;
   allowedFormats: string[];
 }
+
+export interface ContactNumber {
+  label: string;
+  phone: string;
+}
+
+export interface SocialLinks {
+  facebook: string;
+  instagram: string;
+  tiktok: string;
+  x: string;
+  telegram: string;
+}
+
+export interface SiteSettings {
+  contacts: ContactNumber[];
+  socials: SocialLinks;
+  updatedAt?: string;
+}

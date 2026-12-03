@@ -5,9 +5,7 @@ import { ArrowUpRight, BadgeCheck, Bell, Menu } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { FaFacebookF, FaInstagram, FaTiktok, FaTelegram, FaWhatsapp, FaXTwitter } from "react-icons/fa6";
 import type { IconType } from "react-icons";
-
-// Official channels. Update the handles here and every button follows.
-const WHATSAPP_NUMBER = "250780439778";
+import { useSiteSettings } from "@/lib/site-settings";
 
 type Channel = {
   name: string;
@@ -18,59 +16,75 @@ type Channel = {
   iconSize?: string;
 };
 
-const CHANNELS: Channel[] = [
-  {
-    name: "WhatsApp",
-    hint: "Chat with us right away",
-    href: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Kigali Car's Trade!")}`,
-    icon: FaWhatsapp,
-    avatar: "bg-[#25D366]",
-    iconSize: "size-[26px]",
-  },
-  {
-    name: "Instagram",
-    hint: "DM us on Instagram",
-    href: "https://www.instagram.com/kigalicarstrade?bqrl=MWlpNG53ZnlvYnU3Zw==",
-    icon: FaInstagram,
-    avatar:
-      "bg-[radial-gradient(circle_at_28%_100%,#FFDB55_0%,#FF8A3D_28%,#F5495C_52%,#B530A8_72%,#6A43D0_100%)]",
-    iconSize: "size-[23px]",
-  },
-  {
-    name: "TikTok",
-    hint: "Watch and message us on TikTok",
-    href: "https://vm.tiktok.com/ZS95FB3uwq3WW-QxtXC/",
-    icon: FaTiktok,
-    avatar: "bg-[#010101]",
-    iconSize: "size-[21px]",
-  },
-  {
-    name: "Facebook",
-    hint: "Message our page",
-    href: "https://www.facebook.com/share/1Fgf7RJRbX/",
-    icon: FaFacebookF,
-    avatar: "bg-[#1877F2]",
-    iconSize: "size-[22px]",
-  },
-  {
-    name: "X",
-    hint: "Send us a direct message",
-    href: "https://x.com/kigalicarstrader",
-    icon: FaXTwitter,
-    avatar: "bg-black",
-    iconSize: "size-[19px]",
-  },
-  {
-    name: "Telegram",
-    hint: "Chat with our team",
-    href: "https://t.me/+250732852094",
-    icon: FaTelegram,
-    avatar: "bg-[#229ED9]",
-    iconSize: "size-[23px]",
-  },
-];
+// The administrator edits these links and the WhatsApp number in /admin; an
+// empty link simply hides that channel.
+type ChannelInput = {
+  socials: { instagram: string; tiktok: string; facebook: string; x: string; telegram: string };
+  whatsapp: string;
+};
+
+function buildChannels({ socials, whatsapp }: ChannelInput): Channel[] {
+  const channels: (Channel | null)[] = [
+    {
+      name: "WhatsApp",
+      hint: "Chat with us right away",
+      href: whatsapp,
+      icon: FaWhatsapp,
+      avatar: "bg-[#25D366]",
+      iconSize: "size-[26px]",
+    },
+    socials.instagram ? {
+      name: "Instagram",
+      hint: "DM us on Instagram",
+      href: socials.instagram,
+      icon: FaInstagram,
+      avatar:
+        "bg-[radial-gradient(circle_at_28%_100%,#FFDB55_0%,#FF8A3D_28%,#F5495C_52%,#B530A8_72%,#6A43D0_100%)]",
+      iconSize: "size-[23px]",
+    } : null,
+    socials.tiktok ? {
+      name: "TikTok",
+      hint: "Watch and message us on TikTok",
+      href: socials.tiktok,
+      icon: FaTiktok,
+      avatar: "bg-[#010101]",
+      iconSize: "size-[21px]",
+    } : null,
+    socials.facebook ? {
+      name: "Facebook",
+      hint: "Message our page",
+      href: socials.facebook,
+      icon: FaFacebookF,
+      avatar: "bg-[#1877F2]",
+      iconSize: "size-[22px]",
+    } : null,
+    socials.x ? {
+      name: "X",
+      hint: "Send us a direct message",
+      href: socials.x,
+      icon: FaXTwitter,
+      avatar: "bg-black",
+      iconSize: "size-[19px]",
+    } : null,
+    socials.telegram ? {
+      name: "Telegram",
+      hint: "Chat with our team",
+      href: socials.telegram,
+      icon: FaTelegram,
+      avatar: "bg-[#229ED9]",
+      iconSize: "size-[23px]",
+    } : null,
+  ];
+  return channels.filter((channel): channel is Channel => channel !== null);
+}
 
 export default function MessagesPage() {
+  const { socials, whatsapp } = useSiteSettings();
+  const channels = buildChannels({
+    socials,
+    whatsapp: whatsapp("Hi Kigali Car's Trade!"),
+  });
+
   return (
     <main className="app-column min-h-screen bg-[#F4F4F5] pb-32 md:pb-36">
       <header className="relative bg-ink pb-11 pt-4 text-white">
@@ -98,7 +112,7 @@ export default function MessagesPage() {
 
         {/* Columns follow the viewport so wide screens use the full width. */}
         <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
-          {CHANNELS.map((channel) => {
+          {channels.map((channel) => {
             const Icon = channel.icon;
             return (
               <a

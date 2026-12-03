@@ -45,6 +45,9 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	me.GET("/auth/ws-ticket", h.WSTicket)
 	me.GET("/unread", h.UnreadCounts)
 
+	// Contact numbers and social profiles the administrator maintains.
+	api.GET("/site/settings", h.SiteSettings)
+
 	api.GET("/users/:id", optional, h.PublicUser)
 	api.GET("/users/:id/reviews", h.ListReviews)
 	api.GET("/users/:id/reviews/summary", h.ReviewSummary)
@@ -117,6 +120,7 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	admin.PATCH("/reports/:id", h.AdminResolveReport)
 	admin.PATCH("/users/:id/verify", h.AdminSetUserVerified)
 	admin.POST("/users", h.AdminCreateUser)
+	admin.PUT("/site-settings", h.UpdateSiteSettings)
 
 	r.NoRoute(func(c *gin.Context) {
 		utils.Fail(c, http.StatusNotFound, "not_found", "Endpoint not found")

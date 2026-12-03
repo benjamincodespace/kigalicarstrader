@@ -21,7 +21,7 @@ import { GlassSelect } from "@/components/glass-select";
 import { api, ApiError, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCurrency } from "@/lib/currency";
-import { waLink } from "@/lib/format";
+import { displayPhone, useSiteSettings } from "@/lib/site-settings";
 import type { VehicleImage } from "@/lib/types";
 
 const MAKES = ["Toyota", "Mercedes-Benz", "BMW", "Honda", "Nissan", "Land Rover", "Hyundai", "Volkswagen", "Mazda", "Suzuki"];
@@ -35,6 +35,7 @@ function priceValue(text: string) {
 export default function SellPage() {
   const { user, loading } = useAuth();
   const { currency, toRwf } = useCurrency();
+  const { telHref, whatsapp, primary } = useSiteSettings();
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -137,20 +138,20 @@ export default function SellPage() {
           Our team will guide you through selling your car safely, confidently, and at the best possible price.
         </p>
         <a
-          href="tel:+250780439778"
+          href={telHref}
           className="mt-5 flex h-11 w-full max-w-[260px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-white"
         >
           <Phone className="size-4" strokeWidth={2.4} /> Call
         </a>
         <a
-          href={waLink("+250780439778", "Hi Kigali Car's Trade! I want to sell my car.")}
+          href={whatsapp("Hi Kigali Car's Trade! I want to sell my car.")}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-2 flex h-11 w-full max-w-[260px] items-center justify-center gap-2 rounded-full border border-ink px-6 text-sm font-bold"
         >
           <MessageCircle className="size-4" strokeWidth={2.4} /> Chat on WhatsApp
         </a>
-        <p className="mt-2 text-[11px] text-ink/50">0780 439 778</p>
+        <p className="mt-2 text-[11px] text-ink/50">{displayPhone(primary.phone)}</p>
       </main>
     );
   }

@@ -216,8 +216,12 @@ func (s *Service) DeleteVehicle(ctx context.Context, id, sellerID primitive.Obje
 		}
 		return err
 	}
+	// Photos live in Cloudinary as well: remove each asset so a deleted listing
+	// leaves nothing behind in either store.
 	for _, img := range v.Images {
-		_ = s.Cloud.Delete(ctx, img.PublicID)
+		if err := s.Cloud.Delete(ctx, img.PublicID); err != nil {
+			log.Printf("cloudinary delete %s (vehicle %s): %v", img.PublicID, id.Hex(), err)
+		}
 	}
 	// The listing is already gone; clean the rows that referenced it without
 	// failing the request, but leave a trace when that cleanup breaks.

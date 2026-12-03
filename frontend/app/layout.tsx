@@ -3,6 +3,7 @@ import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import { CurrencyProvider } from "@/lib/currency";
 import { LanguageProvider } from "@/lib/i18n";
+import { SiteSettingsProvider } from "@/lib/site-settings";
 import { BottomNav } from "@/components/bottom-nav";
 import { PwaInstall } from "@/components/pwa-install";
 import { GlassDialogHost } from "@/lib/glass-dialog";
@@ -229,6 +230,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <LanguageProvider>
           <AuthProvider>
+            <SiteSettingsProvider>
             <CurrencyProvider>
               {children}
               <BottomNav />
@@ -249,6 +251,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </ul>
               </nav>
             </CurrencyProvider>
+            </SiteSettingsProvider>
           </AuthProvider>
         </LanguageProvider>
       </body>

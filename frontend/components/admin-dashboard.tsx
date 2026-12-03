@@ -8,10 +8,13 @@ import {
   Car,
   Check,
   Flag,
+  Globe,
   Loader2,
   LogIn,
   MessageCircle,
   Phone,
+  Plus,
+  Save,
   ShieldCheck,
   Trash2,
   UserPlus,
@@ -20,14 +23,16 @@ import {
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { timeAgo, waLink } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import { useCurrency } from "@/lib/currency";
 import { confirmGlass } from "@/lib/glass-dialog";
-import type { AdminDashboardStats, PublicUser, ReportItem, Vehicle } from "@/lib/types";
+import { useSiteSettings } from "@/lib/site-settings";
+import type { AdminDashboardStats, ContactNumber, PublicUser, ReportItem, SocialLinks, Vehicle } from "@/lib/types";
 
 export function AdminDashboard() {
   const { user, loading, signIn, signOut } = useAuth();
   const { format } = useCurrency();
+  const { telHref, whatsapp } = useSiteSettings();
   const [dashboard, setDashboard] = useState<AdminDashboardStats | null>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [reports, setReports] = useState<ReportItem[]>([]);
@@ -115,6 +120,26 @@ export function AdminDashboard() {
       setVehicles((prev) => prev.map((v) => (v.id === id ? { ...v, status: status as Vehicle["status"] } : v)));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not update the listing");
+    }
+  }
+
+  // Deleting a listing also removes its MongoDB rows and its Cloudinary photos,
+  // so the admin gets one confirmation that spells that out.
+  async function deleteListing(vehicle: Vehicle) {
+    const ok = await confirmGlass({
+      title: `Delete ${vehicle.make} ${vehicle.model}?`,
+      confirmLabel: "Delete car",
+    });
+    if (!ok) return;
+    setBusy(vehicle.id);
+    setError("");
+    try {
+      await api.deleteVehicle(vehicle.id);
+      setVehicles((prev) => prev.filter((v) => v.id !== vehicle.id));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not delete the listing");
+    } finally {
+      setBusy("");
     }
   }
 
@@ -209,13 +234,13 @@ export function AdminDashboard() {
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <a
-              href="tel:+250780439778"
+              href={telHref}
               className="flex h-9 items-center justify-center gap-1.5 rounded-full border border-ink/20 text-[10.5px] font-bold"
             >
               <Phone className="size-3.5" /> Call
             </a>
             <a
-              href={waLink("+250780439778", "Hi Kigali Car's Trade! I need admin access.")}
+              href={whatsapp("Hi Kigali Car's Trade! I need admin access.")}
               target="_blank"
               rel="noopener noreferrer"
               className="flex h-9 items-center justify-center gap-1.5 rounded-full border border-ink/20 text-[10.5px] font-bold"
@@ -297,6 +322,14 @@ export function AdminDashboard() {
                   className="rounded-full border border-ink/20 px-2.5 py-1 text-[9px] font-bold"
                 >
                   Hide
+                </button>
+                <button
+                  onClick={() => void deleteListing(v)}
+                  disabled={busy === v.id}
+                  aria-label={`Delete ${v.make} ${v.model}`}
+                  className="grid size-6 place-items-center rounded-full border border-red-200 text-red-600 disabled:opacity-50"
+                >
+                  {busy === v.id ? <Loader2 className="size-3 animate-spin" /> : <Trash2 className="size-3" />}
                 </button>
               </div>
             </div>
@@ -421,6 +454,8 @@ export function AdminDashboard() {
           )}
         </form>
 
+        <ContactSettingsCard />
+
         <p className="mb-2 mt-4 text-[12px] font-extrabold">Verified Accounts</p>
         <div className="space-y-1.5">
           {people.slice(0, 8).map((person) => (
@@ -449,5 +484,133 @@ export function AdminDashboard() {
         </div>
       </div>
     </main>
+  );
+}
+
+/**
+ * The numbers visitors call or message and the social profiles linked from the
+ * contact page. Saving here changes the whole site immediately.
+ */
+function ContactSettingsCard() {
+  const { settings, save } = useSiteSettings();
+  const [contacts, setContacts] = useState<ContactNumber[]>(settings.contacts);
+  const [socials, setSocials] = useState<SocialLinks>(settings.socials);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    setContacts(settings.contacts);
+    setSocials(settings.socials);
+  }, [settings]);
+
+  function setContact(index: number, key: keyof ContactNumber, value: string) {
+    setContacts((prev) => prev.map((c, i) => (i === index ? { ...c, [key]: value } : c)));
+  }
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setNote("");
+    try {
+      await save({ contacts, socials });
+      setNote("Saved. The whole site shows these now.");
+    } catch (err) {
+      setNote(err instanceof ApiError ? err.message : "Could not save. Is the API running?");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const socialFields: { key: keyof SocialLinks; label: string; placeholder: string }[] = [
+    { key: "instagram", label: "Instagram", placeholder: "https://instagram.com/…" },
+    { key: "facebook", label: "Facebook", placeholder: "https://facebook.com/…" },
+    { key: "tiktok", label: "TikTok", placeholder: "https://tiktok.com/@…" },
+    { key: "x", label: "X", placeholder: "https://x.com/…" },
+    { key: "telegram", label: "Telegram", placeholder: "https://t.me/…" },
+  ];
+
+  return (
+    <>
+      <p className="mb-2 mt-4 flex items-center gap-1.5 text-[12px] font-extrabold">
+        <Phone className="size-3.5" /> Contact Numbers &amp; Socials
+      </p>
+      <form onSubmit={submit} className="rounded-2xl bg-white p-3">
+        <p className="text-[9.5px] text-ink/50">
+          The first number drives the Call and WhatsApp buttons across the site. Empty social links are hidden.
+        </p>
+
+        <div className="mt-2 space-y-2">
+          {contacts.map((contact, index) => (
+            <div key={index} className="flex items-center gap-1.5">
+              <input
+                value={contact.label}
+                onChange={(e) => setContact(index, "label", e.target.value)}
+                placeholder="Label"
+                maxLength={40}
+                className="h-10 w-24 shrink-0 rounded-full border border-ink/15 px-3 text-[11px] outline-none placeholder:text-ink/45"
+              />
+              <input
+                value={contact.phone}
+                onChange={(e) => setContact(index, "phone", e.target.value)}
+                type="tel"
+                required
+                placeholder="0780 439 778"
+                className="h-10 min-w-0 flex-1 rounded-full border border-ink/15 px-3.5 text-[11.5px] outline-none placeholder:text-ink/45"
+              />
+              <button
+                type="button"
+                onClick={() => setContacts((prev) => prev.filter((_, i) => i !== index))}
+                disabled={contacts.length === 1}
+                aria-label={`Delete ${contact.label || "number"}`}
+                className="grid size-9 shrink-0 place-items-center rounded-full border border-red-200 text-red-600 disabled:opacity-40"
+              >
+                <Trash2 className="size-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setContacts((prev) => [...prev, { label: "Support", phone: "" }])}
+          disabled={contacts.length >= 6}
+          className="mt-2 inline-flex h-8 items-center gap-1 rounded-full border border-ink/20 px-3 text-[10px] font-bold disabled:opacity-40"
+        >
+          <Plus className="size-3" /> Add number
+        </button>
+
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {socialFields.map((social) => (
+            <label key={social.key} className="min-w-0">
+              <span className="mb-1 block text-[9px] font-bold uppercase tracking-wide text-ink/45">
+                {social.label}
+              </span>
+              <span className="flex h-10 items-center gap-2 rounded-full border border-ink/15 px-3.5">
+                <Globe className="size-3.5 shrink-0 text-ink/40" />
+                <input
+                  value={socials[social.key]}
+                  onChange={(e) => setSocials({ ...socials, [social.key]: e.target.value })}
+                  placeholder={social.placeholder}
+                  className="min-w-0 flex-1 bg-transparent text-[11px] outline-none placeholder:text-ink/40"
+                />
+              </span>
+            </label>
+          ))}
+        </div>
+
+        <button
+          type="submit"
+          disabled={busy}
+          className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-ink text-[11.5px] font-bold text-white disabled:opacity-50"
+        >
+          {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} Save contact details
+        </button>
+        {note && (
+          <p className={`mt-2 text-center text-[10px] font-medium ${note.startsWith("Saved") ? "text-emerald-600" : "text-red-600"}`}>
+            {note}
+          </p>
+        )}
+      </form>
+    </>
   );
 }

@@ -8,6 +8,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 
+	"github.com/kigalicarstrader/backend/internal/models"
 	"github.com/kigalicarstrader/backend/internal/repositories"
 	"github.com/kigalicarstrader/backend/internal/services"
 	"github.com/kigalicarstrader/backend/internal/utils"
@@ -111,7 +112,13 @@ func (h *Handler) DeleteVehicle(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if err := h.Svc.DeleteVehicle(c.Request.Context(), id, currentUser(c)); err != nil {
+	// Administrators moderate every listing, so they may delete any car; anyone
+	// else is limited to their own.
+	sellerID := currentUser(c)
+	if currentRole(c) == models.RoleAdmin {
+		sellerID = primitive.NilObjectID
+	}
+	if err := h.Svc.DeleteVehicle(c.Request.Context(), id, sellerID); err != nil {
 		fail(c, err)
 		return
 	}

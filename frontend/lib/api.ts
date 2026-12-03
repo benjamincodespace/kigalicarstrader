@@ -8,6 +8,7 @@ import type {
   NotificationPreferences,
   PublicUser,
   SavedSearch,
+  SiteSettings,
   RatingSummary,
   CommentPage,
   DislikedVehicle,
@@ -148,6 +149,10 @@ export const api = {
   createSavedSearch: (name: string, params: Record<string, string>) =>
     request<SavedSearch>("/users/me/saved-searches", { method: "POST", body: JSON.stringify({ name, params }) }),
   deleteSavedSearch: (id: string) => request<void>(`/users/me/saved-searches/${id}`, { method: "DELETE" }),
+
+  siteSettings: () => request<SiteSettings>("/site/settings"),
+  updateSiteSettings: (settings: SiteSettings) =>
+    request<SiteSettings>("/admin/site-settings", { method: "PUT", body: JSON.stringify(settings) }),
 
   adminDashboard: () => request<AdminDashboardStats>("/admin/dashboard"),
   adminVehicles: (pageSize = 12) => request<Vehicle[]>(`/admin/vehicles?pageSize=${pageSize}`),
