@@ -22,8 +22,12 @@ type SocialLinks struct {
 
 // SiteSettings is the single document the admin edits for the whole site.
 type SiteSettings struct {
-	ID        string          `json:"-" bson:"_id"`
-	Contacts  []ContactNumber `json:"contacts" bson:"contacts"`
-	Socials   SocialLinks     `json:"socials" bson:"socials"`
-	UpdatedAt time.Time       `json:"updatedAt" bson:"updatedAt"`
+	ID string `json:"-" bson:"_id"`
+	// Contacts are the numbers visitors can call.
+	Contacts []ContactNumber `json:"contacts" bson:"contacts"`
+	// WhatsApp is the number chat buttons open; empty falls back to the first
+	// contact number.
+	WhatsApp  string      `json:"whatsapp" bson:"whatsapp"`
+	Socials   SocialLinks `json:"socials" bson:"socials"`
+	UpdatedAt time.Time   `json:"updatedAt" bson:"updatedAt"`
 }

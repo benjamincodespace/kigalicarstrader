@@ -40,6 +40,14 @@ func TestUpdateSiteSettingsValidation(t *testing.T) {
 			want: ErrInvalid,
 		},
 		{
+			name: "unusable whatsapp number",
+			in: models.SiteSettings{
+				Contacts: []models.ContactNumber{{Label: "Sales", Phone: "0780439778"}},
+				WhatsApp: "abc",
+			},
+			want: ErrInvalid,
+		},
+		{
 			name: "social link without a scheme",
 			in: models.SiteSettings{
 				Contacts: []models.ContactNumber{{Label: "Sales", Phone: "0780439778"}},
@@ -62,5 +70,8 @@ func TestDefaultSiteSettingsHasContact(t *testing.T) {
 	def := DefaultSiteSettings()
 	if len(def.Contacts) == 0 || def.Contacts[0].Phone == "" {
 		t.Fatalf("default settings must include a contact number, got %+v", def.Contacts)
+	}
+	if def.WhatsApp == "" {
+		t.Fatal("default settings must include a WhatsApp number")
 	}
 }

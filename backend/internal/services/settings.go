@@ -16,6 +16,7 @@ import (
 func DefaultSiteSettings() models.SiteSettings {
 	return models.SiteSettings{
 		Contacts: []models.ContactNumber{{Label: "Sales", Phone: "+250780439778"}},
+		WhatsApp: "+250780439778",
 		Socials: models.SocialLinks{
 			Facebook:  "https://www.facebook.com/share/1Fgf7RJRbX/",
 			Instagram: "https://www.instagram.com/kigalicarstrade",
@@ -65,12 +66,22 @@ func (s *Service) UpdateSiteSettings(ctx context.Context, in models.SiteSettings
 		contacts = append(contacts, models.ContactNumber{Label: label, Phone: phone})
 	}
 
+	// The WhatsApp number is separate from the call list; when it is left empty
+	// the first contact number is used for chat too.
+	whatsapp := contacts[0].Phone
+	if strings.TrimSpace(in.WhatsApp) != "" {
+		whatsapp = utils.NormalizePhone(in.WhatsApp)
+		if whatsapp == "" {
+			return nil, ErrInvalid
+		}
+	}
+
 	socials, err := cleanSocials(in.Socials)
 	if err != nil {
 		return nil, err
 	}
 
-	return s.Store.SaveSiteSettings(ctx, models.SiteSettings{Contacts: contacts, Socials: socials})
+	return s.Store.SaveSiteSettings(ctx, models.SiteSettings{Contacts: contacts, WhatsApp: whatsapp, Socials: socials})
 }
 
 func cleanSocials(in models.SocialLinks) (models.SocialLinks, error) {

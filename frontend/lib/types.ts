@@ -221,6 +221,8 @@ export interface SocialLinks {
 
 export interface SiteSettings {
   contacts: ContactNumber[];
+  /** Number the chat buttons open; empty means the first contact number. */
+  whatsapp?: string;
   socials: SocialLinks;
   updatedAt?: string;
 }

@@ -31,6 +31,7 @@ func (s *Store) SiteSettings(ctx context.Context) (*models.SiteSettings, error) 
 func (s *Store) SaveSiteSettings(ctx context.Context, in models.SiteSettings) (*models.SiteSettings, error) {
 	doc := bson.M{
 		"contacts":  in.Contacts,
+		"whatsapp":  in.WhatsApp,
 		"socials":   in.Socials,
 		"updatedAt": time.Now().UTC(),
 	}

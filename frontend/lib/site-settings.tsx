@@ -11,6 +11,7 @@ import type { ContactNumber, SiteSettings, SocialLinks } from "./types";
  */
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   contacts: [{ label: "Sales", phone: "+250780439778" }],
+  whatsapp: "+250780439778",
   socials: {
     facebook: "https://www.facebook.com/share/1Fgf7RJRbX/",
     instagram: "https://www.instagram.com/kigalicarstrade",
@@ -23,8 +24,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 interface SiteSettingsState {
   settings: SiteSettings;
   socials: SocialLinks;
-  /** The number the call and WhatsApp buttons use. */
+  /** The number the call buttons use. */
   primary: ContactNumber;
+  /** The number the WhatsApp buttons open. */
+  whatsappPhone: string;
   telHref: string;
   whatsapp: (message?: string) => string;
   refresh: () => Promise<void>;
@@ -65,12 +68,14 @@ export function SiteSettingsProvider({ children }: { children: React.ReactNode }
 
   const value = useMemo<SiteSettingsState>(() => {
     const primary = settings.contacts[0] ?? DEFAULT_SITE_SETTINGS.contacts[0];
+    const whatsappPhone = settings.whatsapp || primary.phone;
     return {
       settings,
       socials: settings.socials,
       primary,
+      whatsappPhone,
       telHref: `tel:${primary.phone}`,
-      whatsapp: (message = "Hi Kigali Car's Trade!") => waLink(primary.phone, message),
+      whatsapp: (message = "Hi Kigali Car's Trade!") => waLink(whatsappPhone, message),
       refresh,
       save,
     };
