@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
-import { SEO_KEYWORDS, SITE_IMAGE, SITE_NAME, SITE_PHONE_DISPLAY, absoluteUrl } from "@/lib/seo";
+import {
+  SEO_KEYWORDS,
+  SITE_IMAGE,
+  SITE_LOCALE,
+  SITE_NAME,
+  SITE_PHONE_DISPLAY,
+  absoluteUrl,
+} from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Sell Your Car in Kigali, Rwanda — Fast, Safe and Free",
@@ -10,6 +17,7 @@ export const metadata: Metadata = {
     type: "website",
     url: absoluteUrl("/sell"),
     siteName: SITE_NAME,
+    locale: SITE_LOCALE,
     title: "Sell Your Car in Kigali, Rwanda — Fast, Safe and Free",
     description:
       "List your car with Kigali Car's Trade and reach thousands of buyers across Rwanda. Call or WhatsApp our team today.",

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import {
   SITE_IMAGE,
+  SITE_LOCALE,
   SITE_NAME,
   absoluteUrl,
   breadcrumbJsonLd,
   currencyRwf,
   getVehicle,
+  publicImageUrl,
   vehicleDescription,
   vehicleJsonLd,
   vehicleTitle,
@@ -19,17 +22,20 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const data = await getVehicle(id);
+  const found = data && !data.missing ? data : null;
 
-  if (!data) {
+  if (!found) {
+    const missing = Boolean(data?.missing);
     return {
-      title: "Car listing",
+      title: missing ? "Car listing not found" : "Car listing",
       description:
         "View this car listing on Kigali Car's Trade — photos, price in RWF, mileage and direct contact with the seller in Kigali, Rwanda.",
       alternates: { canonical: absoluteUrl(`/cars/${id}`) },
+      ...(missing ? { robots: { index: false, follow: false } } : {}),
     };
   }
 
-  const { vehicle } = data;
+  const { vehicle } = found;
   const title = `${vehicleTitle(vehicle)} for sale in ${vehicle.location ?? "Kigali"}, Rwanda`;
   const price = currencyRwf(vehicle.priceRwf);
   const description = `${vehicleTitle(vehicle)} · ${price} · ${
@@ -42,8 +48,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : ""
   }. ${vehicleDescription(vehicle)}`.slice(0, 300);
 
+  // Use the car's own photos; only an unphotographed listing falls back to
+  // the site image. Invalid/private references are dropped by publicImageUrl.
   const images = (vehicle.images ?? [])
-    .map((img) => (img?.url ? absoluteUrl(img.url) : ""))
+    .map((img) => publicImageUrl(img?.url))
     .filter(Boolean)
     .slice(0, 4);
 
@@ -65,6 +73,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: "website",
       url: absoluteUrl(`/cars/${vehicle.id}`),
       siteName: SITE_NAME,
+      locale: SITE_LOCALE,
       title,
       description,
       images: images.length
@@ -87,14 +96,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function VehicleLayout({ children, params }: Props) {
   const { id } = await params;
   const data = await getVehicle(id);
-  const jsonLd = data
-    ? vehicleJsonLd(data.vehicle, data.seller, data.rating)
-    : null;
+  // A definitive 404 from the API becomes a real 404 response, not a 200 page.
+  if (data?.missing) notFound();
+  const found = data && !data.missing ? data : null;
+  const jsonLd = found ? vehicleJsonLd(found.vehicle, found.seller, found.rating) : null;
   const breadcrumbs = breadcrumbJsonLd([
     { name: "Home", path: "/" },
     { name: "Cars for sale", path: "/cars" },
-    ...(data
-      ? [{ name: vehicleTitle(data.vehicle), path: `/cars/${data.vehicle.id}` }]
+    ...(found
+      ? [{ name: vehicleTitle(found.vehicle), path: `/cars/${found.vehicle.id}` }]
       : [{ name: "Car listing", path: `/cars/${id}` }]),
   ]);
 

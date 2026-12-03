@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SITE_NAME, absoluteUrl } from "@/lib/seo";
+import { SITE_IMAGE, SITE_LOCALE, SITE_NAME, absoluteUrl } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Settings — Language, Currency and New Car Alerts",
@@ -15,9 +15,19 @@ export const metadata: Metadata = {
     type: "website",
     url: absoluteUrl("/settings"),
     siteName: SITE_NAME,
+    locale: SITE_LOCALE,
     title: "Settings — Language, Currency and New Car Alerts",
     description:
       "Pick your language, default currency and new-car notifications on Kigali Car's Trade.",
+    images: [
+      { url: absoluteUrl(SITE_IMAGE), width: 1600, height: 912, alt: "Kigali Car's Trade settings" },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Settings — Kigali Car's Trade",
+    description: "Choose your language, currency and new-car alerts.",
+    images: [absoluteUrl(SITE_IMAGE)],
   },
 };
 

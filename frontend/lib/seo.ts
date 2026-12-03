@@ -10,7 +10,10 @@ import type { PublicUser, RatingSummary, Vehicle } from "./types";
  * is a one-variable change, no code edits.
  */
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://kigalicarstrader.com"
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  process.env.RENDER_EXTERNAL_URL ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "") ||
+  "https://kigalicarstrader.com"
 ).replace(/\/+$/, "");
 
 export const SITE_NAME = "Kigali Car's Trade";
@@ -53,6 +56,20 @@ export const SEO_KEYWORDS = [
 export function absoluteUrl(path = "/"): string {
   if (/^https?:\/\//i.test(path)) return path;
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+/**
+ * Turns a stored image reference into something social crawlers can fetch.
+ * Cloudinary/CDN links are already absolute; site assets start with "/".
+ * Anything else (a private id, an empty string) is dropped so previews fall
+ * back to the site image instead of a broken URL.
+ */
+export function publicImageUrl(url?: string | null): string {
+  const value = url?.trim();
+  if (!value) return "";
+  if (/^https?:\/\//i.test(value)) return value;
+  if (value.startsWith("/")) return absoluteUrl(value);
+  return "";
 }
 
 export function vehicleTitle(v: Pick<Vehicle, "year" | "make" | "model">): string {
@@ -212,20 +229,32 @@ export function vehicleListJsonLd(vehicles: Vehicle[]): Record<string, unknown> 
 
 const API_BASE = process.env.BACKEND_URL ?? "http://localhost:8080";
 
-async function apiGet<T>(path: string): Promise<T | null> {
+type ApiState<T> = {
+  data: T | null;
+  /** "missing" is a real 404 from the API; "offline" is a network/timeout error. */
+  status: "ok" | "missing" | "offline";
+};
+
+async function apiGetDetailed<T>(path: string): Promise<ApiState<T>> {
   try {
     const res = await fetch(`${API_BASE}/api/v1${path}`, {
       headers: { Accept: "application/json" },
       next: { revalidate: 900 },
       signal: AbortSignal.timeout(4000),
     });
-    if (!res.ok) return null;
+    if (res.status === 404) return { data: null, status: "missing" };
+    if (!res.ok) return { data: null, status: "offline" };
     const body = (await res.json()) as { data?: T };
-    return body?.data ?? null;
+    const data = body?.data ?? null;
+    return { data, status: data ? "ok" : "missing" };
   } catch {
     // Build time or an offline API: SEO output degrades to static pages only.
-    return null;
+    return { data: null, status: "offline" };
   }
+}
+
+async function apiGet<T>(path: string): Promise<T | null> {
+  return (await apiGetDetailed<T>(path)).data;
 }
 
 export async function fetchAllVehicles(pageSize = 500): Promise<Vehicle[]> {
@@ -233,16 +262,27 @@ export async function fetchAllVehicles(pageSize = 500): Promise<Vehicle[]> {
   return Array.isArray(data) ? data.filter((v) => v?.id) : [];
 }
 
-export const getVehicle = cache(
-  async (id: string): Promise<{ vehicle: Vehicle; seller?: PublicUser; rating?: RatingSummary } | null> => {
-    const data = await apiGet<{
+export type VehicleLookup =
+  | { missing: true; vehicle: null; seller: null; rating: null }
+  | ({
+      missing: false;
       vehicle: Vehicle;
       seller?: PublicUser;
       rating?: RatingSummary;
-    }>(`/vehicles/${encodeURIComponent(id)}`);
-    return data?.vehicle ? data : null;
-  },
-);
+    });
+
+export const getVehicle = cache(async (id: string): Promise<VehicleLookup | null> => {
+  const state = await apiGetDetailed<{
+    vehicle: Vehicle;
+    seller?: PublicUser;
+    rating?: RatingSummary;
+  }>(`/vehicles/${encodeURIComponent(id)}`);
+  if (state.status === "missing") {
+    return { missing: true, vehicle: null, seller: null, rating: null };
+  }
+  const data = state.data;
+  return data?.vehicle ? { ...data, missing: false } : null;
+});
 
 export const getSeller = cache(async (id: string): Promise<PublicUser | null> => {
   return apiGet<PublicUser>(`/users/${encodeURIComponent(id)}`);

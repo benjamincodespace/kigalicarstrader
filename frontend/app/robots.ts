@@ -11,7 +11,6 @@ const PRIVATE_PATHS = [
   "/admin/",
   "/account",
   "/account/",
-  "/messages",
   "/notifications",
   "/favorites",
   "/dislikes",
@@ -28,6 +27,24 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
+        allow: "/",
+        disallow: PRIVATE_PATHS,
+      },
+      // Link-preview crawlers must be able to read the server-rendered meta
+      // tags, so they are invited explicitly too.
+      {
+        userAgent: [
+          "facebookexternalhit",
+          "Facebot",
+          "Twitterbot",
+          "LinkedInBot",
+          "TelegramBot",
+          "WhatsApp",
+          "Slackbot",
+          "Discordbot",
+          "Pinterestbot",
+          "redditbot",
+        ],
         allow: "/",
         disallow: PRIVATE_PATHS,
       },

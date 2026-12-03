@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import {
   SITE_CITY,
   SITE_COUNTRY,
+  SITE_LOCALE,
   SITE_LOGO,
   SITE_NAME,
   SITE_PHONE,
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
     type: "website",
     url: absoluteUrl("/cars"),
     siteName: SITE_NAME,
+    locale: SITE_LOCALE,
     title: "New & Used Cars for Sale in Kigali, Rwanda",
     description:
       "Browse new and used cars in Kigali with real prices in RWF, photos, mileage and direct WhatsApp contact with sellers.",
