@@ -334,11 +334,12 @@ export default function HomePage() {
             onPointerLeave={(e) => {
               if (e.pointerType === "mouse") setPaused(false);
             }}
-            className="mt-3 flex gap-3 overflow-hidden bg-white p-3 text-ink md:mx-10 md:mt-4 md:gap-6 md:rounded-2xl md:p-5 lg:mx-12 lg:gap-8 lg:p-6"
+            className="mt-3 flex overflow-hidden rounded-2xl bg-white text-ink max-md:gap-0 max-md:p-0 md:mx-10 md:mt-4 md:gap-6 md:rounded-2xl md:p-5 lg:mx-12 lg:gap-8 lg:p-6"
           >
-            <div className="w-[52%] shrink-0 md:w-[48%] lg:w-[46%]">
-              {/* Fixed photo box so every featured car fills the same size box. */}
-              <div className="relative h-[152px] w-full overflow-hidden bg-muted md:h-[230px] lg:h-[300px]">
+            {/* On phones the photo runs edge to edge in the card, so it fills
+                the full height beside the details; desktop keeps the fixed box. */}
+            <div className="relative w-[52%] shrink-0 overflow-hidden bg-muted md:w-[48%] lg:w-[46%]">
+              <div className="absolute inset-0 overflow-hidden bg-muted md:relative md:inset-auto md:h-[230px] lg:h-[300px]">
                 <AnimatePresence initial={false}>
                   <motion.img
                     key={current.id}
@@ -352,7 +353,7 @@ export default function HomePage() {
                   />
                 </AnimatePresence>
               </div>
-              <div className="mt-1 flex items-center justify-center gap-1.5">
+              <div className="mt-1 flex items-center justify-center gap-1.5 max-md:absolute max-md:inset-x-0 max-md:bottom-2 max-md:z-10 max-md:mt-0">
                 {showcase.map((car, i) => (
                   <button
                     key={car.id}
@@ -364,14 +365,14 @@ export default function HomePage() {
                       e.stopPropagation();
                       setSlide(i);
                     }}
-                    className={`h-1.5 rounded-full transition-all duration-500 ${
-                      i === slide % showcase.length ? "w-4 bg-ink" : "w-1.5 bg-ink/25"
+                    className={`h-1.5 rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.45)] transition-all duration-500 ${
+                      i === slide % showcase.length ? "w-4 bg-ink max-md:bg-white" : "w-1.5 bg-ink/25 max-md:bg-white/55"
                     }`}
                   />
                 ))}
               </div>
             </div>
-            <div className="flex min-w-0 flex-1 flex-col py-0.5">
+            <div className="flex min-w-0 flex-1 flex-col py-0.5 max-md:py-3 max-md:pl-3 max-md:pr-3">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={current.id}
