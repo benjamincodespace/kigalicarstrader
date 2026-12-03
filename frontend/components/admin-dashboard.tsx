@@ -7,6 +7,7 @@ import {
   BadgeCheck,
   Car,
   Check,
+  Download,
   Flag,
   Globe,
   Loader2,
@@ -294,6 +295,13 @@ export function AdminDashboard() {
           className="mt-3 flex h-10 items-center justify-center gap-2 rounded-full bg-ink text-[11.5px] font-bold text-white"
         >
           <Car className="size-4" /> Add a car
+        </Link>
+
+        <Link
+          href="/admin/kigalicartrader"
+          className="mt-2 flex h-10 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white text-[11.5px] font-bold"
+        >
+          <Download className="size-4" /> Install the admin app
         </Link>
 
         <p className="mb-2 mt-4 text-[12px] font-extrabold">Moderate Listings</p>
