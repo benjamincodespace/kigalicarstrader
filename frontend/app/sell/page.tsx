@@ -24,7 +24,26 @@ import { useCurrency } from "@/lib/currency";
 import { displayPhone, useSiteSettings } from "@/lib/site-settings";
 import type { VehicleImage } from "@/lib/types";
 
-const MAKES = ["Toyota", "Mercedes-Benz", "BMW", "Honda", "Nissan", "Land Rover", "Hyundai", "Volkswagen", "Mazda", "Suzuki"];
+// Suggested brands; the picker is searchable and accepts a brand it does not
+// list, so a new make never blocks a listing.
+const MAKES = [
+  "Volkswagen",
+  "Toyota",
+  "Suzuki",
+  "Nissan",
+  "Mitsubishi",
+  "Leapmotor",
+  "Kia",
+  "Foton",
+  "Changan",
+  "BYD",
+  "Mercedes-Benz",
+  "BMW",
+  "Honda",
+  "Hyundai",
+  "Land Rover",
+  "Mazda",
+];
 const FUELS = ["Petrol", "Diesel", "Hybrid", "Electric"];
 
 // Keeps only the digits, so "5,500,000" or "RWF 5 500 000" all parse the same.
@@ -242,8 +261,10 @@ export default function SellPage() {
                 placeholder="Select Brand"
                 ariaLabel="Brand"
                 options={MAKES.map((m) => ({ value: m, label: m }))}
+                searchable
+                allowCreate
                 className="min-w-0 flex-1 text-[11.5px] font-medium"
-                menuClassName="min-w-[170px]"
+                menuClassName="min-w-[220px]"
               />
             </label>
 
