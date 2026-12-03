@@ -272,7 +272,7 @@ export default function VehiclePage() {
   const message = `Hello, I'm interested in your ${vehicle.year} ${name} on Kigali Car's Trade.`;
 
   return (
-    <main className="app-column relative bg-white pb-28 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:px-8 lg:pb-12 lg:pt-6">
+    <main className="app-column relative bg-white pb-28 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:pl-0 lg:pr-8 lg:pb-12 lg:pt-6">
       <div className="lg:sticky lg:top-6 lg:overflow-hidden lg:rounded-3xl">
       <div className="relative bg-ink">
         {images[idx] ? (
