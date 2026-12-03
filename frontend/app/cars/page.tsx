@@ -147,16 +147,6 @@ function CarsView() {
     void load();
   }, [load]);
 
-  // "My listings" needs an account; send signed-out visitors to login once the
-  // session check has finished. The guard fires at most once per visit so a
-  // failed session check cannot bounce the user between login and this page.
-  const askedForAuth = useRef(false);
-  useEffect(() => {
-    if (!mine || authLoading || user || askedForAuth.current) return;
-    askedForAuth.current = true;
-    router.replace(`/login?redirect=${encodeURIComponent("/cars?mine=true")}`);
-  }, [mine, authLoading, user, router]);
-
   const apply = (patch: Record<string, string | undefined>) => {
     const next = new URLSearchParams(params.toString());
     Object.entries(patch).forEach(([k, v]) => {
@@ -184,7 +174,7 @@ function CarsView() {
 
   function openSaveSearch() {
     if (!user) {
-      router.push("/login?redirect=/cars");
+      setSaveNote("Only the administrator can save searches.");
       return;
     }
     if (activeFilters.length === 0) {
@@ -261,9 +251,15 @@ function CarsView() {
               <button aria-label={t("cars.search")} onClick={() => document.getElementById("cars-search")?.focus()} className="grid size-9 place-items-center">
                 <Search className="size-[21px]" strokeWidth={2} />
               </button>
-              <Link href={user ? "/account" : "/login"} aria-label={t("cars.accountAria")} className="grid size-9 place-items-center rounded-full bg-white text-ink">
-                <User className="size-5" strokeWidth={2.2} />
-              </Link>
+              {user ? (
+                <Link href="/account" aria-label={t("cars.accountAria")} className="grid size-9 place-items-center rounded-full bg-white text-ink">
+                  <User className="size-5" strokeWidth={2.2} />
+                </Link>
+              ) : (
+                <span aria-hidden className="grid size-9 place-items-center rounded-full bg-white text-ink">
+                  <User className="size-5" strokeWidth={2.2} />
+                </span>
+              )}
             </div>
           </div>
 

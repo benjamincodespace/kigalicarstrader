@@ -197,14 +197,6 @@ export default function SettingsPage() {
           <p className="mt-2 text-[9px] text-ink/45">
             {user ? t("settings.syncedHint") : t("settings.localHint")}
           </p>
-          {!user && !loading && (
-            <Link
-              href="/login?redirect=/settings"
-              className="mt-2 inline-flex h-8 items-center gap-1 rounded-full bg-ink px-3.5 text-[10px] font-bold text-white"
-            >
-              {t("settings.signIn")} <ChevronRight className="size-3" />
-            </Link>
-          )}
           {note && <p className="mt-2 text-[9.5px] font-medium text-ink/60">{note}</p>}
         </section>
 

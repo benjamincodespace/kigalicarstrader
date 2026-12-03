@@ -75,12 +75,7 @@ export default function AccountPage() {
           <MessageCircle className="size-4" strokeWidth={2.4} /> Chat on WhatsApp
         </a>
         <p className="mt-2 text-[11px] text-ink/50">0780 439 778</p>
-        <Link
-          href="/login?redirect=/account"
-          className="mt-5 text-[11px] font-semibold text-ink/50 underline underline-offset-2"
-        >
-          Administrator? Log in
-        </Link>
+
       </main>
     );
   }

@@ -95,8 +95,7 @@ export function CommentsSection({ vehicleId, initialCount = 0, onCountChange }: 
 
   function requireAuth(): boolean {
     if (user) return true;
-    const redirect = pathname || `/cars/${vehicleId}`;
-    router.push(`/login?redirect=${encodeURIComponent(redirect)}`);
+    setError("Only the administrator can comment. Message us on WhatsApp and we will add it.");
     return false;
   }
 

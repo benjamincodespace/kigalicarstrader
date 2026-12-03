@@ -86,7 +86,8 @@ export default function ReviewsPage() {
 
   async function submitReview() {
     if (!user) {
-      window.location.href = `/login?redirect=${encodeURIComponent(`/cars/${id}/reviews`)}`;
+      setMessage("Only the administrator can post reviews.");
+      setMessageOk(false);
       return;
     }
     if (!detail) return;

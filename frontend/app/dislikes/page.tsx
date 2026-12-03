@@ -72,12 +72,12 @@ export default function DislikesPage() {
         {!loading && !user ? (
           <div className="rounded-2xl bg-white p-8 text-center">
             <p className="text-sm font-bold">Sign in to hide cars</p>
-            <p className="mt-1 text-[11.5px] text-ink/60">The cars you remove and your reasons stay on your account.</p>
+            <p className="mt-1 text-[11.5px] text-ink/60">Cars you remove and your reasons stay on this device, or on the administrator account.</p>
             <Link
-              href="/login?redirect=/dislikes"
+              href="/"
               className="mt-4 inline-block rounded-full bg-ink px-5 py-2 text-[11.5px] font-bold text-white"
             >
-              Login
+              Back to home
             </Link>
           </div>
         ) : loadingRows ? (

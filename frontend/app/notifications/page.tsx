@@ -173,10 +173,10 @@ export default function NotificationsPage() {
     return (
       <main className="app-column flex min-h-screen flex-col items-center justify-center px-6 text-center">
         <Bell className="size-10" />
-        <h1 className="mt-4 text-2xl font-extrabold">Sign in for notifications</h1>
-        <p className="mt-2 text-sm text-ink/60">Get updates about your listings, messages and saved searches.</p>
-        <Link href="/login?redirect=/notifications" className="mt-5 rounded-full bg-ink px-6 py-2.5 text-sm font-bold text-white">
-          Login
+        <h1 className="mt-4 text-2xl font-extrabold">Notifications are for the administrator</h1>
+        <p className="mt-2 text-sm text-ink/60">Updates about listings, messages and saved searches live in the admin account.</p>
+        <Link href="/" className="mt-5 rounded-full bg-ink px-6 py-2.5 text-sm font-bold text-white">
+          Back to home
         </Link>
       </main>
     );

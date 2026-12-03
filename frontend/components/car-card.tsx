@@ -11,7 +11,7 @@ import { saveLocalDislike } from "@/lib/dislikes";
 import { useCurrency } from "@/lib/currency";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { prefetchVehicle } from "@/lib/prefetch";
-import { recordView } from "@/lib/recommender";
+import { recordFeedback, recordView } from "@/lib/recommender";
 import type { Vehicle } from "@/lib/types";
 
 const dislikeReasons: MessageKey[] = [
@@ -62,10 +62,6 @@ export function CarCard({
   function openDislike(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (!user) {
-      window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
-      return;
-    }
     setError("");
     setSheet(true);
   }
@@ -74,6 +70,18 @@ export function CarCard({
     setBusy(true);
     setError("");
     const text = reason.trim();
+
+    // Guests can hide a car too: it is kept on this device and trains the
+    // local recommender, with no login redirect.
+    if (!user) {
+      saveLocalDislike(car, text);
+      recordFeedback(car, 0, 3);
+      setBusy(false);
+      setSheet(false);
+      setGone(true);
+      return;
+    }
+
     try {
       await api.addDislike(car.id, text);
     } catch (err) {
@@ -89,6 +97,7 @@ export function CarCard({
       }
       saveLocalDislike(car, text);
     }
+    recordFeedback(car, 0, 3);
     setBusy(false);
     setSheet(false);
     setGone(true);

@@ -136,9 +136,9 @@ export default function EditProfilePage() {
     return (
       <main className="app-column flex min-h-screen flex-col items-center justify-center px-6 text-center">
         <Lock className="size-9" />
-        <h1 className="mt-4 text-xl font-extrabold">Sign in to edit your profile</h1>
-        <Link href="/login?redirect=/account/edit" className="mt-4 rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white">
-          Login
+        <h1 className="mt-4 text-xl font-extrabold">Administrator only</h1>
+        <Link href="/" className="mt-4 rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white">
+          Back to home
         </Link>
       </main>
     );
