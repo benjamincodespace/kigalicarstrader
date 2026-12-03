@@ -31,6 +31,10 @@ type Config struct {
 	JWTTTL      time.Duration
 	WSTicketTTL time.Duration
 
+	// AdminSuperKey gates administrator registration. It exists only in the API
+	// environment; when it is empty, /auth/register is disabled.
+	AdminSuperKey string
+
 	CloudinaryCloudName string
 	CloudinaryAPIKey    string
 	CloudinaryAPISecret string
@@ -59,6 +63,7 @@ func Load() (*Config, error) {
 		JWTSecret:           strings.TrimSpace(os.Getenv("JWT_SECRET")),
 		JWTTTL:              envHours("JWT_TTL_HOURS", 24*7*time.Hour),
 		WSTicketTTL:         envDuration("WS_TICKET_TTL_SECONDS", 60*time.Second),
+		AdminSuperKey:       strings.TrimSpace(os.Getenv("ADMIN_SUPER_KEY")),
 		CloudinaryCloudName: strings.TrimSpace(os.Getenv("CLOUDINARY_CLOUD_NAME")),
 		CloudinaryAPIKey:    strings.TrimSpace(os.Getenv("CLOUDINARY_API_KEY")),
 		CloudinaryAPISecret: strings.TrimSpace(os.Getenv("CLOUDINARY_API_SECRET")),

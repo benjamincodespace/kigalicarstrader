@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 	"time"
 
@@ -27,6 +28,35 @@ func (h *Handler) clearSession(c *gin.Context) {
 // from the admin console, so a visitor can never register.
 func (h *Handler) Signup(c *gin.Context) {
 	utils.Fail(c, http.StatusForbidden, "signup_disabled", "Accounts are created by the Kigali Car's Trade administrator")
+}
+
+// Register creates an administrator account. It is the only public sign-up and
+// needs the ADMIN_SUPER_KEY configured in the API environment.
+func (h *Handler) Register(c *gin.Context) {
+	var req struct {
+		Name     string `json:"name" binding:"required,min=2,max=80"`
+		Phone    string `json:"phone" binding:"required"`
+		Password string `json:"password" binding:"required,min=8,max=100"`
+		SuperKey string `json:"superKey" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.InvalidInput(c, "Name, phone number, a password of at least 8 characters and the super key are required")
+		return
+	}
+	session, err := h.Svc.RegisterAdmin(c.Request.Context(), req.Name, req.Phone, req.Password, req.SuperKey)
+	if err != nil {
+		switch {
+		case errors.Is(err, services.ErrDisabled):
+			utils.Fail(c, http.StatusServiceUnavailable, "registration_disabled", "Administrator registration is not configured on this server")
+		case errors.Is(err, services.ErrSuperKey):
+			utils.Fail(c, http.StatusForbidden, "invalid_super_key", "That super key is not valid")
+		default:
+			fail(c, err)
+		}
+		return
+	}
+	h.setSession(c, session.Token)
+	utils.Created(c, session)
 }
 
 // AdminCreateUser adds an account (seller or admin) from the admin console.

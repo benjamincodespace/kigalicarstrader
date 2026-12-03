@@ -81,6 +81,8 @@ export const api = {
   // auth
   signup: (input: { name: string; phone: string; password: string }) =>
     request<{ user: PublicUser; token: string }>("/auth/signup", { method: "POST", body: JSON.stringify(input) }),
+  registerAdmin: (input: { name: string; phone: string; password: string; superKey: string }) =>
+    request<{ user: PublicUser; token: string }>("/auth/register", { method: "POST", body: JSON.stringify(input) }),
   login: (input: { phone: string; password: string }) =>
     request<{ user: PublicUser; token: string }>("/auth/login", { method: "POST", body: JSON.stringify(input) }),
   logout: () => request<{ message: string }>("/auth/logout", { method: "POST" }),

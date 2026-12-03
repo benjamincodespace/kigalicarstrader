@@ -14,6 +14,10 @@ var (
 	ErrForbidden = errors.New("forbidden")
 	ErrConflict  = errors.New("conflict")
 	ErrInvalid   = errors.New("invalid input")
+	// ErrDisabled marks a feature that the current environment has not enabled.
+	ErrDisabled = errors.New("disabled")
+	// ErrSuperKey is returned when administrator registration uses a bad key.
+	ErrSuperKey = errors.New("invalid super key")
 )
 
 // Service holds shared dependencies. Business rules live in this package;

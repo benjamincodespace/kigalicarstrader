@@ -29,6 +29,8 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	authGroup := api.Group("/auth")
 	authGroup.Use(middleware.RateLimit(20, time.Minute))
 	authGroup.POST("/signup", h.Signup)
+	// Administrator registration, gated by ADMIN_SUPER_KEY in the API env.
+	authGroup.POST("/register", h.Register)
 	authGroup.POST("/login", h.Login)
 	authGroup.POST("/logout", h.Logout)
 	authGroup.POST("/forgot-password", h.ForgotPassword)

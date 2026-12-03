@@ -92,6 +92,10 @@ function LoginForm() {
         <Link href="/forgot-password" className="block text-center text-[10.5px] font-medium text-ink/60 underline underline-offset-2">
           Forgot your password?
         </Link>
+
+        <Link href="/signup" className="block text-center text-[10.5px] font-medium text-ink/60 underline underline-offset-2">
+          Register a new administrator
+        </Link>
       </form>
     </AuthShell>
   );
