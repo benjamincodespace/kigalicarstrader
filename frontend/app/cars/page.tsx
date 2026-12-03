@@ -11,6 +11,7 @@ import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { demoVehicles } from "@/lib/demo";
 import { localDislikeIDs } from "@/lib/dislikes";
+import { applyCarPreferences, CAR_ACTIONS_EVENT } from "@/lib/car-actions";
 import { cachedList, listKey, prefetchSoon, put } from "@/lib/prefetch";
 import { FUEL_OPTIONS, LOCATION_OPTIONS, POPULAR_FILTERS, PRICE_MAX, YEAR_OPTIONS, glassField } from "@/lib/filters";
 import { useCurrency } from "@/lib/currency";
@@ -88,6 +89,16 @@ function CarsView() {
     setCars((prev) => prev.filter((c) => c.id !== id));
     setHidden((prev) => [...prev, id]);
   };
+
+  // The home feed ranks cars with the on-device model; the listing uses the
+  // same rules so "best for you" stays consistent on both screens. The sheet
+  // stores its choices locally, so re-rank the moment one is picked.
+  const [prefsVersion, setPrefsVersion] = useState(0);
+  useEffect(() => {
+    const sync = () => setPrefsVersion((value) => value + 1);
+    window.addEventListener(CAR_ACTIONS_EVENT, sync);
+    return () => window.removeEventListener(CAR_ACTIONS_EVENT, sync);
+  }, []);
 
   // Only the newest retrieval may write to state: fast filter/page changes used
   // to leave several requests in flight and let an older one overwrite the
@@ -225,7 +236,13 @@ function CarsView() {
   );
 
   const pages = Math.max(1, meta?.totalPages ?? 1);
-  const visible = cars.filter((c) => !hidden.includes(c.id));
+  // Same model and mute/"see less" rules as home. If muting would empty an
+  // explicit search, keep the matching cars instead of showing "no match".
+  const visible = useMemo(() => {
+    const shown = cars.filter((c) => !hidden.includes(c.id));
+    const ranked = applyCarPreferences(shown);
+    return ranked.length ? ranked : shown;
+  }, [cars, hidden, prefsVersion]);
 
   const pageHref = (n: number) =>
     `/cars?${new URLSearchParams({ ...Object.fromEntries(params.entries()), page: String(n) }).toString()}`;
