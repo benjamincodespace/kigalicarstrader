@@ -129,9 +129,9 @@ export default function MessagesPage() {
           rel="noreferrer"
           className="mt-5 flex items-center gap-3 rounded-2xl border border-ink/10 bg-white p-3.5 text-left transition hover:bg-ink/[0.03] active:bg-ink/[0.05] md:p-4"
         >
-          <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-black">
+          <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-black">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/blobe-logo.jpg" alt="Blobe Inc" width={44} height={44} className="size-full object-cover" />
+            <img src="/images/blobe-logo.jpg" alt="Blobe Inc" width={56} height={56} className="size-full object-cover" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1 text-[13.5px] font-extrabold leading-tight">

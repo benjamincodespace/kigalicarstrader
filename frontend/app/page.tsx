@@ -220,10 +220,10 @@ export default function HomePage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Blobe Inc"
-                className="grid size-9 place-items-center overflow-hidden rounded-full bg-black ring-1 ring-white/25 transition hover:ring-white/60 active:scale-95"
+                className="grid size-11 place-items-center overflow-hidden rounded-full bg-black transition active:scale-95"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/blobe-logo.jpg" alt="Blobe Inc" width={36} height={36} className="size-full object-cover" />
+                <img src="/images/blobe-logo.jpg" alt="Blobe Inc" width={44} height={44} className="size-full object-cover" />
               </a>
             </div>
           </div>
