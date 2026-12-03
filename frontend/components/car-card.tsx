@@ -40,7 +40,7 @@ export function CarCard({
   showOptions?: boolean;
 }) {
   const { user } = useAuth();
-  const { format } = useCurrency();
+  const { formatPrice } = useCurrency();
   const { t } = useI18n();
   const [sheet, setSheet] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -121,7 +121,7 @@ export function CarCard({
           wide ? "mt-2 text-[18px] md:text-[20px]" : "mt-1.5 text-[14.5px] md:mt-2 md:text-[16px]"
         }`}
       >
-        {format(car.priceRwf)}
+        {formatPrice(car.priceRwf)}
       </p>
       {showDescription && description && (
         <p

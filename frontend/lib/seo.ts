@@ -130,7 +130,8 @@ export function publicImageUrl(url?: string | null): string {
 }
 
 export function vehicleTitle(v: Pick<Vehicle, "year" | "make" | "model">): string {
-  return `${v.year} ${v.make} ${v.model}`;
+  // The year is optional on a listing, so it is left out when it was not given.
+  return [v.year > 0 ? v.year : null, v.make, v.model].filter(Boolean).join(" ");
 }
 
 export function vehiclePath(v: Pick<Vehicle, "id">): string {
@@ -138,6 +139,8 @@ export function vehiclePath(v: Pick<Vehicle, "id">): string {
 }
 
 export function currencyRwf(amount: number): string {
+  // A listing may be published without a price.
+  if (!Number.isFinite(amount) || amount <= 0) return "Price on request";
   return `RWF ${Math.round(amount).toLocaleString("en-US")}`;
 }
 

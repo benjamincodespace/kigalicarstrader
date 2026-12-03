@@ -58,7 +58,7 @@ export function CarOptionsSheet({
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const { format } = useCurrency();
+  const { format, formatPrice } = useCurrency();
   const [actions, setActions] = useState<CarActions>(() => readCarActions());
   const [seller, setSeller] = useState(() => cachedSellerName(car.sellerId));
   const [topicsOpen, setTopicsOpen] = useState(false);
@@ -115,7 +115,7 @@ export function CarOptionsSheet({
   async function share() {
     const outcome = await sharePage({
       path: `/cars/${car.id}`,
-      title: `${car.year} ${car.make} ${car.model} · ${format(car.priceRwf)}`,
+      title: `${[car.year > 0 ? car.year : null, car.make, car.model].filter(Boolean).join(" ")} · ${formatPrice(car.priceRwf)}`,
       text: `Check out this ${car.year} ${car.make} ${car.model} on Kigali Car's Trade — ${format(
         car.priceRwf,
       )}.`,
@@ -298,7 +298,7 @@ export function CarOptionsSheet({
                       </button>
                     </div>
                     <p className="mt-1 text-[10px] text-ink/45">
-                      {t("options.priceCurrent", { price: format(car.priceRwf) })}
+                      {t("options.priceCurrent", { price: formatPrice(car.priceRwf) })}
                     </p>
                   </div>
                 )}

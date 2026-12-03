@@ -34,6 +34,8 @@ type CurrencyContextValue = {
   setCurrency: (code: CurrencyCode) => void;
   /** Formats an amount stored in RWF using the live rate. */
   format: (rwf: number) => string;
+  /** Like format, but a car without a price reads "Price on request". */
+  formatPrice: (rwf: number) => string;
   /** RWF → selected currency rate, e.g. 0.000675 for USD. */
   rate: number;
   /** Converts an amount typed in the selected currency back to RWF. */
@@ -112,9 +114,15 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     [rate],
   );
 
+  // Listings may be published without a price: the admin can leave it empty.
+  const formatPrice = useCallback(
+    (rwf: number) => (Number.isFinite(rwf) && rwf > 0 ? format(rwf) : "Price on request"),
+    [format],
+  );
+
   const value = useMemo(
-    () => ({ currency, setCurrency, format, rate, toRwf }),
-    [currency, setCurrency, format, rate, toRwf],
+    () => ({ currency, setCurrency, format, formatPrice, rate, toRwf }),
+    [currency, setCurrency, format, formatPrice, rate, toRwf],
   );
 
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;

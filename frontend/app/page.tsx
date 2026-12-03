@@ -49,7 +49,7 @@ const trust: { key: MessageKey; icon: typeof ShieldCheck }[] = [
 
 export default function HomePage() {
   const { user } = useAuth();
-  const { format } = useCurrency();
+  const { formatPrice } = useCurrency();
   const { t } = useI18n();
   const router = useRouter();
   // Coming back from a car page renders the feed from memory instead of
@@ -396,7 +396,7 @@ export default function HomePage() {
                     {[current.year, current.transmission, current.fuel].filter(Boolean).join(" • ")}
                   </p>
                   <p className="mt-2 text-[15.5px] font-extrabold tracking-[-0.02em] md:text-[18px] lg:text-[22px]">
-                    {format(current.priceRwf)}
+                    {formatPrice(current.priceRwf)}
                   </p>
                   <span className="mt-auto inline-flex h-8 items-center justify-center gap-1 rounded-full bg-ink text-[11px] font-semibold text-white md:h-10 md:text-[12px] lg:h-11 lg:self-start lg:px-6 lg:text-[12.5px]">
                     {t("home.viewDetails")} <ArrowRight className="size-3.5 md:size-4" />

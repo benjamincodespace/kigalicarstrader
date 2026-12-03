@@ -30,7 +30,7 @@ import type { AdminDashboardStats, PublicUser, ReportItem, Vehicle } from "@/lib
 
 export function AdminDashboard() {
   const { user, loading, signIn, signOut } = useAuth();
-  const { format } = useCurrency();
+  const { formatPrice } = useCurrency();
   const { telHref, whatsapp } = useSiteSettings();
   const [dashboard, setDashboard] = useState<AdminDashboardStats | null>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -324,7 +324,7 @@ export function AdminDashboard() {
                   {v.make} {v.model}
                 </p>
                 <p className="text-[9px] text-ink/50">
-                  {format(v.priceRwf)} · {v.status}
+                  {formatPrice(v.priceRwf)} · {v.status}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1">
@@ -373,7 +373,7 @@ export function AdminDashboard() {
               )}
               {report.vehicle && (
                 <p className="mt-1 text-[11px] font-semibold">
-                  {report.vehicle.year} {report.vehicle.make} {report.vehicle.model} · {format(report.vehicle.priceRwf)}
+                  {[report.vehicle.year > 0 ? report.vehicle.year : null, report.vehicle.make, report.vehicle.model].filter(Boolean).join(" ")} · {formatPrice(report.vehicle.priceRwf)}
                 </p>
               )}
               <p className="mt-1 text-[9.5px] text-ink/50">Reason: {report.reason}</p>

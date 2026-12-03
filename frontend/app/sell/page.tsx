@@ -99,13 +99,18 @@ export default function SellPage() {
     }
   }
 
+  // Only the brand and model are essential. The year, price and every other
+  // detail can be left empty; a listing without a price shows "Price on request".
   function validate(): string {
     if (!form.make.trim()) return "Choose the car brand.";
     if (!form.model.trim()) return "Enter the car model.";
-    const year = Number(form.year.trim());
-    if (!Number.isInteger(year) || year < 1950 || year > 2100) return "Enter a valid year between 1950 and 2100.";
-    if (form.price.trim() === "") return `Enter the asking price in ${currency}.`;
-    if (priceValue(form.price) <= 0) return "Enter a price greater than zero.";
+    if (form.year.trim() !== "") {
+      const year = Number(form.year.trim());
+      if (!Number.isInteger(year) || year < 1950 || year > 2100) return "Enter a valid year between 1950 and 2100.";
+    }
+    if (form.price.trim() !== "" && priceValue(form.price) <= 0) {
+      return `Enter a price in ${currency}, or leave it empty.`;
+    }
     if (form.description.length > 2000) return "The description must be 2000 characters or fewer.";
     return "";
   }
@@ -122,8 +127,8 @@ export default function SellPage() {
       const { data } = await api.createVehicle({
         make: form.make.trim(),
         model: form.model.trim(),
-        year: Number(form.year.trim()),
-        priceRwf: Math.round(toRwf(priceValue(form.price))),
+        year: form.year.trim() ? Number(form.year.trim()) : 0,
+        priceRwf: form.price.trim() ? Math.round(toRwf(priceValue(form.price))) : 0,
         condition: form.condition,
         fuel: form.fuel || undefined,
         transmission: form.transmission,
@@ -285,7 +290,7 @@ export default function SellPage() {
                 value={form.year}
                 onChange={(e) => setForm({ ...form, year: e.target.value.replace(/[^\d]/g, "") })}
                 inputMode="numeric"
-                placeholder="Year (e.g. 2020) *"
+                placeholder="Year (optional)"
                 className="min-w-0 flex-1 bg-transparent text-[11.5px] font-medium outline-none placeholder:text-ink/45"
                 aria-label="Year"
               />
@@ -323,7 +328,7 @@ export default function SellPage() {
                 onChange={(e) => setForm({ ...form, price: e.target.value.replace(/[^\d]/g, "") })}
                 inputMode="numeric"
                 required
-                placeholder={`Price (${currency}) *`}
+                placeholder={`Price (${currency}) — optional`}
                 className="min-w-0 flex-1 bg-transparent text-[11.5px] font-medium outline-none placeholder:text-ink/45"
                 aria-label={`Price in ${currency}`}
               />

@@ -67,7 +67,7 @@ function groupOf(value: string): "Today" | "Yesterday" | "Earlier" {
 export default function NotificationsPage() {
   const { user, loading, refreshUnread } = useAuth();
   const router = useRouter();
-  const { format } = useCurrency();
+  const { formatPrice } = useCurrency();
   const [tab, setTab] = useState<"all" | "unread">("all");
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loadingItems, setLoadingItems] = useState(true);
@@ -273,7 +273,7 @@ export default function NotificationsPage() {
                                   {n.vehicle.year} {n.vehicle.make} {n.vehicle.model}
                                 </span>
                                 <span className="text-ink/40">·</span>
-                                {format(n.vehicle.priceRwf)}
+                                {formatPrice(n.vehicle.priceRwf)}
                               </span>
                             )}
                           </span>

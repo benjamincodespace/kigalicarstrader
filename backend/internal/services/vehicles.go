@@ -38,10 +38,12 @@ func (in *VehicleInput) validate() error {
 	if in.Make == "" || in.Model == "" {
 		return ErrInvalid
 	}
-	if in.Year < 1950 || in.Year > 2100 {
+	// Year and price are optional: 0 means "not specified" and puts
+	// "Price on request" on the listing.
+	if in.Year != 0 && (in.Year < 1950 || in.Year > 2100) {
 		return ErrInvalid
 	}
-	if in.PriceRwf <= 0 {
+	if in.PriceRwf < 0 {
 		return ErrInvalid
 	}
 	if in.Condition != "new" && in.Condition != "used" {
