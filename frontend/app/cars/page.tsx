@@ -362,7 +362,7 @@ function CarsView() {
         </div>
       </section>
 
-      <div className="px-3.5 pt-4 md:px-6 md:pt-6 lg:px-8">
+      <div className="px-3.5 pt-4 md:pl-0 md:pr-6 md:pt-6 lg:pr-8">
         <form
           onSubmit={(e) => {
             e.preventDefault();
