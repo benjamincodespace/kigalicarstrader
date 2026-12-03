@@ -53,6 +53,11 @@ export function CarCard({
   // New cars are green, used cars are blue, anything else keeps the neutral ink badge.
   const conditionKey = (car.condition || "").toLowerCase();
   const conditionTone = conditionKey === "new" ? "bg-green-600" : conditionKey === "used" ? "bg-blue-600" : "bg-ink";
+  // Instagram-style caption: the full text (or a cut of it) with the
+  // More/Less control flowing right after the last visible word.
+  const description = car.description?.trim() ?? "";
+  const descLimit = wide ? 150 : 100;
+  const descTruncated = description.length > descLimit;
 
   function openDislike(e: React.MouseEvent) {
     e.preventDefault();
@@ -114,24 +119,29 @@ export function CarCard({
         {format(car.priceRwf)}
       </p>
       {showDescription && car.description?.trim() && (
-        <div className={`mt-1 mb-1.5 ${wide ? "text-[10.5px] md:text-[11.5px]" : "text-[9.5px] md:text-[10.5px]"}`}>
-          <p className={`leading-snug text-ink/60 ${descOpen ? "" : "line-clamp-2"}`}>
-            {car.description}
-          </p>
-          <div className="mt-0.5 flex justify-end">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setDescOpen((open) => !open);
-              }}
-              className="inline-flex items-center text-[9.5px] font-bold text-green-600 transition hover:text-green-700 md:text-[10.5px]"
-            >
-              {descOpen ? t("car.less") : t("car.more")}
-            </button>
-          </div>
-        </div>
+        <p
+          className={`mb-1.5 mt-1 leading-snug text-ink/60 ${
+            wide ? "text-[10.5px] md:text-[11.5px]" : "text-[9.5px] md:text-[10.5px]"
+          }`}
+        >
+          {descOpen || !descTruncated ? description : `${description.slice(0, descLimit).trimEnd()}…`}
+          {descTruncated && (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setDescOpen((open) => !open);
+                }}
+                className="inline align-baseline text-[9.5px] font-bold text-green-600 transition hover:text-green-700 md:text-[10.5px]"
+              >
+                {descOpen ? t("car.less") : t("car.more")}
+              </button>
+            </>
+          )}
+        </p>
       )}
       <span className="mt-auto flex items-center gap-1.5">
         <span
