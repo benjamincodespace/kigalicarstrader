@@ -417,7 +417,7 @@ export default function HomePage() {
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 px-4 md:mt-4 md:grid-cols-2 md:gap-4 md:px-0 2xl:grid-cols-3">
           {available.map((car) => (
-            <CarCard key={car.id} car={car} wide onRemove={dropCard} />
+            <CarCard key={car.id} car={car} wide showDescription onRemove={dropCard} />
           ))}
           {loading &&
             (cars.length === 0 ? [0, 1, 2] : [0]).map((i) => (

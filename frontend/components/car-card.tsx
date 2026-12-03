@@ -24,17 +24,21 @@ export function CarCard({
   car,
   onRemove,
   wide = false,
+  showDescription = false,
 }: {
   car: Vehicle;
   /** Called once the card has animated away, so the list can drop it. */
   onRemove?: (id: string) => void;
   /** Full-width single-column layout: edge-to-edge photo, details and button below. */
   wide?: boolean;
+  /** Show the listing description under the price with a more/less toggle. */
+  showDescription?: boolean;
 }) {
   const { user } = useAuth();
   const { format } = useCurrency();
   const { t } = useI18n();
   const [sheet, setSheet] = useState(false);
+  const [descOpen, setDescOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -103,6 +107,24 @@ export function CarCard({
       >
         {format(car.priceRwf)}
       </p>
+      {showDescription && car.description?.trim() && (
+        <div className={`mt-1 ${wide ? "text-[10.5px] md:text-[11.5px]" : "text-[9.5px] md:text-[10.5px]"}`}>
+          <p className={`leading-snug text-ink/60 ${descOpen ? "" : "line-clamp-2"}`}>
+            {car.description}
+          </p>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setDescOpen((open) => !open);
+            }}
+            className="mt-0.5 inline-flex items-center text-[9.5px] font-bold text-ink/70 underline underline-offset-2 transition hover:text-ink md:text-[10.5px]"
+          >
+            {descOpen ? t("car.less") : t("car.more")}
+          </button>
+        </div>
+      )}
       <span
         className={`mt-auto flex items-center justify-center gap-1 rounded-full border border-ink font-bold ${
           wide ? "h-10 text-[12px] md:h-11 md:text-[13px]" : "h-7 text-[9.5px] md:h-8 md:text-[10.5px]"
