@@ -21,6 +21,8 @@ export interface CarActions {
   favoriteSellers: string[];
   saved: string[];
   reported: string[];
+  /** Learned topic weights that rank the home feed. */
+  weights: Record<string, number>;
   feedback: { vehicleId: string; body: string; createdAt: string }[];
 }
 
@@ -36,8 +38,22 @@ const EMPTY: CarActions = {
   favoriteSellers: [],
   saved: [],
   reported: [],
+  weights: {},
   feedback: [],
 };
+
+const WEIGHT_MIN = -20;
+const WEIGHT_MAX = 20;
+
+function weights(value: unknown): Record<string, number> {
+  if (!value || typeof value !== "object") return {};
+  const next: Record<string, number> = {};
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof raw !== "number" || !Number.isFinite(raw)) continue;
+    next[key] = Math.max(WEIGHT_MIN, Math.min(WEIGHT_MAX, raw));
+  }
+  return next;
+}
 
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((row): row is string => typeof row === "string").slice(-LIMIT) : [];
@@ -59,6 +75,7 @@ export function readCarActions(): CarActions {
       favoriteSellers: strings(parsed.favoriteSellers),
       saved: strings(parsed.saved),
       reported: strings(parsed.reported),
+      weights: weights(parsed.weights),
       feedback: Array.isArray(parsed.feedback)
         ? parsed.feedback.filter((row) => row?.vehicleId && row?.body).slice(-LIMIT)
         : [],
@@ -90,6 +107,22 @@ export function carSignature(car: Vehicle): string {
   return `${car.make} ${car.model}`.trim();
 }
 
+/**
+ * Online learning: nudges the weight of every topic on this car (or only the
+ * given keys). Saves and favorites push a car's traits up, "see less", mutes,
+ * reports and price dislikes push them down.
+ */
+export function bumpWeights(actions: CarActions, car: Vehicle, delta: number, keys?: string[]): CarActions {
+  const next = { ...actions.weights };
+  const targets = keys ?? carTopics(car).map((topic) => topic.key);
+  for (const key of targets) {
+    const value = Math.max(WEIGHT_MIN, Math.min(WEIGHT_MAX, (next[key] ?? 0) + delta));
+    if (value === 0) delete next[key];
+    else next[key] = value;
+  }
+  return { ...actions, weights: next };
+}
+
 export function carTopics(car: Vehicle): CarTopic[] {
   const topics: CarTopic[] = [{ key: `make:${car.make}`, label: car.make }];
   if (car.model) topics.push({ key: `model:${carSignature(car)}`, label: carSignature(car) });
@@ -101,22 +134,29 @@ export function carTopics(car: Vehicle): CarTopic[] {
 }
 
 /**
- * Applies the saved preferences to the home feed: muted topics disappear and
- * cars the buyer wants to see less of move to the end.
+ * The local ranking model. Each car is scored from its learned topic weights,
+ * an explicit "see less" penalty, and how near its price is to the prices the
+ * buyer said they would pay. Muted topics never reach the ranking at all.
  */
 export function applyCarPreferences(cars: Vehicle[]): Vehicle[] {
   const actions = readCarActions();
   const muted = new Set(actions.mutedTopics);
   const less = new Set(actions.lessLike);
+  const prices = actions.priceInterest.map((row) => row.priceRwf);
+  const priceMean = prices.length ? prices.reduce((total, price) => total + price, 0) / prices.length : 0;
+
+  const score = (car: Vehicle) => {
+    let value = 0;
+    for (const topic of carTopics(car)) value += actions.weights[topic.key] ?? 0;
+    if (less.has(carSignature(car))) value -= 3;
+    if (priceMean > 0) value -= Math.min(1, Math.abs(car.priceRwf - priceMean) / priceMean) * 2;
+    return value;
+  };
 
   return cars
     .filter((car) => !carTopics(car).some((topic) => muted.has(topic.key)))
-    .map((car, index) => ({ car, index }))
-    .sort((a, b) => {
-      const left = less.has(carSignature(a.car)) ? 1 : 0;
-      const right = less.has(carSignature(b.car)) ? 1 : 0;
-      return left - right || a.index - b.index;
-    })
+    .map((car, index) => ({ car, index, value: score(car) }))
+    .sort((a, b) => b.value - a.value || a.index - b.index)
     .map(({ car }) => car);
 }
 

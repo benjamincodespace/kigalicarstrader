@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import {
+  bumpWeights,
   type CarActions,
   carSignature,
   carTopics,
@@ -178,7 +179,13 @@ export function CarOptionsSheet({
               <motion.button
                 variants={row}
                 type="button"
-                onClick={() => change((current) => ({ ...current, lessLike: toggleValue(current.lessLike, signature) }))}
+                onClick={() =>
+                  change((current) => {
+                    const adding = !current.lessLike.includes(signature);
+                    const next = { ...current, lessLike: toggleValue(current.lessLike, signature) };
+                    return bumpWeights(next, car, adding ? -2.5 : 2.5);
+                  })
+                }
                 className={rowClass}
               >
                 <Frown className={iconClass} strokeWidth={1.9} />
@@ -219,10 +226,13 @@ export function CarOptionsSheet({
                         type="button"
                         aria-pressed={active}
                         onClick={() =>
-                          change((current) => ({
-                            ...current,
-                            mutedTopics: toggleValue(current.mutedTopics, topic.key),
-                          }))
+                          change((current) => {
+                            const next = {
+                              ...current,
+                              mutedTopics: toggleValue(current.mutedTopics, topic.key),
+                            };
+                            return bumpWeights(next, car, active ? 3 : -3, [topic.key]);
+                          })
                         }
                         className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                           active ? "border-ink bg-ink text-white" : "border-ink/25 text-ink/70"
@@ -271,13 +281,16 @@ export function CarOptionsSheet({
                         onClick={() => {
                           const value = Math.round(Number(price));
                           if (!(value > 0)) return;
-                          change((current) => ({
-                            ...current,
-                            priceInterest: [
-                              ...current.priceInterest.filter((entry) => entry.vehicleId !== car.id),
-                              { vehicleId: car.id, priceRwf: value, createdAt: new Date().toISOString() },
-                            ].slice(-200),
-                          }));
+                          change((current) => {
+                            const next = {
+                              ...current,
+                              priceInterest: [
+                                ...current.priceInterest.filter((entry) => entry.vehicleId !== car.id),
+                                { vehicleId: car.id, priceRwf: value, createdAt: new Date().toISOString() },
+                              ].slice(-200),
+                            };
+                            return bumpWeights(next, car, -1.5);
+                          });
                           setPriceOpen(false);
                           setPrice("");
                         }}
@@ -297,10 +310,13 @@ export function CarOptionsSheet({
                 variants={row}
                 type="button"
                 onClick={() =>
-                  change((current) => ({
-                    ...current,
-                    favoriteSellers: toggleValue(current.favoriteSellers, car.sellerId),
-                  }))
+                  change((current) => {
+                    const next = {
+                      ...current,
+                      favoriteSellers: toggleValue(current.favoriteSellers, car.sellerId),
+                    };
+                    return bumpWeights(next, car, favoriteSeller ? -1.5 : 1.5);
+                  })
                 }
                 className={rowClass}
               >
@@ -315,7 +331,10 @@ export function CarOptionsSheet({
                 variants={row}
                 type="button"
                 onClick={() =>
-                  change((current) => ({ ...current, saved: toggleValue(current.saved, car.id) }))
+                  change((current) => {
+                    const next = { ...current, saved: toggleValue(current.saved, car.id) };
+                    return bumpWeights(next, car, saved ? -2.5 : 2.5);
+                  })
                 }
                 className={rowClass}
               >
@@ -328,7 +347,10 @@ export function CarOptionsSheet({
                 variants={row}
                 type="button"
                 onClick={() =>
-                  change((current) => ({ ...current, reported: toggleValue(current.reported, car.id) }))
+                  change((current) => {
+                    const next = { ...current, reported: toggleValue(current.reported, car.id) };
+                    return bumpWeights(next, car, reported ? 4 : -4);
+                  })
                 }
                 className={rowClass}
               >
