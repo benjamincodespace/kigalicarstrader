@@ -16,7 +16,8 @@ export interface CarActions {
   lessLike: string[];
   /** Topic keys (make, model, fuel, body, condition, location) muted in the feed. */
   mutedTopics: string[];
-  blockedSellers: string[];
+  /** Prices the buyer said they would pay, per car. */
+  priceInterest: { vehicleId: string; priceRwf: number; createdAt: string }[];
   favoriteSellers: string[];
   saved: string[];
   reported: string[];
@@ -31,7 +32,7 @@ export interface CarTopic {
 const EMPTY: CarActions = {
   lessLike: [],
   mutedTopics: [],
-  blockedSellers: [],
+  priceInterest: [],
   favoriteSellers: [],
   saved: [],
   reported: [],
@@ -50,7 +51,11 @@ export function readCarActions(): CarActions {
     return {
       lessLike: strings(parsed.lessLike),
       mutedTopics: strings(parsed.mutedTopics),
-      blockedSellers: strings(parsed.blockedSellers),
+      priceInterest: Array.isArray(parsed.priceInterest)
+        ? parsed.priceInterest
+            .filter((row) => row?.vehicleId && typeof row.priceRwf === "number" && row.priceRwf > 0)
+            .slice(-LIMIT)
+        : [],
       favoriteSellers: strings(parsed.favoriteSellers),
       saved: strings(parsed.saved),
       reported: strings(parsed.reported),
@@ -96,17 +101,16 @@ export function carTopics(car: Vehicle): CarTopic[] {
 }
 
 /**
- * Applies the saved preferences to the home feed: blocked sellers and muted
- * topics disappear, cars the buyer wants to see less of move to the end.
+ * Applies the saved preferences to the home feed: muted topics disappear and
+ * cars the buyer wants to see less of move to the end.
  */
 export function applyCarPreferences(cars: Vehicle[]): Vehicle[] {
   const actions = readCarActions();
-  const blocked = new Set(actions.blockedSellers);
   const muted = new Set(actions.mutedTopics);
   const less = new Set(actions.lessLike);
 
   return cars
-    .filter((car) => !blocked.has(car.sellerId) && !carTopics(car).some((topic) => muted.has(topic.key)))
+    .filter((car) => !carTopics(car).some((topic) => muted.has(topic.key)))
     .map((car, index) => ({ car, index }))
     .sort((a, b) => {
       const left = less.has(carSignature(a.car)) ? 1 : 0;

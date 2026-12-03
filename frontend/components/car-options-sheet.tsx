@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, type Variants } from "framer-motion";
 import {
-  Ban,
   Bookmark,
   Check,
   ChevronRight,
@@ -14,6 +13,7 @@ import {
   MoreHorizontal,
   Plus,
   Share2,
+  ThumbsDown,
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
@@ -27,6 +27,7 @@ import {
   toggleValue,
   updateCarActions,
 } from "@/lib/car-actions";
+import { useCurrency } from "@/lib/currency";
 import { useI18n } from "@/lib/i18n";
 import type { Vehicle } from "@/lib/types";
 
@@ -54,9 +55,12 @@ export function CarOptionsSheet({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const { format } = useCurrency();
   const [actions, setActions] = useState<CarActions>(() => readCarActions());
   const [seller, setSeller] = useState(() => cachedSellerName(car.sellerId));
   const [topicsOpen, setTopicsOpen] = useState(false);
+  const [priceOpen, setPriceOpen] = useState(false);
+  const [price, setPrice] = useState("");
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -67,6 +71,8 @@ export function CarOptionsSheet({
     if (!open) return;
     setActions(readCarActions());
     setTopicsOpen(false);
+    setPriceOpen(false);
+    setPrice("");
     setFeedbackOpen(false);
     setAboutOpen(false);
     setNote("");
@@ -97,7 +103,7 @@ export function CarOptionsSheet({
   const signature = carSignature(car);
   const sellerLabel = seller || t("options.sellerFallback");
   const muted = new Set(actions.mutedTopics);
-  const hiddenSeller = actions.blockedSellers.includes(car.sellerId);
+  const savedPrice = actions.priceInterest.find((row) => row.vehicleId === car.id)?.priceRwf;
   const favoriteSeller = actions.favoriteSellers.includes(car.sellerId);
   const saved = actions.saved.includes(car.id);
   const reported = actions.reported.includes(car.id);
@@ -229,24 +235,63 @@ export function CarOptionsSheet({
                 </div>
               )}
 
-              <motion.button
-                variants={row}
-                type="button"
-                onClick={() => {
-                  change((current) => ({
-                    ...current,
-                    blockedSellers: toggleValue(current.blockedSellers, car.sellerId),
-                  }));
-                  onClose();
-                }}
-                className={rowClass}
-              >
-                <Ban className={iconClass} strokeWidth={1.9} />
-                <span className="flex-1">
-                  {hiddenSeller ? t("options.showSeller", { seller: sellerLabel }) : t("options.hideSeller", { seller: sellerLabel })}
-                </span>
-                {hiddenSeller && <Check className="size-4 text-green-600" strokeWidth={2.6} />}
-              </motion.button>
+              <motion.div variants={row}>
+                <button
+                  type="button"
+                  aria-expanded={priceOpen}
+                  onClick={() => setPriceOpen((value) => !value)}
+                  className={rowClass}
+                >
+                  <ThumbsDown className={iconClass} strokeWidth={1.9} />
+                  <span className="flex-1">
+                    {savedPrice ? t("options.priceSaved", { price: format(savedPrice) }) : t("options.price")}
+                  </span>
+                  {savedPrice && <Check className="size-4 shrink-0 text-green-600" strokeWidth={2.6} />}
+                  <ChevronRight
+                    className={`size-4 shrink-0 text-ink/70 transition-transform ${priceOpen ? "rotate-90" : ""}`}
+                    strokeWidth={2.4}
+                  />
+                </button>
+                {priceOpen && (
+                  <div className="px-5 pb-3">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        value={price}
+                        onChange={(event) => setPrice(event.target.value)}
+                        placeholder={t("options.pricePlaceholder")}
+                        aria-label={t("options.priceLabel")}
+                        className="h-9 min-w-0 flex-1 rounded-full border border-ink/15 bg-white px-3.5 text-[12px] text-ink outline-none placeholder:text-ink/40 focus:border-ink/40"
+                      />
+                      <button
+                        type="button"
+                        disabled={!(Number(price) > 0)}
+                        onClick={() => {
+                          const value = Math.round(Number(price));
+                          if (!(value > 0)) return;
+                          change((current) => ({
+                            ...current,
+                            priceInterest: [
+                              ...current.priceInterest.filter((entry) => entry.vehicleId !== car.id),
+                              { vehicleId: car.id, priceRwf: value, createdAt: new Date().toISOString() },
+                            ].slice(-200),
+                          }));
+                          setPriceOpen(false);
+                          setPrice("");
+                        }}
+                        className="h-9 shrink-0 rounded-full bg-ink px-4 text-[11.5px] font-bold text-white disabled:opacity-40"
+                      >
+                        {t("options.savePrice")}
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[10px] text-ink/45">
+                      {t("options.priceCurrent", { price: format(car.priceRwf) })}
+                    </p>
+                  </div>
+                )}
+              </motion.div>
 
               <motion.button
                 variants={row}
