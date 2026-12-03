@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck, Bell, Menu } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Bell, Menu } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { FaFacebookF, FaInstagram, FaTiktok, FaTelegram, FaWhatsapp, FaXTwitter } from "react-icons/fa6";
 import type { IconType } from "react-icons";
@@ -122,6 +122,26 @@ export default function MessagesPage() {
             );
           })}
         </div>
+
+        <a
+          href="https://blobewebsite.blobeinc.workers.dev"
+          target="_blank"
+          rel="noreferrer"
+          className="mt-5 flex items-center gap-3 rounded-2xl border border-ink/10 bg-white p-3.5 text-left transition hover:bg-ink/[0.03] active:bg-ink/[0.05] md:p-4"
+        >
+          <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-black">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/blobe-logo.jpg" alt="Blobe Inc" width={44} height={44} className="size-full object-cover" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1 text-[13.5px] font-extrabold leading-tight">
+              Blobe Inc
+              <BadgeCheck className="size-3.5 shrink-0 fill-[#1d9bf0] text-white" strokeWidth={1.6} />
+            </span>
+            <span className="mt-0.5 block text-[10.5px] text-ink/55">Website developer and funder support</span>
+          </span>
+          <ArrowUpRight className="size-4 shrink-0 text-ink/40" strokeWidth={2.2} />
+        </a>
       </div>
     </main>
   );
