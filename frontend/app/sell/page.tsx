@@ -287,7 +287,7 @@ export default function SellPage() {
             </p>
           )}
         </div>
-        <div className="mt-3 rounded-2xl bg-white p-4 text-ink sm:p-5">
+        <div className="-mx-4 mt-3 rounded-none bg-white p-4 text-ink md:mx-0 md:rounded-2xl md:p-5">
           {/* Step 1: Add Photos */}
           <div className="flex items-center gap-2">
             <ImagePlus className="size-5" strokeWidth={2.2} />
