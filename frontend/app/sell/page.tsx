@@ -247,48 +247,47 @@ export default function SellPage() {
         </div>
       </section>
 
-      <div className="px-4 pt-4 md:mx-auto md:max-w-[860px] md:px-6 md:pt-6">
-        <div className="rounded-2xl bg-white p-4 text-ink sm:p-5">
-          {/* Paste the advert: the API asks Gemini for the fields. */}
-          <div className="rounded-2xl border border-[#1a73e8]/25 bg-[linear-gradient(135deg,#eef5ff_0%,#ffffff_65%)] p-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="size-4 text-[#1a73e8]" />
-              <div>
-                <h2 className="text-[13px] font-extrabold leading-none">Auto-fill with AI</h2>
-                <p className="mt-1 text-[9.5px] text-ink/55">
-                  Paste the advert (Kinyarwanda, English or French) and the form fills itself.
-                </p>
-              </div>
+      <div className="px-4 pt-2 md:mx-auto md:max-w-[860px] md:px-6 md:pt-6">
+        {/* Paste the advert: the API asks Gemini for the fields. */}
+        <div className="-mx-4 border-y border-[#1a73e8]/25 bg-[linear-gradient(135deg,#eef5ff_0%,#ffffff_65%)] px-4 py-3 md:mx-0 md:rounded-2xl md:border md:px-3 md:py-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="size-4 text-[#1a73e8]" />
+            <div>
+              <h2 className="text-[13px] font-extrabold leading-none">Auto-fill with AI</h2>
+              <p className="mt-1 text-[9.5px] text-ink/55">
+                Paste the advert (Kinyarwanda, English or French) and the form fills itself.
+              </p>
             </div>
-            <textarea
-              value={aiText}
-              onChange={(e) => setAiText(e.target.value)}
-              rows={4}
-              maxLength={4000}
-              placeholder={"❌❌❌ Prius shya !!!❌❌❌\nBrand : Toyota Prius\nYear : 2011\nFuel : Hybrid\nTransmission : Automatic\nPrice: 10,5M"}
-              className="mt-2 w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug outline-none placeholder:text-ink/35"
-            />
-            <button
-              type="button"
-              onClick={() => void autoFill()}
-              disabled={aiBusy || aiText.trim().length < 8}
-              className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#1a73e8] text-[11.5px] font-bold text-white disabled:opacity-50"
-            >
-              {aiBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-              {aiBusy ? "Reading the advert…" : "Fill the form with AI"}
-            </button>
-            {aiNote && (
-              <p className={`mt-2 text-center text-[10px] font-medium ${aiFailed ? "text-red-600" : "text-emerald-700"}`}>
-                {aiNote}
-              </p>
-            )}
-            {!aiNote && (
-              <p className="mt-1.5 text-center text-[9px] text-ink/45">
-                Up to 5 tries a minute. Text that is not a car advert is refused instead of guessing.
-              </p>
-            )}
           </div>
-
+          <textarea
+            value={aiText}
+            onChange={(e) => setAiText(e.target.value)}
+            rows={4}
+            maxLength={4000}
+            placeholder={"❌❌❌ Prius shya !!!❌❌❌\nBrand : Toyota Prius\nYear : 2011\nFuel : Hybrid\nTransmission : Automatic\nPrice: 10,5M"}
+            className="mt-2 w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug outline-none placeholder:text-ink/35"
+          />
+          <button
+            type="button"
+            onClick={() => void autoFill()}
+            disabled={aiBusy || aiText.trim().length < 8}
+            className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#1a73e8] text-[11.5px] font-bold text-white disabled:opacity-50"
+          >
+            {aiBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+            {aiBusy ? "Reading the advert…" : "Fill the form with AI"}
+          </button>
+          {aiNote && (
+            <p className={`mt-2 text-center text-[10px] font-medium ${aiFailed ? "text-red-600" : "text-emerald-700"}`}>
+              {aiNote}
+            </p>
+          )}
+          {!aiNote && (
+            <p className="mt-1.5 text-center text-[9px] text-ink/45">
+              Up to 5 tries a minute. Text that is not a car advert is refused instead of guessing.
+            </p>
+          )}
+        </div>
+        <div className="mt-3 rounded-2xl bg-white p-4 text-ink sm:p-5">
           {/* Step 1: Add Photos */}
           <div className="flex items-center gap-2">
             <ImagePlus className="size-5" strokeWidth={2.2} />
