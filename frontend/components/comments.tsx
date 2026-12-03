@@ -6,6 +6,7 @@ import {
   BadgeCheck,
   Flag,
   Loader2,
+  MessageCircle,
   MessageSquare,
   Pencil,
   Reply,
@@ -15,12 +16,15 @@ import {
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { initials, timeAgo } from "@/lib/format";
+import { initials, timeAgo, waLink } from "@/lib/format";
 import { confirmGlass } from "@/lib/glass-dialog";
 import type { CommentItem } from "@/lib/types";
 
 const MAX_LENGTH = 1000;
 const PAGE_SIZE = 10;
+// The administrator adds guest comments by hand, so the guest gets a direct
+// WhatsApp line instead of a dead end.
+const SUPPORT_WHATSAPP = "250792098874";
 
 interface Props {
   vehicleId: string;
@@ -46,6 +50,7 @@ export function CommentsSection({ vehicleId, initialCount = 0, onCountChange }: 
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
+  const [authPrompt, setAuthPrompt] = useState(false);
   const [notice, setNotice] = useState("");
   const [draft, setDraft] = useState("");
   const [posting, setPosting] = useState(false);
@@ -95,12 +100,14 @@ export function CommentsSection({ vehicleId, initialCount = 0, onCountChange }: 
 
   function requireAuth(): boolean {
     if (user) return true;
+    setAuthPrompt(true);
     setError("Only the administrator can comment. Message us on WhatsApp and we will add it.");
     return false;
   }
 
   async function postComment() {
     if (!requireAuth()) return;
+    setAuthPrompt(false);
     const body = draft.trim();
     if (!body) {
       setError("Write a comment before posting.");
@@ -424,6 +431,19 @@ export function CommentsSection({ vehicleId, initialCount = 0, onCountChange }: 
           <p role="alert" className="mt-2 rounded-lg bg-red-50 px-2.5 py-1.5 text-[10px] font-medium text-red-600">
             {error}
           </p>
+        )}
+        {authPrompt && !user && (
+          <a
+            href={waLink(
+              SUPPORT_WHATSAPP,
+              "Hello Kigali Car's Trade, I'd like to add a comment on a car listing on your website.",
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-[#25D366] px-4 text-[11px] font-bold text-white transition active:scale-[0.99]"
+          >
+            <MessageCircle className="size-4" strokeWidth={2.2} /> Chat on WhatsApp
+          </a>
         )}
         {notice && (
           <p aria-live="polite" className="mt-2 rounded-lg bg-green-50 px-2.5 py-1.5 text-[10px] font-medium text-green-700">
