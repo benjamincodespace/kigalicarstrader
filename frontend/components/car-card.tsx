@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Calendar, Car, Loader2, X } from "lucide-react";
+import { ArrowRight, Calendar, Car, Loader2, MoreHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { ApiError, api, isOffline } from "@/lib/api";
+import { CarOptionsSheet } from "@/components/car-options-sheet";
 import { useAuth } from "@/lib/auth";
 import { saveLocalDislike } from "@/lib/dislikes";
 import { useCurrency } from "@/lib/currency";
@@ -25,6 +26,7 @@ export function CarCard({
   onRemove,
   wide = false,
   showDescription = false,
+  showOptions = false,
 }: {
   car: Vehicle;
   /** Called once the card has animated away, so the list can drop it. */
@@ -33,12 +35,15 @@ export function CarCard({
   wide?: boolean;
   /** Show the listing description under the price with a more/less toggle. */
   showDescription?: boolean;
+  /** Show the "More options" dots beside the details button. */
+  showOptions?: boolean;
 }) {
   const { user } = useAuth();
   const { format } = useCurrency();
   const { t } = useI18n();
   const [sheet, setSheet] = useState(false);
   const [descOpen, setDescOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -125,12 +130,31 @@ export function CarCard({
           </button>
         </div>
       )}
-      <span
-        className={`mt-auto flex items-center justify-center gap-1 rounded-full border border-ink font-bold ${
-          wide ? "h-10 text-[12px] md:h-11 md:text-[13px]" : "h-7 text-[9.5px] md:h-8 md:text-[10.5px]"
-        }`}
-      >
-        {t("car.viewDetails")} <ArrowRight className={wide ? "size-3.5" : "size-3"} />
+      <span className="mt-auto flex items-center gap-1.5">
+        <span
+          className={`flex flex-1 items-center justify-center gap-1 rounded-full border border-ink font-bold ${
+            wide ? "h-10 text-[12px] md:h-11 md:text-[13px]" : "h-7 text-[9.5px] md:h-8 md:text-[10.5px]"
+          }`}
+        >
+          {t("car.viewDetails")} <ArrowRight className={wide ? "size-3.5" : "size-3"} />
+        </span>
+        {showOptions && (
+          <button
+            type="button"
+            aria-label={t("options.title")}
+            title={t("options.title")}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setOptionsOpen(true);
+            }}
+            className={`grid shrink-0 place-items-center rounded-full border border-ink/25 text-ink/70 transition hover:bg-ink/5 active:scale-95 ${
+              wide ? "size-10 md:size-11" : "size-7 md:size-8"
+            }`}
+          >
+            <MoreHorizontal className={wide ? "size-5" : "size-4"} strokeWidth={2.4} />
+          </button>
+        )}
       </span>
     </>
   );
@@ -198,6 +222,8 @@ export function CarCard({
           </motion.div>
         )}
       </AnimatePresence>
+
+      <CarOptionsSheet car={car} open={optionsOpen} onClose={() => setOptionsOpen(false)} />
 
       {sheet && (
         <div

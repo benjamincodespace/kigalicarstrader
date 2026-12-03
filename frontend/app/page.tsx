@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -25,6 +25,7 @@ import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { demoVehicles } from "@/lib/demo";
 import { localDislikeIDs } from "@/lib/dislikes";
+import { applyCarPreferences, CAR_ACTIONS_EVENT } from "@/lib/car-actions";
 import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
@@ -149,8 +150,19 @@ export default function HomePage() {
 
   // The API sorts promoted listings first; prefer an explicit featured flag
   // and fall back to the first result instead of hard-coding one model.
-  const hiddenIds = new Set(hidden);
-  const visible = cars.filter((c) => !hiddenIds.has(c.id));
+  // The car sheet stores its choices locally; this keeps the feed in sync the
+  // moment one is picked, without reloading the page.
+  const [prefsVersion, setPrefsVersion] = useState(0);
+  useEffect(() => {
+    const sync = () => setPrefsVersion((value) => value + 1);
+    window.addEventListener(CAR_ACTIONS_EVENT, sync);
+    return () => window.removeEventListener(CAR_ACTIONS_EVENT, sync);
+  }, []);
+
+  const visible = useMemo(
+    () => applyCarPreferences(cars.filter((c) => !hidden.includes(c.id))),
+    [cars, hidden, prefsVersion],
+  );
   const featured = visible.find((c) => c.featured) ?? visible[0];
   const available = visible.filter((c) => c.status === "active");
 
@@ -417,7 +429,7 @@ export default function HomePage() {
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 px-4 md:mt-4 md:grid-cols-2 md:gap-4 md:px-0 2xl:grid-cols-3">
           {available.map((car) => (
-            <CarCard key={car.id} car={car} wide showDescription onRemove={dropCard} />
+            <CarCard key={car.id} car={car} wide showDescription showOptions onRemove={dropCard} />
           ))}
           {loading &&
             (cars.length === 0 ? [0, 1, 2] : [0]).map((i) => (

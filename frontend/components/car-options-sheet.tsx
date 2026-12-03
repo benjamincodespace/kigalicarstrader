@@ -1,0 +1,377 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion, type Variants } from "framer-motion";
+import {
+  Ban,
+  Bookmark,
+  Check,
+  ChevronRight,
+  Flag,
+  Frown,
+  Info,
+  MessageSquareWarning,
+  MoreHorizontal,
+  Plus,
+  Share2,
+  X,
+} from "lucide-react";
+import { api } from "@/lib/api";
+import {
+  type CarActions,
+  carSignature,
+  carTopics,
+  cachedSellerName,
+  readCarActions,
+  rememberSellerName,
+  toggleValue,
+  updateCarActions,
+} from "@/lib/car-actions";
+import { useI18n } from "@/lib/i18n";
+import type { Vehicle } from "@/lib/types";
+
+const list: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.035, delayChildren: 0.05 } },
+};
+
+const row: Variants = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 420, damping: 34 } },
+};
+
+/**
+ * The Google-style "More options" sheet on the home feed. Every choice is
+ * stored on this device and feeds the home ranking algorithm.
+ */
+export function CarOptionsSheet({
+  car,
+  open,
+  onClose,
+}: {
+  car: Vehicle;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const [actions, setActions] = useState<CarActions>(() => readCarActions());
+  const [seller, setSeller] = useState(() => cachedSellerName(car.sellerId));
+  const [topicsOpen, setTopicsOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [sent, setSent] = useState(false);
+  const [shared, setShared] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setActions(readCarActions());
+    setTopicsOpen(false);
+    setFeedbackOpen(false);
+    setAboutOpen(false);
+    setNote("");
+    setSent(false);
+    setShared(false);
+
+    const cached = cachedSellerName(car.sellerId);
+    setSeller(cached);
+    if (cached) return;
+    let active = true;
+    api
+      .user(car.sellerId)
+      .then(({ data }) => {
+        if (!active) return;
+        setSeller(data.name);
+        rememberSellerName(car.sellerId, data.name);
+      })
+      .catch(() => {
+        /* the row falls back to a generic "this seller" label */
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, car.sellerId]);
+
+  const change = (update: (current: CarActions) => CarActions) => setActions(updateCarActions(update));
+
+  const signature = carSignature(car);
+  const sellerLabel = seller || t("options.sellerFallback");
+  const muted = new Set(actions.mutedTopics);
+  const hiddenSeller = actions.blockedSellers.includes(car.sellerId);
+  const favoriteSeller = actions.favoriteSellers.includes(car.sellerId);
+  const saved = actions.saved.includes(car.id);
+  const reported = actions.reported.includes(car.id);
+  const lessLike = actions.lessLike.includes(signature);
+
+  async function share() {
+    const url = `${window.location.origin}/cars/${car.id}`;
+    const title = `${car.make} ${car.model}`;
+    try {
+      const imageUrl = car.images[0]?.url;
+      if (imageUrl && typeof navigator.canShare === "function") {
+        const blob = await fetch(imageUrl).then((res) => res.blob());
+        const file = new File([blob], "car.jpg", { type: blob.type || "image/jpeg" });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title, text: title, url });
+          onClose();
+          return;
+        }
+      }
+      if (navigator.share) {
+        await navigator.share({ title, text: title, url });
+        onClose();
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShared(true);
+    } catch {
+      /* the buyer cancelled the system share sheet, or the browser refused it */
+    }
+  }
+
+  const iconClass = "size-5 shrink-0 text-ink/75";
+  const rowClass =
+    "flex w-full items-center gap-3.5 px-5 py-3.5 text-left text-[13px] font-semibold text-ink transition active:bg-white/40";
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <div
+          className="fixed inset-0 z-[75] flex items-end justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("options.title")}
+          onClick={onClose}
+        >
+          <motion.div
+            initial={{ y: "100%", opacity: 0, scale: 0.98 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: "100%", opacity: 0, scale: 0.98 }}
+            transition={{ type: "spring", stiffness: 320, damping: 30, mass: 0.85 }}
+            onClick={(event) => event.stopPropagation()}
+            variants={list}
+            className="w-full max-w-[470px] overflow-hidden rounded-t-[26px] border border-white/60 bg-[#f6f6f6] text-ink shadow-[0_-14px_48px_rgba(0,0,0,0.45)] md:rounded-[26px]"
+          >
+            <div className="flex items-center justify-between px-5 pb-3 pt-5">
+              <h2 className="flex items-center gap-2 text-[19px] font-extrabold tracking-[-0.02em]">
+                <MoreHorizontal className="size-5 text-ink/50" strokeWidth={2.2} />
+                {t("options.title")}
+              </h2>
+              <button
+                type="button"
+                aria-label={t("car.close")}
+                onClick={onClose}
+                className="grid size-9 place-items-center rounded-full text-ink transition hover:bg-ink/10"
+              >
+                <X className="size-5" strokeWidth={2.2} />
+              </button>
+            </div>
+            <div className="h-px bg-ink/15" />
+
+            <div className="max-h-[76dvh] overflow-y-auto overscroll-contain pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <motion.button
+                variants={row}
+                type="button"
+                onClick={() => change((current) => ({ ...current, lessLike: toggleValue(current.lessLike, signature) }))}
+                className={rowClass}
+              >
+                <Frown className={iconClass} strokeWidth={1.9} />
+                <span className="flex-1">{t("options.less")}</span>
+                {lessLike && <Check className="size-4 text-green-600" strokeWidth={2.6} />}
+              </motion.button>
+
+              <motion.button
+                variants={row}
+                type="button"
+                aria-expanded={topicsOpen}
+                onClick={() => setTopicsOpen((value) => !value)}
+                className={rowClass}
+              >
+                <Frown className={iconClass} strokeWidth={1.9} />
+                <span className="flex-1">
+                  {t("options.topic")}
+                  <span className="mt-0.5 block truncate text-[11px] font-medium text-ink/55">
+                    {carTopics(car)
+                      .map((topic) => topic.label)
+                      .filter((label, index, all) => all.indexOf(label) === index)
+                      .join(", ")}
+                  </span>
+                </span>
+                <ChevronRight
+                  className={`size-4 shrink-0 text-ink/70 transition-transform ${topicsOpen ? "rotate-90" : ""}`}
+                  strokeWidth={2.4}
+                />
+              </motion.button>
+
+              {topicsOpen && (
+                <div className="flex flex-wrap gap-1.5 px-5 pb-3">
+                  {carTopics(car).map((topic) => {
+                    const active = muted.has(topic.key);
+                    return (
+                      <button
+                        key={topic.key}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          change((current) => ({
+                            ...current,
+                            mutedTopics: toggleValue(current.mutedTopics, topic.key),
+                          }))
+                        }
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                          active ? "border-ink bg-ink text-white" : "border-ink/25 text-ink/70"
+                        }`}
+                      >
+                        {topic.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <motion.button
+                variants={row}
+                type="button"
+                onClick={() => {
+                  change((current) => ({
+                    ...current,
+                    blockedSellers: toggleValue(current.blockedSellers, car.sellerId),
+                  }));
+                  onClose();
+                }}
+                className={rowClass}
+              >
+                <Ban className={iconClass} strokeWidth={1.9} />
+                <span className="flex-1">
+                  {hiddenSeller ? t("options.showSeller", { seller: sellerLabel }) : t("options.hideSeller", { seller: sellerLabel })}
+                </span>
+                {hiddenSeller && <Check className="size-4 text-green-600" strokeWidth={2.6} />}
+              </motion.button>
+
+              <motion.button
+                variants={row}
+                type="button"
+                onClick={() =>
+                  change((current) => ({
+                    ...current,
+                    favoriteSellers: toggleValue(current.favoriteSellers, car.sellerId),
+                  }))
+                }
+                className={rowClass}
+              >
+                <Plus className={iconClass} strokeWidth={1.9} />
+                <span className="flex-1">
+                  {favoriteSeller ? t("options.removeSeller", { seller: sellerLabel }) : t("options.addSeller", { seller: sellerLabel })}
+                </span>
+                {favoriteSeller && <Check className="size-4 text-green-600" strokeWidth={2.6} />}
+              </motion.button>
+
+              <motion.button
+                variants={row}
+                type="button"
+                onClick={() =>
+                  change((current) => ({ ...current, saved: toggleValue(current.saved, car.id) }))
+                }
+                className={rowClass}
+              >
+                <Bookmark className={iconClass} strokeWidth={1.9} fill={saved ? "currentColor" : "none"} />
+                <span className="flex-1">{saved ? t("options.saved") : t("options.save")}</span>
+                {saved && <Check className="size-4 text-green-600" strokeWidth={2.6} />}
+              </motion.button>
+
+              <motion.button
+                variants={row}
+                type="button"
+                onClick={() =>
+                  change((current) => ({ ...current, reported: toggleValue(current.reported, car.id) }))
+                }
+                className={rowClass}
+              >
+                <Flag className={iconClass} strokeWidth={1.9} />
+                <span className="flex-1">{reported ? t("options.reported") : t("options.report")}</span>
+                {reported && <Check className="size-4 text-green-600" strokeWidth={2.6} />}
+              </motion.button>
+
+              <motion.button
+                variants={row}
+                type="button"
+                aria-expanded={feedbackOpen}
+                onClick={() => setFeedbackOpen((value) => !value)}
+                className={rowClass}
+              >
+                <MessageSquareWarning className={iconClass} strokeWidth={1.9} />
+                <span className="flex-1">{sent ? t("options.sent") : t("options.feedback")}</span>
+                <ChevronRight
+                  className={`size-4 shrink-0 text-ink/70 transition-transform ${feedbackOpen ? "rotate-90" : ""}`}
+                  strokeWidth={2.4}
+                />
+              </motion.button>
+
+              {feedbackOpen && (
+                <div className="px-5 pb-3">
+                  <textarea
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                    rows={3}
+                    maxLength={300}
+                    placeholder={t("options.feedbackPlaceholder")}
+                    aria-label={t("options.feedback")}
+                    className="w-full resize-none rounded-2xl border border-ink/15 bg-white p-3 text-[12px] text-ink outline-none placeholder:text-ink/40 focus:border-ink/40"
+                  />
+                  <button
+                    type="button"
+                    disabled={!note.trim()}
+                    onClick={() => {
+                      const body = note.trim();
+                      if (!body) return;
+                      change((current) => ({
+                        ...current,
+                        feedback: [
+                          ...current.feedback,
+                          { vehicleId: car.id, body, createdAt: new Date().toISOString() },
+                        ].slice(-200),
+                      }));
+                      setNote("");
+                      setSent(true);
+                    }}
+                    className="mt-2 h-9 rounded-full bg-ink px-4 text-[11.5px] font-bold text-white disabled:opacity-40"
+                  >
+                    {t("options.send")}
+                  </button>
+                </div>
+              )}
+
+              <motion.button
+                variants={row}
+                type="button"
+                aria-expanded={aboutOpen}
+                onClick={() => setAboutOpen((value) => !value)}
+                className={rowClass}
+              >
+                <Info className={iconClass} strokeWidth={1.9} />
+                <span className="flex-1">{t("options.about")}</span>
+                <ChevronRight
+                  className={`size-4 shrink-0 text-ink/70 transition-transform ${aboutOpen ? "rotate-90" : ""}`}
+                  strokeWidth={2.4}
+                />
+              </motion.button>
+
+              {aboutOpen && (
+                <p className="px-5 pb-3 text-[11.5px] leading-snug text-ink/60">
+                  {t("options.why", { car: signature })}
+                  {car.location ? ` · ${car.location}` : ""}
+                </p>
+              )}
+
+              <motion.button variants={row} type="button" onClick={() => void share()} className={rowClass}>
+                <Share2 className={iconClass} strokeWidth={1.9} />
+                <span className="flex-1">{shared ? t("options.copied") : t("options.share")}</span>
+                {shared && <Check className="size-4 text-green-600" strokeWidth={2.6} />}
+              </motion.button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}
