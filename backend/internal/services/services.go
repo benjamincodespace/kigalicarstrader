@@ -18,6 +18,9 @@ var (
 	ErrDisabled = errors.New("disabled")
 	// ErrSuperKey is returned when administrator registration uses a bad key.
 	ErrSuperKey = errors.New("invalid super key")
+	// ErrNotAdvert means the pasted text is not a car advert, so the AI helper
+	// refuses before spending a Gemini request on it.
+	ErrNotAdvert = errors.New("not a car advert")
 )
 
 // Service holds shared dependencies. Business rules live in this package;

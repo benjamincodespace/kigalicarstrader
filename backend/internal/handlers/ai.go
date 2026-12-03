@@ -10,25 +10,55 @@ import (
 	"github.com/kigalicarstrader/backend/internal/utils"
 )
 
+// maxAdvertBytes caps the request body so a huge paste cannot be used to waste
+// memory or quota.
+const maxAdvertBytes = 16 << 10
+
 // ParseListingDraft turns a pasted car advert into the Add-a-car fields. The
-// Gemini key lives in the API environment; the browser never sees it.
+// Gemini key lives in the API environment; the browser never sees it. Junk text
+// is refused locally, before a request is spent, and every failure says what the
+// admin can do next.
 func (h *Handler) ParseListingDraft(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAdvertBytes)
+
 	var req struct {
 		Text string `json:"text"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		utils.InvalidInput(c, "Paste the car advert first")
+		utils.InvalidInput(c, "Paste the car advert in the box (up to 4000 characters) and try again")
 		return
 	}
 	draft, err := h.Svc.ParseListingDraft(c.Request.Context(), req.Text)
 	if err != nil {
 		switch {
 		case errors.Is(err, services.ErrDisabled):
-			utils.Fail(c, http.StatusServiceUnavailable, "ai_not_configured", "The AI helper is not configured on this server (GEMINI_API_KEY)")
+			utils.Fail(
+				c,
+				http.StatusServiceUnavailable,
+				"ai_not_configured",
+				"AI auto-fill is switched off on this server. Ask the site owner to set GEMINI_API_KEY on the API, or fill the form by hand.",
+			)
+		case errors.Is(err, services.ErrNotAdvert):
+			utils.Fail(
+				c,
+				http.StatusUnprocessableEntity,
+				"not_a_car_advert",
+				"That text does not look like a car advert. Paste the car's details (brand, model, year, fuel or price), or fill the form by hand.",
+			)
 		case errors.Is(err, services.ErrInvalid):
-			utils.InvalidInput(c, "That text could not be read as a car advert")
+			utils.Fail(
+				c,
+				http.StatusUnprocessableEntity,
+				"ai_unreadable",
+				"The advert could not be turned into fields. Check the text and try once more, or fill the form by hand.",
+			)
 		default:
-			utils.Fail(c, http.StatusBadGateway, "ai_failed", "The AI helper could not read that text. Try again or fill the form by hand.")
+			utils.Fail(
+				c,
+				http.StatusBadGateway,
+				"ai_failed",
+				"Gemini did not answer. Try once more; if it keeps failing, fill the form by hand.",
+			)
 		}
 		return
 	}

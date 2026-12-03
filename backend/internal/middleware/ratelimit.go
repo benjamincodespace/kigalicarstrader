@@ -19,6 +19,12 @@ type bucket struct {
 // RateLimit applies a fixed-window per-IP limit. It is intentionally in-process:
 // put a shared limiter (Redis) in front when running more than one instance.
 func RateLimit(limit int, window time.Duration) gin.HandlerFunc {
+	return RateLimitWith(limit, window, "rate_limited", "Too many requests. Please slow down.")
+}
+
+// RateLimitWith is RateLimit with wording for the endpoint's caller, so a rate
+// limit can explain itself (for example on the AI helper).
+func RateLimitWith(limit int, window time.Duration, code, message string) gin.HandlerFunc {
 	var mu sync.Mutex
 	buckets := make(map[string]*bucket)
 	lastSweep := time.Now()
@@ -49,7 +55,7 @@ func RateLimit(limit int, window time.Duration) gin.HandlerFunc {
 		c.Header("X-RateLimit-Limit", strconv.Itoa(limit))
 		if exceeded {
 			c.Header("Retry-After", strconv.Itoa(max(retry, 1)))
-			utils.Fail(c, http.StatusTooManyRequests, "rate_limited", "Too many requests. Please slow down.")
+			utils.Fail(c, http.StatusTooManyRequests, code, message)
 			return
 		}
 		c.Next()

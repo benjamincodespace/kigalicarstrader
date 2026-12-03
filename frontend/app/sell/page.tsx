@@ -276,6 +276,11 @@ export default function SellPage() {
                 {aiNote}
               </p>
             )}
+            {!aiNote && (
+              <p className="mt-1.5 text-center text-[9px] text-ink/45">
+                Up to 5 tries a minute. Text that is not a car advert is refused instead of guessing.
+              </p>
+            )}
           </div>
 
           {/* Step 1: Add Photos */}

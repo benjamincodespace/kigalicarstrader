@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -48,11 +49,13 @@ func (s *Service) ParseListingDraft(ctx context.Context, text string) (*ListingD
 		return nil, ErrDisabled
 	}
 	text = strings.TrimSpace(text)
-	if utf8.RuneCountInString(text) < 8 {
-		return nil, ErrInvalid
+	// Reject junk here, before a single Gemini request is spent on it.
+	if !looksLikeCarAdvert(text) {
+		return nil, ErrNotAdvert
 	}
-	if utf8.RuneCountInString(text) > 4000 {
-		text = string([]rune(text)[:4000])
+	// Longer text only costs quota and rarely adds a usable field.
+	if utf8.RuneCountInString(text) > 2000 {
+		text = string([]rune(text)[:2000])
 	}
 
 	payload := map[string]any{
@@ -114,7 +117,13 @@ func (s *Service) ParseListingDraft(ctx context.Context, text string) (*ListingD
 	if err := json.Unmarshal([]byte(stripJSONFence(reply.Candidates[0].Content.Parts[0].Text)), &draft); err != nil {
 		return nil, ErrInvalid
 	}
-	return cleanDraft(draft), nil
+	clean := cleanDraft(draft)
+	// Nothing usable came back: treat the text as "not a car advert" instead of
+	// nudging the admin to send it again and spend more quota.
+	if clean.Make == "" && clean.Model == "" && clean.Year == 0 && clean.PriceRwf == 0 {
+		return nil, ErrNotAdvert
+	}
+	return clean, nil
 }
 
 // stripJSONFence removes a ```json wrapper some models add despite the request.
@@ -206,4 +215,71 @@ func fallbackDescription(d *ListingDraft) string {
 		return "Car for sale in Kigali. Contact the team for details."
 	}
 	return strings.Join(bits, " · ") + ". Available now in Kigali."
+}
+
+// advertKeywords are the words a car advert almost always contains, in the
+// languages sellers use here. They are checked locally so junk never reaches
+// Gemini.
+var advertKeywords = []string{
+	"toyota", "nissan", "suzuki", "volkswagen", "vw", "mitsubishi", "kia", "byd", "honda",
+	"hyundai", "mazda", "mercedes", "bmw", "land rover", "range rover", "foton", "changan",
+	"leapmotor", "ford", "peugeot", "renault", "isuzu", "subaru", "daihatsu", "lexus",
+	"audi", "jeep", "chevrolet", "opel", "fiat", "volvo", "car", "auto", "vehicle",
+	"imodoka", "modoka", "ikinyabiziga", "mutuka", "gari", "voiture", "moteur", "mashini",
+	"brand", "model", "year", "fuel", "price", "transmission", "mileage", "hybrid",
+	"petrol", "diesel", "automatic", "manual", "km", "cc",
+}
+
+// looksLikeCarAdvert is a cheap local gate: enough letters to be prose, plus a
+// car brand/keyword or a 4-digit year. It cannot be perfect, but it stops links,
+// code, emoji-only messages and other junk from using the API.
+func looksLikeCarAdvert(text string) bool {
+	runes := []rune(strings.TrimSpace(text))
+	if len(runes) < 15 || len(runes) > 4000 {
+		return len(runes) > 4000 // let the caller trim a long, real advert
+	}
+	letters, digits := 0, 0
+	for _, r := range runes {
+		switch {
+		case unicode.IsLetter(r):
+			letters++
+		case unicode.IsDigit(r):
+			digits++
+		}
+	}
+	if letters < 8 {
+		return false
+	}
+
+	lower := strings.ToLower(text)
+	// A bare URL is not an advert.
+	if strings.Contains(lower, "http://") || strings.Contains(lower, "https://") {
+		if letters < 40 {
+			return false
+		}
+	}
+	for _, keyword := range advertKeywords {
+		if strings.Contains(lower, keyword) {
+			return true
+		}
+	}
+	return digits > 0 && hasYear(lower)
+}
+
+// hasYear reports whether the text contains a likely model year (19xx/20xx).
+func hasYear(text string) bool {
+	for i := 0; i+3 < len(text); i++ {
+		if (text[i] == '1' && text[i+1] == '9') || (text[i] == '2' && text[i+1] == '0') {
+			c := 0
+			for j := i; j < i+4 && j < len(text); j++ {
+				if text[j] >= '0' && text[j] <= '9' {
+					c++
+				}
+			}
+			if c == 4 {
+				return true
+			}
+		}
+	}
+	return false
 }

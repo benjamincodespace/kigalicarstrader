@@ -1,6 +1,11 @@
 package services
 
-import "testing"
+import (
+	"context"
+	"testing"
+
+	"github.com/kigalicarstrader/backend/internal/config"
+)
 
 func TestCleanDraftKeepsOnlyValidValues(t *testing.T) {
 	got := cleanDraft(ListingDraft{
@@ -57,5 +62,46 @@ func TestCleanDraftDropsUnknownFields(t *testing.T) {
 	}
 	if got.PriceRwf != 0 {
 		t.Fatalf("negative price should clear, got %d", got.PriceRwf)
+	}
+}
+
+func TestLooksLikeCarAdvert(t *testing.T) {
+	accept := []string{
+		"❌❌❌  Prius shya !!!❌❌❌\nBrand : Toyota Prius\nYear : 2011\nFuel : Hybrid\nTransmission : Automatic\nPrice: 10,5M",
+		"Imodoka nziza cyane igurishwa vuba, ariko ni ngombwa kugura",
+		"Prado 2011 muri Kigali igurishwa",
+	}
+	for _, text := range accept {
+		if !looksLikeCarAdvert(text) {
+			t.Fatalf("rejected a real advert: %q", text)
+		}
+	}
+
+	reject := []string{
+		"hello",
+		"https://example.com/some/link",
+		"1234 5678 9012 3456",
+		"🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥",
+		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa https://example.com",
+	}
+	for _, text := range reject {
+		if looksLikeCarAdvert(text) {
+			t.Fatalf("accepted junk: %q", text)
+		}
+	}
+}
+
+// Junk is refused before any Gemini call, so the configured key is never used.
+func TestParseListingDraftRejectsJunkWithoutCallingGemini(t *testing.T) {
+	svc := &Service{Cfg: &config.Config{GeminiAPIKey: "unused-key", GeminiModel: "gemini-2.5-flash"}}
+	if _, err := svc.ParseListingDraft(context.Background(), "hello there friend, how are you today"); err != ErrNotAdvert {
+		t.Fatalf("err = %v, want ErrNotAdvert", err)
+	}
+}
+
+func TestParseListingDraftDisabledWithoutKey(t *testing.T) {
+	svc := &Service{Cfg: &config.Config{}}
+	if _, err := svc.ParseListingDraft(context.Background(), "Toyota RAV4 2020 price 20M"); err != ErrDisabled {
+		t.Fatalf("err = %v, want ErrDisabled", err)
 	}
 }
