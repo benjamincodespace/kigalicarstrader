@@ -219,6 +219,22 @@ export interface SocialLinks {
   telegram: string;
 }
 
+export interface ContactEvent {
+  id: string;
+  channel: "call" | "whatsapp";
+  vehicleId?: string;
+  path?: string;
+  createdAt: string;
+}
+
+export interface ContactStats {
+  total: number;
+  calls: number;
+  whatsapp: number;
+  callsToday: number;
+  whatsappToday: number;
+}
+
 export interface ListingDraft {
   make: string;
   model: string;

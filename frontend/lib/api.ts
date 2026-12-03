@@ -3,6 +3,8 @@ import type {
   AdminDashboardStats,
   AnalyticsOverview,
   CommentItem,
+  ContactEvent,
+  ContactStats,
   Meta,
   NotificationItem,
   NotificationPreferences,
@@ -112,9 +114,6 @@ export const api = {
   markSold: (id: string, sold: boolean) =>
     request<Vehicle>(`/vehicles/${id}/sold`, { method: "PATCH", body: JSON.stringify({ sold }) }),
   myVehicles: () => request<Vehicle[]>("/users/me/vehicles"),
-  recordContact: (id: string, channel: "call" | "whatsapp") =>
-    request<{ recorded: boolean }>(`/vehicles/${id}/contact`, { method: "POST", body: JSON.stringify({ channel }) }),
-
   // favorites
   favorites: () => request<Vehicle[]>("/favorites"),
   addFavorite: (vehicleId: string) => request<{ favorite: boolean }>(`/favorites/${vehicleId}`, { method: "POST" }),
@@ -150,6 +149,20 @@ export const api = {
   createSavedSearch: (name: string, params: Record<string, string>) =>
     request<SavedSearch>("/users/me/saved-searches", { method: "POST", body: JSON.stringify({ name, params }) }),
   deleteSavedSearch: (id: string) => request<void>(`/users/me/saved-searches/${id}`, { method: "DELETE" }),
+
+  // Any call or WhatsApp tap on the site, recorded for the admin tracker. A
+  // beacon survives the navigation to the dialler or WhatsApp, so the tap is
+  // not lost.
+  trackContact: (channel: "call" | "whatsapp", path: string, vehicleId?: string) => {
+    const body = JSON.stringify({ channel, path, vehicleId });
+    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+      navigator.sendBeacon("/api/v1/contact-events", new Blob([body], { type: "application/json" }));
+      return Promise.resolve({ data: { recorded: true } });
+    }
+    return request<{ recorded: boolean }>("/contact-events", { method: "POST", body });
+  },
+  contactEvents: (limit = 100) =>
+    request<{ items: ContactEvent[]; stats: ContactStats }>(`/admin/contact-events?limit=${limit}`),
 
   // Reads a pasted advert into the Add-a-car fields (Gemini runs server-side).
   parseListing: (text: string) =>

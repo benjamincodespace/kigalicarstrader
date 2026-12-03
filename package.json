@@ -1,0 +1,15 @@
+{
+  "name": "kigalicarstrader",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Repository root: the Go API lives in backend/, the Next.js app in frontend/.",
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.20.0"
+  },
+  "scripts": {
+    "db:migrate": "node --env-file=frontend/.env scripts/db-migrate.mjs"
+  }
+}

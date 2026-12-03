@@ -201,10 +201,13 @@ type VehicleView struct {
 
 type ContactEvent struct {
 	ID        primitive.ObjectID  `json:"id" bson:"_id,omitempty"`
-	VehicleID primitive.ObjectID  `json:"vehicleId" bson:"vehicleId"`
+	VehicleID primitive.ObjectID  `json:"vehicleId,omitempty" bson:"vehicleId,omitempty"`
 	UserID    *primitive.ObjectID `json:"userId,omitempty" bson:"userId,omitempty"`
 	Channel   string              `json:"channel" bson:"channel"`
-	CreatedAt time.Time           `json:"createdAt" bson:"createdAt"`
+	// Path is the page the tap came from, for calls and chats that are not tied
+	// to a single listing.
+	Path      string    `json:"path,omitempty" bson:"path,omitempty"`
+	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
 }
 
 type Report struct {

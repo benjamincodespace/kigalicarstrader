@@ -48,6 +48,9 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	// Contact numbers and social profiles the administrator maintains.
 	api.GET("/site/settings", h.SiteSettings)
 
+	// Every call and WhatsApp tap anywhere on the site, for the admin tracker.
+	api.POST("/contact-events", optional, middleware.RateLimit(60, time.Minute), h.RecordSiteContact)
+
 	api.GET("/users/:id", optional, h.PublicUser)
 	api.GET("/users/:id/reviews", h.ListReviews)
 	api.GET("/users/:id/reviews/summary", h.ReviewSummary)
@@ -121,6 +124,7 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	admin.PATCH("/users/:id/verify", h.AdminSetUserVerified)
 	admin.POST("/users", h.AdminCreateUser)
 	admin.PUT("/site-settings", h.UpdateSiteSettings)
+	admin.GET("/contact-events", h.ContactEvents)
 	// Reads a pasted advert into the Add-a-car fields with Gemini. Five calls a
 	// minute is enough for real use and keeps the free quota safe.
 	admin.POST(

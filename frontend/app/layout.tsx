@@ -5,6 +5,7 @@ import { CurrencyProvider } from "@/lib/currency";
 import { LanguageProvider } from "@/lib/i18n";
 import { SiteSettingsProvider } from "@/lib/site-settings";
 import { BottomNav } from "@/components/bottom-nav";
+import { ContactTracker } from "@/components/contact-tracker";
 import { PwaInstall } from "@/components/pwa-install";
 import { GlassDialogHost } from "@/lib/glass-dialog";
 import {
@@ -240,6 +241,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <CurrencyProvider>
               {children}
               <BottomNav />
+              <ContactTracker />
               <PwaInstall />
               <GlassDialogHost />
               {/* Server-rendered text links: crawlers (and AI readers that do

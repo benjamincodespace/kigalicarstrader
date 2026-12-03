@@ -7,7 +7,7 @@ import { CarCard } from "@/components/car-card";
 import { api, isOffline } from "@/lib/api";
 import { demoVehicles } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
-import { mergeLocalFavorites, readLocalFavorites } from "@/lib/local-favorites";
+import { loadFavorites, mergeFavorites } from "@/lib/device-favorites";
 import type { Vehicle } from "@/lib/types";
 
 export default function FavoritesPage() {
@@ -15,33 +15,42 @@ export default function FavoritesPage() {
   const [cars, setCars] = useState<Vehicle[]>([]);
   const [offline, setOffline] = useState(false);
   const [loadingCars, setLoadingCars] = useState(true);
+  const [notice, setNotice] = useState("");
 
   const load = () => {
-    // Guests keep their hearts on the device, so show those immediately.
-    const local = readLocalFavorites();
-    setCars(local);
-    if (!user) {
-      setLoadingCars(false);
-      setOffline(false);
-      return;
-    }
     setLoadingCars(true);
-    api
-      .favorites()
-      .then(({ data }) => {
-        setCars(mergeLocalFavorites(data));
-        setOffline(false);
-      })
-      .catch((err) => {
-        if (isOffline(err)) {
-          setCars((prev) => (prev.length ? prev : demoVehicles.slice(0, 4)));
-          setOffline(true);
+    setNotice("");
+    // Guests' hearts are saved for their device, so they load without the API.
+    loadFavorites()
+      .then((local) => {
+        setCars(local);
+        if (!user) {
+          setOffline(false);
+          return;
         }
+        return api
+          .favorites()
+          .then(({ data }) => {
+            setCars(mergeFavorites(data, local));
+            setOffline(false);
+          })
+          .catch((err) => {
+            if (isOffline(err)) {
+              setCars(local.length ? local : demoVehicles.slice(0, 4));
+              setOffline(true);
+            }
+          });
+      })
+      .catch(() => {
+        setCars([]);
+        setNotice("Your saved cars could not be loaded. Check your connection and try again.");
       })
       .finally(() => setLoadingCars(false));
   };
 
-  useEffect(load, [user]);
+  useEffect(() => {
+    load();
+  }, [user]);
 
   return (
     <main className="app-column bg-[#F4F4F5] pb-24">
@@ -77,6 +86,19 @@ export default function FavoritesPage() {
               ))}
             </div>
           </>
+        ) : notice ? (
+          <div className="rounded-2xl bg-white p-8 text-center">
+            <Heart className="mx-auto size-8 text-ink/25" />
+            <p className="mt-3 text-sm font-bold">Your favourites did not load</p>
+            <p className="mt-1 text-[11.5px] text-ink/60">{notice}</p>
+            <button
+              type="button"
+              onClick={load}
+              className="mt-4 rounded-full bg-ink px-5 py-2 text-[11.5px] font-bold text-white"
+            >
+              Try again
+            </button>
+          </div>
         ) : (
           <div className="rounded-2xl bg-white p-8 text-center">
             <Heart className="mx-auto size-8 text-ink/30" />

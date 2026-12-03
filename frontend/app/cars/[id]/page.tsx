@@ -40,7 +40,7 @@ import { PhotoStory } from "@/components/photo-story";
 import { api, ApiError, isOffline } from "@/lib/api";
 import { demoVehicleDetail } from "@/lib/demo";
 import { cachedVehicle, putVehicle } from "@/lib/prefetch";
-import { isLocallyFavorite, removeLocalFavorite, saveLocalFavorite } from "@/lib/local-favorites";
+import { hydrateFavorites, isLocallyFavorite, removeFavorite, saveFavorite } from "@/lib/device-favorites";
 import { recordFeedback } from "@/lib/recommender";
 import { useAuth } from "@/lib/auth";
 import { formatKm, timeAgo, waLink } from "@/lib/format";
@@ -119,6 +119,20 @@ export default function VehiclePage() {
     };
   }, [id]);
 
+  // The saved cars are fetched once per page load; apply them to the heart as
+  // soon as they land without touching the API's own isFavorite answer.
+  useEffect(() => {
+    let active = true;
+    hydrateFavorites()
+      .then(() => {
+        if (active) setLiked((prev) => prev || isLocallyFavorite(id));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
   function flash(message: string, ok = false) {
     setNotice(message);
     setNoticeOk(ok);
@@ -188,12 +202,15 @@ export default function VehiclePage() {
           }
         : prev,
     );
-    if (next) saveLocalFavorite(vehicle);
-    else removeLocalFavorite(vehicle.id);
+    const saving = next ? saveFavorite(vehicle) : removeFavorite(vehicle.id);
+    void saving.catch(() => {
+      setLiked(!next);
+      flash("Could not update your favourites. Try again.", false);
+    });
     recordFeedback(vehicle, next ? 1 : 0, next ? 2 : 1);
 
     if (!user) {
-      flash(next ? "Saved on this device" : "Removed from favourites", true);
+      flash(next ? "Saved to your favourites" : "Removed from favourites", true);
       return;
     }
     try {
@@ -375,7 +392,6 @@ export default function VehiclePage() {
               href={waLink(seller.phone, message)}
               target="_blank"
               rel="noreferrer"
-              onClick={() => void api.recordContact(vehicle.id, "whatsapp").catch(() => undefined)}
               className="flex h-11 items-center justify-center gap-2 rounded-full bg-ink text-[12.5px] font-bold text-white"
             >
               <MessageCircle className="size-4" strokeWidth={2.2} /> Chat on WhatsApp
@@ -391,7 +407,6 @@ export default function VehiclePage() {
           {seller.phone ? (
             <a
               href={`tel:${seller.phone}`}
-              onClick={() => void api.recordContact(vehicle.id, "call").catch(() => undefined)}
               className="flex h-11 items-center justify-center gap-2 rounded-full border border-ink text-[12.5px] font-bold"
             >
               <Phone className="size-4" strokeWidth={2.2} /> Call Now
@@ -566,7 +581,6 @@ export default function VehiclePage() {
               href={waLink(seller.phone, message)}
               target="_blank"
               rel="noreferrer"
-              onClick={() => void api.recordContact(vehicle.id, "whatsapp").catch(() => undefined)}
               className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-bold text-white"
             >
               <MessageCircle className="size-5" strokeWidth={2.2} /> Contact Seller

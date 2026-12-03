@@ -26,13 +26,14 @@ import { timeAgo } from "@/lib/format";
 import { useCurrency } from "@/lib/currency";
 import { confirmGlass } from "@/lib/glass-dialog";
 import { useSiteSettings } from "@/lib/site-settings";
-import type { AdminDashboardStats, PublicUser, ReportItem, Vehicle } from "@/lib/types";
+import type { AdminDashboardStats, ContactStats, PublicUser, ReportItem, Vehicle } from "@/lib/types";
 
 export function AdminDashboard() {
   const { user, loading, signIn, signOut } = useAuth();
   const { formatPrice } = useCurrency();
   const { telHref, whatsapp } = useSiteSettings();
   const [dashboard, setDashboard] = useState<AdminDashboardStats | null>(null);
+  const [contactStats, setContactStats] = useState<ContactStats | null>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [people, setPeople] = useState<PublicUser[]>([]);
@@ -57,6 +58,7 @@ export function AdminDashboard() {
       .catch(() => undefined);
     api.adminReports("open").then(({ data }) => setReports(data)).catch(() => undefined);
     api.adminUsers().then(({ data }) => setPeople(data)).catch(() => undefined);
+    api.contactEvents(1).then(({ data }) => setContactStats(data.stats)).catch(() => undefined);
   }, [user]);
 
   async function resolveReport(report: ReportItem, status: "resolved" | "dismissed") {
@@ -302,15 +304,26 @@ export function AdminDashboard() {
           <Download className="size-4" /> Install the admin app
         </Link>
 
-        <Link href="/admin/messages" className="mt-2 flex items-center gap-3 rounded-2xl bg-white p-3.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#25D366] text-white">
-            <MessageCircle className="size-5" strokeWidth={2.2} />
+        <Link href="/admin/calls" className="mt-2 flex items-center gap-3 rounded-2xl bg-white p-3.5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#1a73e8] text-white">
+            <Phone className="size-5" strokeWidth={2.2} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[12px] font-extrabold">Messages &amp; contact</span>
-            <span className="block text-[9.5px] text-ink/50">Phone numbers, WhatsApp number and social links</span>
+            <span className="block text-[12px] font-extrabold">Calls &amp; chats</span>
+            <span className="block text-[9.5px] text-ink/50">
+              {contactStats
+                ? `${contactStats.callsToday} call${contactStats.callsToday === 1 ? "" : "s"} · ${contactStats.whatsappToday} WhatsApp today · ${contactStats.total} in total`
+                : "Every Call and WhatsApp tap, with the time it happened"}
+            </span>
           </span>
           <ChevronRight className="size-4 shrink-0 text-ink/40" />
+        </Link>
+
+        <Link
+          href="/admin/messages"
+          className="mt-2 flex items-center justify-center gap-1.5 text-[10.5px] font-semibold text-ink/55"
+        >
+          <MessageCircle className="size-3.5" /> Edit phone &amp; WhatsApp details
         </Link>
 
         <p className="mb-2 mt-4 text-[12px] font-extrabold">Moderate Listings</p>
