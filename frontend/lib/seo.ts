@@ -24,7 +24,7 @@ export const SITE_CITY = "Kigali";
 export const SITE_COUNTRY = "RW";
 export const SITE_LOCALE = "en_RW";
 export const SITE_LANGUAGES = ["en", "rw", "fr", "sw"] as const;
-export const SITE_LOGO = "/icon.svg";
+export const SITE_LOGO = "/images/kigali-logo.png";
 export const SITE_IMAGE = "/images/hero-home.jpg";
 
 export const SITE_DESCRIPTION =

@@ -1,5 +1,5 @@
 /* Kigali Car's Trade service worker — app shell + offline fallback. */
-const CACHE = "kct-pwa-v1";
+const CACHE = "kct-pwa-v2";
 const OFFLINE_URL = "/offline";
 const PRECACHE = [
   "/",
@@ -8,7 +8,7 @@ const PRECACHE = [
   "/messages",
   OFFLINE_URL,
   "/manifest.webmanifest",
-  "/icon.svg",
+  "/images/kigali-logo.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",
@@ -53,7 +53,7 @@ function isAsset(url) {
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
     url.pathname.startsWith("/images/") ||
-    url.pathname === "/icon.svg"
+    url.pathname === "/favicon.ico"
   );
 }
 

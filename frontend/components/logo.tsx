@@ -8,19 +8,17 @@ export function Logo({ size = "md" }: { size?: "sm" | "md" }) {
       aria-label="Kigali Car's Trade home"
       className="inline-flex flex-col items-center leading-none text-current"
     >
-      <svg
-        viewBox="0 0 168 26"
-        className={sm ? "h-4 w-24" : "h-6 w-36"}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        aria-hidden
-      >
-        <path d="M6 23C24 12 52 4 84 4c26 0 46 7 62 19" opacity=".95" />
-        <path d="M30 22c14-7 30-10 46-10 16 0 30 3 44 10" opacity=".45" />
-        <path d="M4 24h160" opacity=".25" />
-      </svg>
+      {/* The shop's own mark: the two-car illustration from the brand logo. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/kigali-emblem.png"
+        alt=""
+        width={792}
+        height={278}
+        className={`w-auto rounded-[7px] shadow-[0_2px_10px_rgba(0,0,0,0.18)] ${
+          sm ? "h-7" : "h-9"
+        }`}
+      />
       <span
         className={
           sm
