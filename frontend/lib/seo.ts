@@ -1,4 +1,5 @@
 import { cache } from "react";
+import type { Metadata } from "next";
 import type { PublicUser, RatingSummary, Vehicle } from "./types";
 
 /**
@@ -56,6 +57,37 @@ export const SEO_KEYWORDS = [
 export function absoluteUrl(path = "/"): string {
   if (/^https?:\/\//i.test(path)) return path;
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+/**
+ * Signed-in pages (saved cars, messages, account, admin) keep a canonical URL
+ * of their own instead of inheriting "/" from the root layout, and stay out of
+ * search indexes and link previews so no private state is exposed.
+ */
+export function privatePageMetadata({
+  title,
+  description,
+  path,
+}: {
+  title: string;
+  description?: string;
+  path: string;
+}): Metadata {
+  return {
+    title,
+    ...(description ? { description } : {}),
+    alternates: { canonical: path },
+    // Never inherit the home page's Open Graph card: its og:url would disagree
+    // with this page's canonical and a signed-in page must not be previewable.
+    openGraph: null,
+    twitter: null,
+    robots: {
+      index: false,
+      follow: false,
+      nocache: true,
+      googleBot: { index: false, follow: false, noimageindex: true },
+    },
+  };
 }
 
 /**

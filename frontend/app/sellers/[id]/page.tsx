@@ -8,6 +8,7 @@ import { CarCard } from "@/components/car-card";
 import { api, ApiError, isOffline } from "@/lib/api";
 import { demoSeller, demoVehicles } from "@/lib/demo";
 import { formatCompact, waLink } from "@/lib/format";
+import { sharePage } from "@/lib/share";
 import { useAuth } from "@/lib/auth";
 import type { PublicUser, RatingSummary, Vehicle } from "@/lib/types";
 
@@ -59,18 +60,16 @@ export default function SellerPage() {
   }, [id]);
 
   async function shareProfile() {
-    const url = window.location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: seller?.name ?? "Seller", url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setNotice("Profile link copied");
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
-      setNotice("Could not share this profile");
-    }
+    const outcome = await sharePage({
+      path: `/sellers/${seller?.id ?? id}`,
+      title: `${seller?.name ?? "Seller"} — Kigali Car's Trade`,
+      text: seller
+        ? `See the cars ${seller.name} is selling in ${seller.location ?? "Kigali"}, Rwanda.`
+        : "See this seller's car listings in Rwanda.",
+      image: seller?.avatarUrl,
+    });
+    if (outcome === "copied") setNotice("Profile link copied");
+    else if (outcome === "failed") setNotice("Could not share this profile");
   }
 
   if (notFound) {

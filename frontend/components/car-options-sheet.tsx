@@ -31,6 +31,7 @@ import {
 import { useCurrency } from "@/lib/currency";
 import { useI18n } from "@/lib/i18n";
 import { recordFeedback } from "@/lib/recommender";
+import { sharePage } from "@/lib/share";
 import type { Vehicle } from "@/lib/types";
 
 const list: Variants = {
@@ -112,31 +113,20 @@ export function CarOptionsSheet({
   const lessLike = actions.lessLike.includes(signature);
 
   async function share() {
-    const url = `${window.location.origin}/cars/${car.id}`;
-    const title = `${car.make} ${car.model}`;
-    try {
-      const imageUrl = car.images[0]?.url;
-      if (imageUrl && typeof navigator.canShare === "function") {
-        const blob = await fetch(imageUrl).then((res) => res.blob());
-        const file = new File([blob], "car.jpg", { type: blob.type || "image/jpeg" });
-        if (navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title, text: title, url });
-          recordFeedback(car, 1, 1.2);
-          onClose();
-          return;
-        }
-      }
-      if (navigator.share) {
-        await navigator.share({ title, text: title, url });
-        recordFeedback(car, 1, 1.2);
-        onClose();
-        return;
-      }
-      await navigator.clipboard.writeText(url);
+    const outcome = await sharePage({
+      path: `/cars/${car.id}`,
+      title: `${car.year} ${car.make} ${car.model} · ${format(car.priceRwf)}`,
+      text: `Check out this ${car.year} ${car.make} ${car.model} on Kigali Car's Trade — ${format(
+        car.priceRwf,
+      )}.`,
+      image: car.images[0]?.url,
+    });
+    if (outcome === "shared") {
+      recordFeedback(car, 1, 1.2);
+      onClose();
+    } else if (outcome === "copied") {
       recordFeedback(car, 1, 1.2);
       setShared(true);
-    } catch {
-      /* the buyer cancelled the system share sheet, or the browser refused it */
     }
   }
 

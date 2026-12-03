@@ -26,11 +26,31 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!found) {
     const missing = Boolean(data?.missing);
+    const title = missing ? "Car listing not found" : "Car listing";
+    const description =
+      "View this car listing on Kigali Car's Trade — photos, price in RWF, mileage and direct contact with the seller in Kigali, Rwanda.";
+    const url = absoluteUrl(`/cars/${id}`);
     return {
-      title: missing ? "Car listing not found" : "Car listing",
-      description:
-        "View this car listing on Kigali Car's Trade — photos, price in RWF, mileage and direct contact with the seller in Kigali, Rwanda.",
-      alternates: { canonical: absoluteUrl(`/cars/${id}`) },
+      title,
+      description,
+      alternates: { canonical: url },
+      // The car layout's Open Graph card belongs to a real listing, so a dead
+      // id gets its own not-found card instead of inheriting the /cars card.
+      openGraph: {
+        type: "website",
+        url,
+        siteName: SITE_NAME,
+        locale: SITE_LOCALE,
+        title,
+        description,
+        images: [{ url: absoluteUrl(SITE_IMAGE), width: 1600, height: 912, alt: SITE_NAME }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: [absoluteUrl(SITE_IMAGE)],
+      },
       ...(missing ? { robots: { index: false, follow: false } } : {}),
     };
   }

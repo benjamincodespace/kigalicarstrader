@@ -46,6 +46,7 @@ import { useAuth } from "@/lib/auth";
 import { formatKm, timeAgo, waLink } from "@/lib/format";
 import { useCurrency } from "@/lib/currency";
 import { confirmGlass } from "@/lib/glass-dialog";
+import { sharePage } from "@/lib/share";
 import type { VehicleDetail } from "@/lib/types";
 
 const REPORT_REASONS = [
@@ -203,28 +204,16 @@ export default function VehiclePage() {
   }
 
   async function share() {
-    const url = window.location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: name, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      flash("Link copied to clipboard", true);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
-      try {
-        const area = document.createElement("textarea");
-        area.value = url;
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand("copy");
-        document.body.removeChild(area);
-        flash("Link copied to clipboard", true);
-      } catch {
-        flash("Could not share this listing");
-      }
-    }
+    const outcome = await sharePage({
+      path: `/cars/${vehicle.id}`,
+      title: `${vehicle.year} ${vehicle.make} ${vehicle.model} · ${format(vehicle.priceRwf)}`,
+      text: `Check out this ${vehicle.year} ${vehicle.make} ${vehicle.model} on Kigali Car's Trade — ${format(
+        vehicle.priceRwf,
+      )}.`,
+      image: images[0]?.url,
+    });
+    if (outcome === "copied") flash("Link copied to clipboard", true);
+    else if (outcome === "failed") flash("Could not share this listing");
   }
 
   async function markSold() {
