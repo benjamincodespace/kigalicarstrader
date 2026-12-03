@@ -3,9 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CarFront, CirclePlus, Handshake, Home, Send, Settings, type LucideIcon } from "lucide-react";
+import {
+  BarChart3,
+  CarFront,
+  ChevronRight,
+  CirclePlus,
+  Handshake,
+  Home,
+  LayoutDashboard,
+  MessageCircle,
+  Send,
+  Settings,
+  User,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { CurrencySelect } from "@/components/currency-select";
+import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 
 type NavItem = {
@@ -25,6 +40,17 @@ const items: NavItem[] = [
   { href: "/settings", labelKey: "nav.settings", icon: Settings },
 ];
 
+// Tapping the settings icon as an administrator opens this list instead of going
+// straight to one page: every admin destination is one tap away.
+const adminDestinations = [
+  { href: "/admin", label: "Admin dashboard", hint: "Listings, reports and people", icon: LayoutDashboard },
+  { href: "/admin/messages", label: "Messages & contact", hint: "Phone, WhatsApp and social links", icon: MessageCircle },
+  { href: "/sell", label: "Add a car", hint: "Publish a new listing", icon: CirclePlus },
+  { href: "/analytics", label: "Analytics", hint: "Views and enquiries", icon: BarChart3 },
+  { href: "/settings", label: "Settings", hint: "Language, currency, notifications", icon: Settings },
+  { href: "/account", label: "Account", hint: "Your profile", icon: User },
+];
+
 // How long the page has to stand still before the bar slides back in.
 const REST_DELAY = 300;
 // Ignore the tiny scroll jitter a trackpad produces mid-gesture.
@@ -36,6 +62,8 @@ export function BottomNav() {
   const pathname = usePathname();
   const reduceMotion = useReducedMotion();
   const { t } = useI18n();
+  const { user } = useAuth();
+  const [goMenu, setGoMenu] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [desktop, setDesktop] = useState(false);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -85,6 +113,7 @@ export function BottomNav() {
 
   useEffect(() => {
     setHidden(false);
+    setGoMenu(false);
   }, [pathname]);
 
   const hiddenRoute =
@@ -128,16 +157,14 @@ export function BottomNav() {
           const isActive = active(item.href);
           const Icon = item.icon;
           const DesktopIcon = item.desktopIcon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition md:flex-row md:justify-center md:gap-2 md:rounded-full md:px-3 md:py-2 md:text-[10.5px] ${
+          const opensMenu = item.href === "/settings" && user?.role === "admin";
+          const className = `relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition md:flex-row md:justify-center md:gap-2 md:rounded-full md:px-3 md:py-2 md:text-[10.5px] ${
                 item.center ? "-mt-5 md:mt-0" : ""
               } ${
                 dark ? (isActive ? "text-white" : "text-white/60") : isActive ? "text-ink" : "text-ink/60"
-              }`}
-            >
+              }`;
+          const body = (
+            <>
               <span className="relative">
                 {item.center ? (
                   <span
@@ -160,6 +187,23 @@ export function BottomNav() {
                   isActive ? (dark ? "bg-white" : "bg-ink") : "bg-transparent"
                 }`}
               />
+            </>
+          );
+          return opensMenu ? (
+            <button
+              key={item.href}
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={goMenu}
+              aria-label="Open the menu"
+              onClick={() => setGoMenu(true)}
+              className={className}
+            >
+              {body}
+            </button>
+          ) : (
+            <Link key={item.href} href={item.href} className={className}>
+              {body}
             </Link>
           );
         })}
@@ -168,6 +212,55 @@ export function BottomNav() {
           <CurrencySelect dark={dark} />
         </div>
       </motion.nav>
+
+      {goMenu && (
+        <div className="pointer-events-auto fixed inset-0 z-[70] flex items-end justify-center px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:items-center md:pb-0">
+          <button
+            type="button"
+            aria-label="Close the menu"
+            onClick={() => setGoMenu(false)}
+            className="absolute inset-0 bg-ink/45 backdrop-blur-[2px]"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Go to"
+            className="relative max-h-[78dvh] w-full max-w-[420px] overflow-y-auto rounded-3xl bg-white p-2 text-ink shadow-[0_24px_70px_rgba(0,0,0,0.35)]"
+          >
+            <div className="flex items-center justify-between px-2 pb-1 pt-1.5">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-ink/45">Go to</p>
+              <button
+                type="button"
+                onClick={() => setGoMenu(false)}
+                aria-label="Close"
+                className="grid size-7 place-items-center rounded-full bg-black/[0.05] text-ink/60"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            {adminDestinations.map((destination) => {
+              const Icon = destination.icon;
+              return (
+                <Link
+                  key={destination.href}
+                  href={destination.href}
+                  onClick={() => setGoMenu(false)}
+                  className="mt-1 flex items-center gap-3 rounded-2xl px-2 py-2.5 active:bg-black/[0.05]"
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#F1F2F4]">
+                    <Icon className="size-4" strokeWidth={2} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[12px] font-extrabold leading-tight">{destination.label}</span>
+                    <span className="block text-[9.5px] text-ink/50">{destination.hint}</span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-ink/35" />
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
