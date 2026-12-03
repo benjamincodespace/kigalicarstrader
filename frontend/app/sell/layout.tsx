@@ -4,13 +4,15 @@ import {
   SITE_IMAGE,
   SITE_LOCALE,
   SITE_NAME,
-  SITE_PHONE_DISPLAY,
   absoluteUrl,
+  fetchSiteContact,
 } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> {
+  const contact = await fetchSiteContact();
+  return {
   title: "Sell Your Car in Kigali, Rwanda — Fast, Safe and Free",
-  description: `Sell your car in Kigali with ${SITE_NAME}. Our team photographs, prices and lists your car so it reaches thousands of buyers in Rwanda. Call or WhatsApp ${SITE_PHONE_DISPLAY} to get started.`,
+  description: `Sell your car in Kigali with ${SITE_NAME}. Our team photographs, prices and lists your car so it reaches thousands of buyers in Rwanda. Call or WhatsApp ${contact.phoneDisplay} to get started.`,
   keywords: [...SEO_KEYWORDS, "sell my car Kigali", "sell car Rwanda fast", "car valuation Rwanda"],
   alternates: { canonical: "/sell" },
   openGraph: {
@@ -29,7 +31,8 @@ export const metadata: Metadata = {
     description: "Reach thousands of car buyers in Rwanda. Call or WhatsApp our team.",
     images: [absoluteUrl(SITE_IMAGE)],
   },
-};
+  };
+}
 
 const serviceJsonLd = {
   "@context": "https://schema.org",

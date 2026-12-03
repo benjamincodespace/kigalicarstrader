@@ -5,12 +5,12 @@ import {
   SITE_LOCALE,
   SITE_LOGO,
   SITE_NAME,
-  SITE_PHONE,
   SEO_KEYWORDS,
   SITE_IMAGE,
   SITE_URL,
   absoluteUrl,
   fetchAllVehicles,
+  fetchSiteContact,
   vehicleListJsonLd,
   vehiclePath,
   vehicleTitle,
@@ -42,6 +42,7 @@ export const metadata: Metadata = {
 
 export default async function CarsLayout({ children }: { children: React.ReactNode }) {
   const vehicles = await fetchAllVehicles(60);
+  const contact = await fetchSiteContact();
   const list = vehicleListJsonLd(vehicles);
   const breadcrumbs = {
     "@context": "https://schema.org",
@@ -64,7 +65,7 @@ export default async function CarsLayout({ children }: { children: React.ReactNo
       "@type": "AutoDealer",
       name: SITE_NAME,
       image: absoluteUrl(SITE_LOGO),
-      telephone: SITE_PHONE,
+      telephone: contact.phone,
       url: SITE_URL,
       address: {
         "@type": "PostalAddress",

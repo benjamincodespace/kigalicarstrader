@@ -4,12 +4,11 @@ import {
   SITE_DESCRIPTION,
   SITE_LANGUAGES,
   SITE_NAME,
-  SITE_PHONE,
-  SITE_PHONE_DISPLAY,
   SITE_URL,
   absoluteUrl,
   currencyRwf,
   fetchAllVehicles,
+  fetchSiteContact,
   vehicleDescription,
   vehiclePath,
   vehicleTitle,
@@ -50,6 +49,8 @@ function carLine(car: Vehicle, full: boolean): string {
 
 /** Shared body for /llms.txt and /llms-full.txt. */
 export async function buildLlms(full = false): Promise<string> {
+  // Contact details come from the admin panel, never from a hard-coded number.
+  const contact = await fetchSiteContact();
   const cars = await fetchAllVehicles(500);
   const byMake = new Map<string, number>();
   for (const car of cars) byMake.set(car.make, (byMake.get(car.make) ?? 0) + 1);
@@ -75,7 +76,8 @@ export async function buildLlms(full = false): Promise<string> {
     `- Sellers list cars through the team; listings show year, make, model, mileage, fuel, transmission, location and photos.`,
     `- Cars can be filtered by make/model search, condition (new/used), fuel, year, transmission, body type, location and price.`,
     `- The site is available in ${SITE_LANGUAGES.length} languages: English (en), Kinyarwanda (rw), French (fr) and Kiswahili (sw). English is the default.`,
-    `- Contact / selling enquiries: ${SITE_PHONE_DISPLAY} (${SITE_PHONE}).`,
+    `- Contact / selling enquiries: ${contact.phoneDisplay} (${contact.phone}).`,
+    `- WhatsApp: ${contact.whatsapp}.`,
     "",
     "## Key pages",
     "",

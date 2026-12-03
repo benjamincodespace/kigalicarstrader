@@ -18,10 +18,10 @@ import {
   SITE_LOCALE,
   SITE_LOGO,
   SITE_NAME,
-  SITE_PHONE,
-  SITE_PHONE_DISPLAY,
   SITE_URL,
   absoluteUrl,
+  fetchSiteContact,
+  type SiteContact,
 } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -105,7 +105,8 @@ export const viewport: Viewport = {
 
 // Everything a search engine or AI agent needs to identify the business,
 // the site, and how to search it — on every page.
-const siteGraph = {
+function siteGraph(contact: SiteContact) {
+  return {
   "@context": "https://schema.org",
   "@graph": [
     {
@@ -118,7 +119,7 @@ const siteGraph = {
       logo: absoluteUrl(SITE_LOGO),
       image: absoluteUrl(SITE_IMAGE),
       description: SITE_DESCRIPTION,
-      telephone: SITE_PHONE,
+      telephone: contact.phone,
       priceRange: "RWF",
       currenciesAccepted: "RWF",
       paymentAccepted: "Cash, Bank transfer, Mobile Money",
@@ -135,7 +136,7 @@ const siteGraph = {
       contactPoint: [
         {
           "@type": "ContactPoint",
-          telephone: SITE_PHONE,
+          telephone: contact.phone,
           contactType: "sales",
           areaServed: SITE_COUNTRY,
           availableLanguage: ["English", "Kinyarwanda", "French", "Kiswahili"],
@@ -195,7 +196,8 @@ const siteGraph = {
       ],
     },
   ],
-};
+  };
+}
 
 const siteLinks = [
   { href: "/", label: "Home" },
@@ -206,7 +208,11 @@ const siteLinks = [
   { href: "/settings", label: "Settings" },
 ];
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // The number the admin saved, so structured data and the contact meta tag are
+  // never a stale hard-coded value.
+  const contact = await fetchSiteContact();
+
   return (
     <html lang="en" dir="ltr">
       <head>
@@ -221,10 +227,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="geo.placename" content={SITE_CITY} />
         <meta name="geo.position" content="-1.9441;30.0619" />
         <meta name="ICBM" content="-1.9441, 30.0619" />
-        <meta name="contact" content={SITE_PHONE_DISPLAY} />
+        <meta name="contact" content={contact.phoneDisplay} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteGraph) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteGraph(contact)) }}
         />
       </head>
       <body>

@@ -7,6 +7,7 @@ import {
   absoluteUrl,
   breadcrumbJsonLd,
   currencyRwf,
+  fetchSiteContact,
   getVehicle,
   publicImageUrl,
   vehicleDescription,
@@ -119,7 +120,9 @@ export default async function VehicleLayout({ children, params }: Props) {
   // A definitive 404 from the API becomes a real 404 response, not a 200 page.
   if (data?.missing) notFound();
   const found = data && !data.missing ? data : null;
-  const jsonLd = found ? vehicleJsonLd(found.vehicle, found.seller, found.rating) : null;
+  // The dealer phone in the fallback seller node is the admin's saved number.
+  const contact = await fetchSiteContact();
+  const jsonLd = found ? vehicleJsonLd(found.vehicle, found.seller, found.rating, contact) : null;
   const breadcrumbs = breadcrumbJsonLd([
     { name: "Home", path: "/" },
     { name: "Cars for sale", path: "/cars" },

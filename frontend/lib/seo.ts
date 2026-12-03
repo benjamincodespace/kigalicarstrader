@@ -19,8 +19,33 @@ export const SITE_URL = (
 
 export const SITE_NAME = "Kigali Car's Trade";
 export const SITE_LEGAL_NAME = "KIGALI CAR'S TRADE";
+// Fallbacks only: the live number comes from the admin's contact settings (see
+// fetchSiteContact). They keep metadata valid when the API cannot be reached.
 export const SITE_PHONE = "+250780439778";
 export const SITE_PHONE_DISPLAY = "0780 439 778";
+
+/** Contact details published to search engines and AI readers. */
+export type SiteContact = {
+  /** E.164 form, e.g. +250780439778. */
+  phone: string;
+  /** Human form, e.g. 0780 439 778. */
+  phoneDisplay: string;
+  /** Number the chat buttons open. */
+  whatsapp: string;
+};
+
+export const DEFAULT_SITE_CONTACT: SiteContact = {
+  phone: SITE_PHONE,
+  phoneDisplay: SITE_PHONE_DISPLAY,
+  whatsapp: SITE_PHONE,
+};
+
+/** 0780439778 / +250780439778 → 0780 439 778 */
+export function phoneDisplay(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  const national = digits.startsWith("250") ? `0${digits.slice(3)}` : digits;
+  return national.length === 10 ? `${national.slice(0, 4)} ${national.slice(4, 7)} ${national.slice(7)}` : phone;
+}
 export const SITE_CITY = "Kigali";
 export const SITE_COUNTRY = "RW";
 export const SITE_LOCALE = "en_RW";
@@ -136,6 +161,7 @@ export function vehicleJsonLd(
   v: Vehicle,
   seller?: PublicUser | null,
   rating?: RatingSummary | null,
+  contact: SiteContact = DEFAULT_SITE_CONTACT,
 ): Record<string, unknown> {
   const url = absoluteUrl(vehiclePath(v));
   const images = (v.images ?? [])
@@ -155,7 +181,7 @@ export function vehicleJsonLd(
         "@type": "AutoDealer",
         name: SITE_NAME,
         url: SITE_URL,
-        telephone: SITE_PHONE,
+        telephone: contact.phone,
         address: {
           "@type": "PostalAddress",
           addressLocality: SITE_CITY,
@@ -288,6 +314,24 @@ async function apiGetDetailed<T>(path: string): Promise<ApiState<T>> {
 async function apiGet<T>(path: string): Promise<T | null> {
   return (await apiGetDetailed<T>(path)).data;
 }
+
+/**
+ * The contact details the administrator saved in the admin panel, used by
+ * metadata, JSON-LD and llms.txt so search engines and AI readers see the same
+ * number as the site. `cache` de-duplicates the read within one request and the
+ * HTTP response is revalidated every 15 minutes, so this stays cheap; when the
+ * API is unreachable the built-in defaults keep every page's metadata valid.
+ */
+export const fetchSiteContact = cache(async (): Promise<SiteContact> => {
+  const data = await apiGet<{ contacts?: { phone?: string }[]; whatsapp?: string }>("/site/settings");
+  const phone = data?.contacts?.[0]?.phone?.trim();
+  if (!phone || !phone.startsWith("+")) return DEFAULT_SITE_CONTACT;
+  return {
+    phone,
+    phoneDisplay: phoneDisplay(phone),
+    whatsapp: data?.whatsapp?.trim() || phone,
+  };
+});
 
 export async function fetchAllVehicles(pageSize = 500): Promise<Vehicle[]> {
   const data = await apiGet<Vehicle[]>(`/vehicles?pageSize=${pageSize}&sort=newest`);
