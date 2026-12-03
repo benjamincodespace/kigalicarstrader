@@ -338,11 +338,11 @@ function CarsView() {
           </div>
         )}
 
-        <div className="md:-ml-6 md:grid md:grid-cols-[280px_minmax(0,1fr)] md:gap-5 lg:-ml-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6">
-          {/* Desktop-only frosted filter panel, flush left and pinned while the
-              listings scroll; phones keep the bottom sheet. */}
+        <div className="md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:px-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:px-10 2xl:grid-cols-[320px_minmax(0,1fr)] 2xl:px-12">
+          {/* Desktop-only frosted filter panel, pinned beside the listings;
+              phones keep the bottom sheet. */}
           <aside className="hidden md:block">
-            <div className="sticky top-20">
+            <div className="sticky top-24">
             <MoreFiltersPanel
               key={params.toString()}
               initial={{

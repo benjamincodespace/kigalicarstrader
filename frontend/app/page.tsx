@@ -410,11 +410,11 @@ export default function HomePage() {
       </section>
       )}
 
-      <div className="mt-7 md:mt-10 md:grid md:grid-cols-[280px_minmax(0,1fr)] md:gap-5 md:pl-0 md:pr-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6 lg:pr-12">
-        {/* Same frosted filter card as the All Cars page, flush left and pinned
-            while the feed scrolls; phones keep the tile. */}
+      <div className="mt-7 md:mt-10 md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:px-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:px-12 2xl:grid-cols-[320px_minmax(0,1fr)]">
+        {/* Frosted filter card pinned beside the feed on desktop and tablets;
+            phones keep the bottom sheet. */}
         <aside className="hidden md:block">
-          <div className="sticky top-20">
+          <div className="sticky top-24">
           <MoreFiltersPanel
             onApply={(patch) => {
               const qs = new URLSearchParams();
@@ -436,7 +436,7 @@ export default function HomePage() {
             {t("home.seeAll")} <ArrowRight className="size-3.5" />
           </Link>
         </div>
-        <div className="mt-3 grid grid-cols-1 gap-3 px-4 md:mt-4 md:grid-cols-2 md:gap-4 md:px-0 2xl:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-3 px-4 md:mt-4 md:grid-cols-2 md:gap-4 md:px-0 xl:grid-cols-3">
           {available.map((car) => (
             <CarCard key={car.id} car={car} wide showDescription showOptions onRemove={dropCard} />
           ))}
