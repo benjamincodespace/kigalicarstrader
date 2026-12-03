@@ -113,21 +113,23 @@ export function CarCard({
         {format(car.priceRwf)}
       </p>
       {showDescription && car.description?.trim() && (
-        <div className={`mt-1 ${wide ? "text-[10.5px] md:text-[11.5px]" : "text-[9.5px] md:text-[10.5px]"}`}>
+        <div className={`mt-1 mb-1.5 ${wide ? "text-[10.5px] md:text-[11.5px]" : "text-[9.5px] md:text-[10.5px]"}`}>
           <p className={`leading-snug text-ink/60 ${descOpen ? "" : "line-clamp-2"}`}>
             {car.description}
           </p>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setDescOpen((open) => !open);
-            }}
-            className="mt-0.5 inline-flex items-center text-[9.5px] font-bold text-ink/70 underline underline-offset-2 transition hover:text-ink md:text-[10.5px]"
-          >
-            {descOpen ? t("car.less") : t("car.more")}
-          </button>
+          <div className="mt-0.5 flex justify-end">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setDescOpen((open) => !open);
+              }}
+              className="inline-flex items-center text-[9.5px] font-bold text-green-600 transition hover:text-green-700 md:text-[10.5px]"
+            >
+              {descOpen ? t("car.less") : t("car.more")}
+            </button>
+          </div>
         </div>
       )}
       <span className="mt-auto flex items-center gap-1.5">
