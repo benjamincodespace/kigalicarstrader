@@ -334,7 +334,7 @@ export default function HomePage() {
             onPointerLeave={(e) => {
               if (e.pointerType === "mouse") setPaused(false);
             }}
-            className="mt-3 flex overflow-hidden rounded-2xl bg-white text-ink max-md:gap-0 max-md:p-0 md:mx-10 md:mt-4 md:rounded-2xl lg:mx-12"
+            className="mt-3 flex overflow-hidden rounded-2xl bg-white text-ink max-md:gap-0 max-md:p-0 md:mx-10 md:mt-4 md:min-h-[240px] md:rounded-2xl lg:mx-12 lg:min-h-[300px]"
           >
             {/* On phones the photo runs edge to edge in the card, so it fills
                 the full height beside the details; desktop keeps the fixed box. */}
