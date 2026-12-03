@@ -17,6 +17,7 @@ import {
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { initials, timeAgo, waLink } from "@/lib/format";
+import { shareUrl } from "@/lib/share";
 import { confirmGlass } from "@/lib/glass-dialog";
 import type { CommentItem } from "@/lib/types";
 
@@ -436,7 +437,7 @@ export function CommentsSection({ vehicleId, initialCount = 0, onCountChange }: 
           <a
             href={waLink(
               SUPPORT_WHATSAPP,
-              "Hello Kigali Car's Trade, I'd like to add a comment on a car listing on your website.",
+              `Hello Kigali Car's Trade, I'd like to add a comment on a car listing on your website.\n\n${shareUrl(`/cars/${vehicleId}`)}`,
             )}
             target="_blank"
             rel="noopener noreferrer"
