@@ -73,7 +73,7 @@ func Load() (*Config, error) {
 		CloudinaryAPIKey:    strings.TrimSpace(os.Getenv("CLOUDINARY_API_KEY")),
 		CloudinaryAPISecret: strings.TrimSpace(os.Getenv("CLOUDINARY_API_SECRET")),
 		GeminiAPIKey:        strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
-		GeminiModel:         env("GEMINI_MODEL", "gemini-2.5-flash"),
+		GeminiModel:         env("GEMINI_MODEL", "gemini-3.5-flash-lite"),
 		FrontendURLs:        splitList(env("FRONTEND_URL", "http://localhost:3000")),
 		TrustedProxies:      splitList(env("TRUSTED_PROXIES", "127.0.0.1,::1")),
 		MaxUploadBytes:      5 << 20, // 5 MiB per image, enforced by the signature policy

@@ -109,7 +109,7 @@ JWT_TTL_HOURS=168
 ADMIN_SUPER_KEY=
 # Gemini key for the Add-a-car AI auto-fill (server-side only; empty disables it)
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=

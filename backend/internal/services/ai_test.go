@@ -105,3 +105,55 @@ func TestParseListingDraftDisabledWithoutKey(t *testing.T) {
 		t.Fatalf("err = %v, want ErrDisabled", err)
 	}
 }
+
+func TestDraftCacheReturnsStoredDraft(t *testing.T) {
+	key := draftCacheKey("Toyota RAV4 2020   Price 20M")
+	if _, ok := cachedDraft(key); ok {
+		t.Fatal("cache should start empty for this key")
+	}
+	storeDraft(key, &ListingDraft{Make: "Toyota", Model: "RAV4", Year: 2020})
+	got, ok := cachedDraft(key)
+	if !ok || got.Make != "Toyota" || got.Year != 2020 {
+		t.Fatalf("cached draft = %+v, ok = %v", got, ok)
+	}
+	// Whitespace and case do not matter: the same advert is the same key.
+	if draftCacheKey("toyota rav4 2020 price 20m") != key {
+		t.Fatal("normalised text should share a cache key")
+	}
+}
+
+func TestModelCandidatesSkipsDuplicateConfiguredModel(t *testing.T) {
+	svc := &Service{Cfg: &config.Config{GeminiModel: "gemini-3.5-flash-lite"}}
+	models := svc.modelCandidates()
+	if len(models) != 2 || models[0] != "gemini-3.5-flash-lite" || models[1] != "gemini-2.5-flash" {
+		t.Fatalf("models = %v", models)
+	}
+}
+
+func TestGeminiErrorUnavailable(t *testing.T) {
+	cases := []struct {
+		err  *GeminiError
+		want bool
+	}{
+		{&GeminiError{Status: 404, Detail: "model not found"}, true},
+		{&GeminiError{Status: 400, Detail: "The model models/gemini-x is not found for API version v1beta"}, true},
+		{&GeminiError{Status: 400, Detail: "API key not valid. Please pass a valid API key."}, false},
+		{&GeminiError{Status: 429, Detail: "quota exceeded"}, false},
+		{&GeminiError{Status: 500, Detail: "internal"}, false},
+	}
+	for _, tc := range cases {
+		if got := tc.err.Unavailable(); got != tc.want {
+			t.Fatalf("%+v Unavailable() = %v, want %v", tc.err, got, tc.want)
+		}
+	}
+}
+
+func TestGoogleDetail(t *testing.T) {
+	raw := []byte(`{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}`)
+	if got := googleDetail(raw); got != "API key not valid. Please pass a valid API key." {
+		t.Fatalf("detail = %q", got)
+	}
+	if got := googleDetail([]byte("<html>bad gateway</html>")); got == "" {
+		t.Fatal("expected a generic detail for a non-JSON reply")
+	}
+}

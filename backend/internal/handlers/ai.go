@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -45,6 +46,13 @@ func (h *Handler) ParseListingDraft(c *gin.Context) {
 				"not_a_car_advert",
 				"That text does not look like a car advert. Paste the car's details (brand, model, year, fuel or price), or fill the form by hand.",
 			)
+		case errors.Is(err, services.ErrTimeout):
+			utils.Fail(
+				c,
+				http.StatusGatewayTimeout,
+				"ai_timeout",
+				"Gemini took too long to answer. Try once more in a moment, or fill the form by hand.",
+			)
 		case errors.Is(err, services.ErrInvalid):
 			utils.Fail(
 				c,
@@ -53,12 +61,16 @@ func (h *Handler) ParseListingDraft(c *gin.Context) {
 				"The advert could not be turned into fields. Check the text and try once more, or fill the form by hand.",
 			)
 		default:
-			utils.Fail(
-				c,
-				http.StatusBadGateway,
-				"ai_failed",
-				"Gemini did not answer. Try once more; if it keeps failing, fill the form by hand.",
-			)
+			message := "Could not reach Gemini. Try once more; if it keeps failing, fill the form by hand."
+			var geminiErr *services.GeminiError
+			if errors.As(err, &geminiErr) {
+				message = fmt.Sprintf(
+					"Gemini refused the request (%d: %s). Check GEMINI_API_KEY and GEMINI_MODEL on the API, or fill the form by hand.",
+					geminiErr.Status,
+					geminiErr.Detail,
+				)
+			}
+			utils.Fail(c, http.StatusBadGateway, "ai_failed", message)
 		}
 		return
 	}

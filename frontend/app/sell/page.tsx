@@ -144,7 +144,13 @@ export default function SellPage() {
       setAiNote("Fields filled — check them, then publish.");
     } catch (err) {
       setAiFailed(true);
-      setAiNote(err instanceof ApiError ? err.message : "The AI helper could not read that text.");
+      if (err instanceof ApiError) {
+        setAiNote(err.message);
+      } else {
+        // fetch itself failed: offline, or the API dropped the connection.
+        console.error("AI auto-fill request failed", err);
+        setAiNote("Could not reach the server. Check your connection and try again — the API may still be waking up.");
+      }
     } finally {
       setAiBusy(false);
     }

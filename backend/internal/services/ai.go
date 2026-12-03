@@ -4,10 +4,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"hash/fnv"
 	"io"
+	"log"
 	"net/http"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -43,6 +48,56 @@ Rules:
 - location: where the car is, default "Kigali".
 - description: at most 240 characters of plain English. Use only facts present in the text; if the text gives no description of the car, write one short factual sentence (make, model, year, fuel, transmission, condition). Never invent mileage, features, price or documents that were not mentioned.`
 
+// GeminiError is a reply Google refused, kept small enough to show the admin:
+// the model and status explain a wrong GEMINI_MODEL without exposing the key.
+type GeminiError struct {
+	Status int
+	Model  string
+	Detail string
+}
+
+func (e *GeminiError) Error() string {
+	return fmt.Sprintf("gemini %s (%d): %s", e.Model, e.Status, e.Detail)
+}
+
+// Unavailable reports a wrong or retired model name. That is worth trying on the
+// next known model, but never worth sending twice to the same one.
+func (e *GeminiError) Unavailable() bool {
+	if e.Status == http.StatusNotFound {
+		return true
+	}
+	if e.Status != http.StatusBadRequest {
+		return false
+	}
+	detail := strings.ToLower(e.Detail)
+	mentionsModel := strings.Contains(detail, "model")
+	return mentionsModel && (strings.Contains(detail, "not found") ||
+		strings.Contains(detail, "not supported") ||
+		strings.Contains(detail, "unsupported") ||
+		strings.Contains(detail, "does not exist"))
+}
+
+// requestTimeout stays below the limit of the proxy in front of the API (Vercel
+// cuts a slow rewrite), so a slow model becomes a JSON error the form can
+// explain instead of a dropped connection the browser cannot read.
+const requestTimeout = 12 * time.Second
+
+// modelCandidates is the configured model first, then current fast models as a
+// safety net for a retired or mistyped GEMINI_MODEL.
+func (s *Service) modelCandidates() []string {
+	models := []string{strings.TrimSpace(s.Cfg.GeminiModel), "gemini-3.5-flash-lite", "gemini-2.5-flash"}
+	seen := make(map[string]bool, len(models))
+	out := make([]string, 0, len(models))
+	for _, model := range models {
+		if model == "" || seen[model] {
+			continue
+		}
+		seen[model] = true
+		out = append(out, model)
+	}
+	return out
+}
+
 // ParseListingDraft asks Gemini to read an advert into the Add-a-car fields.
 func (s *Service) ParseListingDraft(ctx context.Context, text string) (*ListingDraft, error) {
 	if s.Cfg.GeminiAPIKey == "" {
@@ -58,6 +113,35 @@ func (s *Service) ParseListingDraft(ctx context.Context, text string) (*ListingD
 		text = string([]rune(text)[:2000])
 	}
 
+	// Pasting the same advert twice must not spend quota twice.
+	key := draftCacheKey(text)
+	if draft, ok := cachedDraft(key); ok {
+		return draft, nil
+	}
+
+	var lastErr error
+	for _, model := range s.modelCandidates() {
+		draft, err := s.generateDraft(ctx, model, text)
+		if err == nil {
+			storeDraft(key, draft)
+			return draft, nil
+		}
+		lastErr = err
+		var gerr *GeminiError
+		if !errors.As(err, &gerr) || !gerr.Unavailable() {
+			break
+		}
+		log.Printf("ai: model %s is unavailable, trying the next one: %v", model, err)
+	}
+	if errors.Is(lastErr, context.DeadlineExceeded) || errors.Is(lastErr, ErrTimeout) {
+		return nil, ErrTimeout
+	}
+	return nil, lastErr
+}
+
+// generateDraft is one Gemini call. It never retries: a failed attempt returns
+// the error so the handler can explain it instead of quietly spending again.
+func (s *Service) generateDraft(ctx context.Context, model, text string) (*ListingDraft, error) {
 	payload := map[string]any{
 		"contents": []map[string]any{
 			{
@@ -70,6 +154,7 @@ func (s *Service) ParseListingDraft(ctx context.Context, text string) (*ListingD
 		"generationConfig": map[string]any{
 			"temperature":      0.2,
 			"responseMimeType": "application/json",
+			"maxOutputTokens":  600,
 		},
 	}
 	body, err := json.Marshal(payload)
@@ -77,24 +162,30 @@ func (s *Service) ParseListingDraft(ctx context.Context, text string) (*ListingD
 		return nil, err
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
-	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s", s.Cfg.GeminiModel, s.Cfg.GeminiAPIKey)
+	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent", model)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	// The key travels in a header, so it never appears in a URL or access log.
+	req.Header.Set("x-goog-api-key", s.Cfg.GeminiAPIKey)
 
-	client := &http.Client{Timeout: 20 * time.Second}
+	client := &http.Client{Timeout: requestTimeout}
 	res, err := client.Do(req)
 	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) {
+			return nil, ErrTimeout
+		}
 		return nil, err
 	}
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if res.StatusCode >= 300 {
-		return nil, fmt.Errorf("gemini %s: %s", res.Status, string(raw))
+		log.Printf("ai: gemini %s answered %s: %s", model, res.Status, truncateForLog(string(raw)))
+		return nil, &GeminiError{Status: res.StatusCode, Model: model, Detail: googleDetail(raw)}
 	}
 
 	var reply struct {
@@ -124,6 +215,84 @@ func (s *Service) ParseListingDraft(ctx context.Context, text string) (*ListingD
 		return nil, ErrNotAdvert
 	}
 	return clean, nil
+}
+
+// googleDetail pulls Google's own message out of an error reply so the admin
+// sees why the call failed (bad key, quota, wrong model) instead of "failed".
+func googleDetail(raw []byte) string {
+	var payload struct {
+		Error struct {
+			Message string `json:"message"`
+			Status  string `json:"status"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(raw, &payload); err == nil && strings.TrimSpace(payload.Error.Message) != "" {
+		return truncateRunes(strings.TrimSpace(payload.Error.Message), 180)
+	}
+	return "unexpected reply from Gemini"
+}
+
+func truncateRunes(text string, limit int) string {
+	if utf8.RuneCountInString(text) <= limit {
+		return text
+	}
+	return string([]rune(text)[:limit])
+}
+
+func truncateForLog(text string) string {
+	return truncateRunes(strings.ReplaceAll(text, "\n", " "), 400)
+}
+
+// The draft cache keeps a repeated paste from costing a second Gemini request.
+// It is small, short lived and in-process, which is all this needs: a spammer
+// still hits the rate limit, and the cache only helps the honest repeat.
+const (
+	draftCacheTTL = 10 * time.Minute
+	draftCacheMax = 200
+)
+
+type draftCacheEntry struct {
+	draft ListingDraft
+	at    time.Time
+}
+
+var draftCache = struct {
+	sync.Mutex
+	items map[string]draftCacheEntry
+}{items: make(map[string]draftCacheEntry)}
+
+func draftCacheKey(text string) string {
+	normalised := strings.ToLower(strings.Join(strings.Fields(text), " "))
+	hash := fnv.New64a()
+	_, _ = hash.Write([]byte(normalised))
+	return strconv.FormatUint(hash.Sum64(), 16)
+}
+
+func cachedDraft(key string) (*ListingDraft, bool) {
+	draftCache.Lock()
+	defer draftCache.Unlock()
+	entry, ok := draftCache.items[key]
+	if !ok || time.Since(entry.at) > draftCacheTTL {
+		return nil, false
+	}
+	draft := entry.draft
+	return &draft, true
+}
+
+func storeDraft(key string, draft *ListingDraft) {
+	draftCache.Lock()
+	defer draftCache.Unlock()
+	if len(draftCache.items) >= draftCacheMax {
+		for k, entry := range draftCache.items {
+			if time.Since(entry.at) > draftCacheTTL {
+				delete(draftCache.items, k)
+			}
+		}
+		if len(draftCache.items) >= draftCacheMax {
+			draftCache.items = make(map[string]draftCacheEntry)
+		}
+	}
+	draftCache.items[key] = draftCacheEntry{draft: *draft, at: time.Now()}
 }
 
 // stripJSONFence removes a ```json wrapper some models add despite the request.

@@ -16,6 +16,8 @@ var (
 	ErrInvalid   = errors.New("invalid input")
 	// ErrDisabled marks a feature that the current environment has not enabled.
 	ErrDisabled = errors.New("disabled")
+	// ErrTimeout means the upstream AI took too long to answer.
+	ErrTimeout = errors.New("ai timeout")
 	// ErrSuperKey is returned when administrator registration uses a bad key.
 	ErrSuperKey = errors.New("invalid super key")
 	// ErrNotAdvert means the pasted text is not a car advert, so the AI helper
