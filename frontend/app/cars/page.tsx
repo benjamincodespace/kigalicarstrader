@@ -5,6 +5,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bell, CarFront, ChevronDown, Loader2, RefreshCw, Search, SlidersHorizontal, Tag, User, X } from "lucide-react";
 import { CarCard } from "@/components/car-card";
+import { CarCardSkeleton } from "@/components/car-skeleton";
 import { GlassSelect } from "@/components/glass-select";
 import { MoreFiltersPanel } from "@/components/more-filters";
 import { Logo } from "@/components/logo";
@@ -452,8 +453,8 @@ function CarsView() {
 
         {listing.loading && visible.length === 0 ? (
           <div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-56 animate-pulse rounded-2xl bg-white" />
+            {Array.from({ length: 6 }).map((_, i) => (
+              <CarCardSkeleton key={i} light />
             ))}
           </div>
         ) : visible.length ? (
@@ -475,10 +476,11 @@ function CarsView() {
           {/* The end of the list pulls the next batch in by itself. */}
           <div ref={sentinel} aria-hidden className="h-1" />
           {listing.loading && visible.length > 0 && (
-            <p role="status" className="mt-4 flex items-center justify-center gap-2 text-ink/45">
-              <Loader2 className="size-4 animate-spin" />
-              <span className="sr-only">Loading more cars</span>
-            </p>
+            <div className="mt-4 grid grid-cols-2 gap-2.5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <CarCardSkeleton key={`more-${i}`} light />
+              ))}
+            </div>
           )}
           {!listing.hasMore && visible.length > 0 && (
             <p className="mt-4 text-center text-[10.5px] font-medium text-ink/40">All cars loaded</p>
@@ -616,7 +618,17 @@ function CarsView() {
 
 export default function CarsPage() {
   return (
-    <Suspense fallback={<main className="app-column bg-[#F4F4F5]" />}>
+    <Suspense
+      fallback={
+        <main className="app-column bg-[#F4F4F5] px-3.5 pt-4 md:px-6 md:pt-6">
+          <div className="mt-3 grid grid-cols-2 gap-2.5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <CarCardSkeleton key={i} light />
+            ))}
+          </div>
+        </main>
+      }
+    >
       <CarsView />
     </Suspense>
   );
