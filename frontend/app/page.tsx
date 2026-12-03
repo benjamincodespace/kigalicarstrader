@@ -411,7 +411,7 @@ export default function HomePage() {
       </section>
       )}
 
-      <div className="mt-7 md:mt-10 md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:px-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:px-12 2xl:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="mt-7 md:mt-10 md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:pl-0 md:pr-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:pl-0 lg:pr-12 2xl:grid-cols-[320px_minmax(0,1fr)]">
         {/* Frosted filter card pinned beside the feed on desktop and tablets;
             phones keep the bottom sheet. */}
         <aside className="hidden md:block">

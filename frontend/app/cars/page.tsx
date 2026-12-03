@@ -423,7 +423,7 @@ function CarsView() {
           </div>
         )}
 
-        <div className="md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:px-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:px-10 2xl:grid-cols-[320px_minmax(0,1fr)] 2xl:px-12">
+        <div className="md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:pl-0 md:pr-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:pl-0 lg:pr-10 2xl:grid-cols-[320px_minmax(0,1fr)] 2xl:pl-0 2xl:pr-12">
           {/* Desktop-only frosted filter panel, pinned beside the listings;
               phones keep the bottom sheet. */}
           <aside className="hidden md:block">
