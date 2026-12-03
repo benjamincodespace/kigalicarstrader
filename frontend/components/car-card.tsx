@@ -43,7 +43,6 @@ export function CarCard({
   const { format } = useCurrency();
   const { t } = useI18n();
   const [sheet, setSheet] = useState(false);
-  const [descOpen, setDescOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,11 +52,8 @@ export function CarCard({
   // New cars are green, used cars are blue, anything else keeps the neutral ink badge.
   const conditionKey = (car.condition || "").toLowerCase();
   const conditionTone = conditionKey === "new" ? "bg-green-600" : conditionKey === "used" ? "bg-blue-600" : "bg-ink";
-  // Instagram-style caption: the full text (or a cut of it) with the
-  // More/Less control flowing right after the last visible word.
+  // One-line caption: anything longer is cut with an ellipsis, no toggle.
   const description = car.description?.trim() ?? "";
-  const descLimit = wide ? 150 : 100;
-  const descTruncated = description.length > descLimit;
 
   function openDislike(e: React.MouseEvent) {
     e.preventDefault();
@@ -127,29 +123,13 @@ export function CarCard({
       >
         {format(car.priceRwf)}
       </p>
-      {showDescription && car.description?.trim() && (
+      {showDescription && description && (
         <p
-          className={`mb-1.5 mt-1 leading-snug text-ink/60 ${
+          className={`mb-1.5 mt-1 truncate leading-snug text-ink/60 ${
             wide ? "text-[10.5px] md:text-[11.5px]" : "text-[9.5px] md:text-[10.5px]"
           }`}
         >
-          {descOpen || !descTruncated ? description : `${description.slice(0, descLimit).trimEnd()}…`}
-          {descTruncated && (
-            <>
-              {" "}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setDescOpen((open) => !open);
-                }}
-                className="inline align-baseline text-[9.5px] font-bold text-green-600 transition hover:text-green-700 md:text-[10.5px]"
-              >
-                {descOpen ? t("car.less") : t("car.more")}
-              </button>
-            </>
-          )}
+          {description}
         </p>
       )}
       <span className="mt-auto flex items-center gap-1.5">
