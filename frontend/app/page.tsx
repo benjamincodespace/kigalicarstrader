@@ -162,16 +162,19 @@ export default function HomePage() {
     () => applyCarPreferences(cars.filter((c) => !hidden.includes(c.id))),
     [cars, hidden, prefsVersion],
   );
-  const featured = visible.find((c) => c.featured) ?? visible[0];
   const available = visible.filter((c) => c.status === "active");
+  // The showcase is the affordable band only (up to 10M RWF); when nothing
+  // in that range exists the whole section is hidden.
+  const affordable = available.filter((c) => c.priceRwf > 0 && c.priceRwf <= 10_000_000);
 
   const dropCard = (id: string) => {
     setCars((prev) => prev.filter((c) => c.id !== id));
     setHidden((prev) => [...prev, id]);
   };
 
-  // Featured slot cycles through the showroom so the first screen stays fresh.
-  const showcase = (featured ? [featured, ...available.filter((c) => c.id !== featured.id)] : []).slice(0, 5);
+  // Affordable slot cycles through those listings so the first screen stays fresh.
+  const lead = affordable.find((c) => c.featured) ?? affordable[0];
+  const showcase = (lead ? [lead, ...affordable.filter((c) => c.id !== lead.id)] : []).slice(0, 5);
   const current = showcase.length ? showcase[slide % showcase.length] : undefined;
 
   useEffect(() => {
@@ -308,13 +311,14 @@ export default function HomePage() {
         </p>
       )}
 
+      {(showcase.length > 0 || loading) && (
       <section className="mt-6 md:mt-10">
           <div className="flex items-end justify-between px-4 md:px-10 lg:px-12">
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[23px]">
               <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
-              {t("home.featured")}
+              {t("home.affordable")}
             </h2>
-            <Link href="/cars" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-white/90 md:text-[12.5px]">
+            <Link href="/cars?maxPrice=10000000" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-white/90 md:text-[12.5px]">
               {t("home.seeAll")} <ArrowRight className="size-3.5" />
             </Link>
           </div>
@@ -404,6 +408,7 @@ export default function HomePage() {
             <FeaturedSkeleton />
           )}
       </section>
+      )}
 
       <div className="mt-7 md:mt-10 md:grid md:grid-cols-[280px_minmax(0,1fr)] md:gap-5 md:pl-0 md:pr-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6 lg:pr-12">
         {/* Same frosted filter card as the All Cars page, flush left and pinned
