@@ -40,6 +40,8 @@ import { PhotoStory } from "@/components/photo-story";
 import { api, ApiError, isOffline } from "@/lib/api";
 import { demoVehicleDetail } from "@/lib/demo";
 import { cachedVehicle, putVehicle } from "@/lib/prefetch";
+import { isLocallyFavorite, removeLocalFavorite, saveLocalFavorite } from "@/lib/local-favorites";
+import { recordFeedback } from "@/lib/recommender";
 import { useAuth } from "@/lib/auth";
 import { formatKm, timeAgo, waLink } from "@/lib/format";
 import { useCurrency } from "@/lib/currency";
@@ -80,7 +82,7 @@ export default function VehiclePage() {
     const ready = cachedVehicle(id);
     if (ready) {
       setDetail(ready);
-      setLiked(ready.isFavorite);
+      setLiked(ready.isFavorite || isLocallyFavorite(id));
       setNotFound(false);
       setIdx(0);
       setLoading(false);
@@ -94,7 +96,7 @@ export default function VehiclePage() {
         if (!active) return;
         putVehicle(id, data);
         setDetail(data);
-        setLiked(data.isFavorite);
+        setLiked(data.isFavorite || isLocallyFavorite(id));
         setNotFound(false);
       })
       .catch((err) => {
@@ -103,6 +105,7 @@ export default function VehiclePage() {
           const demo = demoVehicleDetail(id);
           if (demo) {
             setDetail(demo);
+            setLiked(demo.isFavorite || isLocallyFavorite(id));
             setOffline(true);
           } else setNotFound(true);
         } else if (err instanceof ApiError && err.status === 404) {
@@ -166,33 +169,36 @@ export default function VehiclePage() {
   ].filter(Boolean) as { icon: typeof Car; v: string; l: string }[];
 
   async function toggleFavorite() {
-    if (offline) {
-      flash("The API is offline, so favourites are unavailable right now.");
-      return;
-    }
+    // Optimistic and local-first: the heart works signed out, offline, or when
+    // the API rejects the request. Signed-in buyers also sync to the server.
+    const next = !liked;
+    setLiked(next);
+    setDetail((prev) =>
+      prev
+        ? {
+            ...prev,
+            isFavorite: next,
+            vehicle: {
+              ...prev.vehicle,
+              favoritesCount: Math.max(0, (prev.vehicle.favoritesCount ?? 0) + (next ? 1 : -1)),
+            },
+          }
+        : prev,
+    );
+    if (next) saveLocalFavorite(vehicle);
+    else removeLocalFavorite(vehicle.id);
+    recordFeedback(vehicle, next ? 1 : 0, next ? 2 : 1);
+
     if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent(`/cars/${vehicle.id}`)}`);
+      flash(next ? "Saved on this device" : "Removed from favourites", true);
       return;
     }
     try {
-      if (liked) await api.removeFavorite(vehicle.id);
-      else await api.addFavorite(vehicle.id);
-      setLiked(!liked);
-      setDetail((prev) =>
-        prev
-          ? {
-              ...prev,
-              isFavorite: !liked,
-              vehicle: {
-                ...prev.vehicle,
-                favoritesCount: Math.max(0, (prev.vehicle.favoritesCount ?? 0) + (liked ? -1 : 1)),
-              },
-            }
-          : prev,
-      );
-      flash(liked ? "Removed from favourites" : "Saved to favourites", true);
+      if (next) await api.addFavorite(vehicle.id);
+      else await api.removeFavorite(vehicle.id);
+      flash(next ? "Saved to favourites" : "Removed from favourites", true);
     } catch {
-      flash("Could not update your favourites");
+      flash(next ? "Saved on this device" : "Removed from favourites", true);
     }
   }
 

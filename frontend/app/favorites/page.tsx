@@ -7,29 +7,34 @@ import { CarCard } from "@/components/car-card";
 import { api, isOffline } from "@/lib/api";
 import { demoVehicles } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
+import { mergeLocalFavorites, readLocalFavorites } from "@/lib/local-favorites";
 import type { Vehicle } from "@/lib/types";
 
 export default function FavoritesPage() {
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
   const [cars, setCars] = useState<Vehicle[]>([]);
   const [offline, setOffline] = useState(false);
   const [loadingCars, setLoadingCars] = useState(true);
 
   const load = () => {
+    // Guests keep their hearts on the device, so show those immediately.
+    const local = readLocalFavorites();
+    setCars(local);
     if (!user) {
       setLoadingCars(false);
+      setOffline(false);
       return;
     }
     setLoadingCars(true);
     api
       .favorites()
       .then(({ data }) => {
-        setCars(data);
+        setCars(mergeLocalFavorites(data));
         setOffline(false);
       })
       .catch((err) => {
         if (isOffline(err)) {
-          setCars(demoVehicles.slice(0, 4));
+          setCars((prev) => (prev.length ? prev : demoVehicles.slice(0, 4)));
           setOffline(true);
         }
       })
@@ -49,15 +54,7 @@ export default function FavoritesPage() {
       </header>
 
       <div className="px-3.5 pt-4 md:px-6 md:pt-6 lg:px-8">
-        {!loading && !user ? (
-          <div className="rounded-2xl bg-white p-8 text-center">
-            <p className="text-sm font-bold">Sign in to save cars</p>
-            <p className="mt-1 text-[11.5px] text-ink/60">Your favourites stay on your account.</p>
-            <Link href="/login?redirect=/favorites" className="mt-4 inline-block rounded-full bg-ink px-5 py-2 text-[11.5px] font-bold text-white">
-              Login
-            </Link>
-          </div>
-        ) : loadingCars ? (
+        {loadingCars ? (
           <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-56 animate-pulse rounded-2xl bg-white" />

@@ -184,16 +184,21 @@ function refresh() {
  */
 export function recordFeedback(car: Vehicle, label: number, weight: number, id = car.id): RecModel {
   const model = loadModel();
-  model.events.push({
-    id,
-    features: carFeatures(car),
-    label: Math.max(0, Math.min(1, label)),
-    weight: Math.max(0.1, Math.min(5, weight)),
-    at: new Date().toISOString(),
-  });
-  if (model.events.length > MAX_EVENTS) model.events = model.events.slice(-MAX_EVENTS);
-  train(model);
-  persist(model);
+  try {
+    model.events.push({
+      id,
+      features: carFeatures(car),
+      label: Math.max(0, Math.min(1, label)),
+      weight: Math.max(0.1, Math.min(5, weight)),
+      at: new Date().toISOString(),
+    });
+    if (model.events.length > MAX_EVENTS) model.events = model.events.slice(-MAX_EVENTS);
+    train(model);
+    persist(model);
+  } catch {
+    // Never let a bad value or full storage break the tap that triggered it.
+    return model;
+  }
   refresh();
   return model;
 }

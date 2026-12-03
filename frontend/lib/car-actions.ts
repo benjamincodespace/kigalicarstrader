@@ -164,18 +164,24 @@ export function applyCarPreferences(cars: Vehicle[]): Vehicle[] {
 
     // Cold-start prior: recent listings first, featured slightly up, with a
     // stable jitter so the ordering is not identical on every visit.
-    const days = car.createdAt ? (Date.now() - Date.parse(car.createdAt)) / 86_400_000 : 30;
-    value += Math.max(0, 1 - Math.max(0, days) / 90) * 0.6;
+    const parsedDays = car.createdAt ? (Date.now() - Date.parse(car.createdAt)) / 86_400_000 : 30;
+    const days = Number.isFinite(parsedDays) ? Math.max(0, parsedDays) : 30;
+    value += Math.max(0, 1 - days / 90) * 0.6;
     if (car.featured) value += 0.2;
     value += rankJitter(car.id) * 0.15;
     return value;
   };
 
-  return cars
-    .filter((car) => !carTopics(car).some((topic) => muted.has(topic.key)))
-    .map((car, index) => ({ car, index, value: score(car) }))
-    .sort((a, b) => b.value - a.value || a.index - b.index)
-    .map(({ car }) => car);
+  const filtered = cars.filter((car) => !carTopics(car).some((topic) => muted.has(topic.key)));
+  try {
+    return filtered
+      .map((car, index) => ({ car, index, value: score(car) }))
+      .sort((a, b) => b.value - a.value || a.index - b.index)
+      .map(({ car }) => car);
+  } catch {
+    // A corrupt model or storage value must never break the home feed.
+    return filtered;
+  }
 }
 
 export function cachedSellerName(id: string): string {

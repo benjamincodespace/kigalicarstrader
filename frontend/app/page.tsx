@@ -16,6 +16,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { CarCard } from "@/components/car-card";
+import { FavoriteButton } from "@/components/favorite-button";
 import { MoreFiltersPanel } from "@/components/more-filters";
 import { CarCardSkeleton, FeaturedSkeleton } from "@/components/car-skeleton";
 import { cachedFeed, feedKey, prefetchSoon, prefetchVehicle, put } from "@/lib/prefetch";
@@ -380,7 +381,11 @@ export default function HomePage() {
                     <h3 className="truncate text-[17px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[25px]">
                       {current.make} {current.model}
                     </h3>
-                    <Heart className="size-5 shrink-0 text-ink/75 md:size-6" strokeWidth={2} />
+                    <FavoriteButton
+                      car={current}
+                      className="shrink-0 text-ink/75"
+                      iconClassName="size-5 md:size-6"
+                    />
                   </div>
                   <p className="mt-0.5 truncate text-[11.5px] text-ink/60 md:mt-1 md:text-[12.5px] lg:text-[13.5px]">
                     {[current.year, current.transmission, current.fuel].filter(Boolean).join(" • ")}
