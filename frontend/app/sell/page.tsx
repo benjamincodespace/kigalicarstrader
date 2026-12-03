@@ -249,7 +249,7 @@ export default function SellPage() {
 
       <div className="px-4 pt-2 md:mx-auto md:max-w-[860px] md:px-6 md:pt-6">
         {/* Paste the advert: the API asks Gemini for the fields. */}
-        <div className="-mx-4 border-y border-[#1a73e8]/25 bg-[linear-gradient(135deg,#eef5ff_0%,#ffffff_65%)] px-4 py-3 md:mx-0 md:rounded-2xl md:border md:px-3 md:py-3">
+        <div className="-mx-4 border-y border-[#1a73e8]/25 bg-[linear-gradient(135deg,#eef5ff_0%,#ffffff_65%)] px-4 py-3 text-ink md:mx-0 md:rounded-2xl md:border md:px-3 md:py-3">
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-[#1a73e8]" />
             <div>
@@ -265,7 +265,7 @@ export default function SellPage() {
             rows={4}
             maxLength={4000}
             placeholder={"❌❌❌ Prius shya !!!❌❌❌\nBrand : Toyota Prius\nYear : 2011\nFuel : Hybrid\nTransmission : Automatic\nPrice: 10,5M"}
-            className="mt-2 w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug outline-none placeholder:text-ink/35"
+            className="mt-2 w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug text-ink caret-ink outline-none placeholder:text-ink/35"
           />
           <button
             type="button"
