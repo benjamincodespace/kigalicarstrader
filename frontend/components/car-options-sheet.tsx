@@ -30,6 +30,7 @@ import {
 } from "@/lib/car-actions";
 import { useCurrency } from "@/lib/currency";
 import { useI18n } from "@/lib/i18n";
+import { recordFeedback } from "@/lib/recommender";
 import type { Vehicle } from "@/lib/types";
 
 const list: Variants = {
@@ -120,16 +121,19 @@ export function CarOptionsSheet({
         const file = new File([blob], "car.jpg", { type: blob.type || "image/jpeg" });
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], title, text: title, url });
+          recordFeedback(car, 1, 1.2);
           onClose();
           return;
         }
       }
       if (navigator.share) {
         await navigator.share({ title, text: title, url });
+        recordFeedback(car, 1, 1.2);
         onClose();
         return;
       }
       await navigator.clipboard.writeText(url);
+      recordFeedback(car, 1, 1.2);
       setShared(true);
     } catch {
       /* the buyer cancelled the system share sheet, or the browser refused it */
@@ -179,13 +183,14 @@ export function CarOptionsSheet({
               <motion.button
                 variants={row}
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  const adding = !lessLike;
                   change((current) => {
-                    const adding = !current.lessLike.includes(signature);
                     const next = { ...current, lessLike: toggleValue(current.lessLike, signature) };
                     return bumpWeights(next, car, adding ? -2.5 : 2.5);
-                  })
-                }
+                  });
+                  recordFeedback(car, adding ? 0 : 1, adding ? 2.5 : 1);
+                }}
                 className={rowClass}
               >
                 <Frown className={iconClass} strokeWidth={1.9} />
@@ -225,15 +230,16 @@ export function CarOptionsSheet({
                         key={topic.key}
                         type="button"
                         aria-pressed={active}
-                        onClick={() =>
+                        onClick={() => {
                           change((current) => {
                             const next = {
                               ...current,
                               mutedTopics: toggleValue(current.mutedTopics, topic.key),
                             };
                             return bumpWeights(next, car, active ? 3 : -3, [topic.key]);
-                          })
-                        }
+                          });
+                          recordFeedback(car, active ? 1 : 0, active ? 0.8 : 3);
+                        }}
                         className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                           active ? "border-ink bg-ink text-white" : "border-ink/25 text-ink/70"
                         }`}
@@ -291,6 +297,8 @@ export function CarOptionsSheet({
                             };
                             return bumpWeights(next, car, -1.5);
                           });
+                          // Interested in the car, not at this price.
+                          recordFeedback(car, 0.35, 1.5);
                           setPriceOpen(false);
                           setPrice("");
                         }}
@@ -309,15 +317,17 @@ export function CarOptionsSheet({
               <motion.button
                 variants={row}
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  const adding = !favoriteSeller;
                   change((current) => {
                     const next = {
                       ...current,
                       favoriteSellers: toggleValue(current.favoriteSellers, car.sellerId),
                     };
-                    return bumpWeights(next, car, favoriteSeller ? -1.5 : 1.5);
-                  })
-                }
+                    return bumpWeights(next, car, adding ? 1.5 : -1.5);
+                  });
+                  recordFeedback(car, adding ? 1 : 0, adding ? 1.5 : 0.5);
+                }}
                 className={rowClass}
               >
                 <Plus className={iconClass} strokeWidth={1.9} />
@@ -330,12 +340,14 @@ export function CarOptionsSheet({
               <motion.button
                 variants={row}
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  const adding = !saved;
                   change((current) => {
                     const next = { ...current, saved: toggleValue(current.saved, car.id) };
-                    return bumpWeights(next, car, saved ? -2.5 : 2.5);
-                  })
-                }
+                    return bumpWeights(next, car, adding ? 2.5 : -2.5);
+                  });
+                  recordFeedback(car, adding ? 1 : 0, adding ? 2.5 : 1);
+                }}
                 className={rowClass}
               >
                 <Bookmark className={iconClass} strokeWidth={1.9} fill={saved ? "currentColor" : "none"} />
@@ -346,12 +358,14 @@ export function CarOptionsSheet({
               <motion.button
                 variants={row}
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  const adding = !reported;
                   change((current) => {
                     const next = { ...current, reported: toggleValue(current.reported, car.id) };
-                    return bumpWeights(next, car, reported ? 4 : -4);
-                  })
-                }
+                    return bumpWeights(next, car, adding ? -4 : 4);
+                  });
+                  recordFeedback(car, adding ? 0 : 1, adding ? 4 : 0.5);
+                }}
                 className={rowClass}
               >
                 <Flag className={iconClass} strokeWidth={1.9} />

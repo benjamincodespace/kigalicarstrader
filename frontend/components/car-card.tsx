@@ -11,6 +11,7 @@ import { saveLocalDislike } from "@/lib/dislikes";
 import { useCurrency } from "@/lib/currency";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { prefetchVehicle } from "@/lib/prefetch";
+import { recordView } from "@/lib/recommender";
 import type { Vehicle } from "@/lib/types";
 
 const dislikeReasons: MessageKey[] = [
@@ -175,6 +176,7 @@ export function CarCard({
           >
             <Link
               href={`/cars/${car.id}`}
+              onClick={() => recordView(car)}
               onPointerEnter={() => void prefetchVehicle(car.id)}
               onPointerDown={() => void prefetchVehicle(car.id)}
               onFocus={() => void prefetchVehicle(car.id)}

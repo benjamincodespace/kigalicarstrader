@@ -1,4 +1,5 @@
 import type { Vehicle } from "./types";
+import { isTrained, loadModel, predict, rankJitter } from "./recommender";
 
 /**
  * "More options" preferences for the home feed. Kept on this device only:
@@ -140,16 +141,33 @@ export function carTopics(car: Vehicle): CarTopic[] {
  */
 export function applyCarPreferences(cars: Vehicle[]): Vehicle[] {
   const actions = readCarActions();
+  const model = loadModel();
+  const learned = isTrained(model);
   const muted = new Set(actions.mutedTopics);
   const less = new Set(actions.lessLike);
   const prices = actions.priceInterest.map((row) => row.priceRwf);
   const priceMean = prices.length ? prices.reduce((total, price) => total + price, 0) / prices.length : 0;
 
-  const score = (car: Vehicle) => {
+  const heuristic = (car: Vehicle) => {
     let value = 0;
     for (const topic of carTopics(car)) value += actions.weights[topic.key] ?? 0;
+    return value;
+  };
+
+  const score = (car: Vehicle) => {
+    // The trained model leads once it has enough signals; the simple topic
+    // weights stay as a small ensemble term so early feedback still counts.
+    let value = learned ? predict(model, car) * 2.4 + heuristic(car) * 0.2 : heuristic(car);
+
     if (less.has(carSignature(car))) value -= 3;
     if (priceMean > 0) value -= Math.min(1, Math.abs(car.priceRwf - priceMean) / priceMean) * 2;
+
+    // Cold-start prior: recent listings first, featured slightly up, with a
+    // stable jitter so the ordering is not identical on every visit.
+    const days = car.createdAt ? (Date.now() - Date.parse(car.createdAt)) / 86_400_000 : 30;
+    value += Math.max(0, 1 - Math.max(0, days) / 90) * 0.6;
+    if (car.featured) value += 0.2;
+    value += rankJitter(car.id) * 0.15;
     return value;
   };
 
