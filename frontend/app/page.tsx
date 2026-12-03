@@ -6,7 +6,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
-  Bell,
   CarFront,
   Handshake,
   Headphones,
@@ -15,7 +14,6 @@ import {
   Search,
   ShieldCheck,
   SlidersHorizontal,
-  User,
 } from "lucide-react";
 import { CarCard } from "@/components/car-card";
 import { MoreFiltersPanel } from "@/components/more-filters";
@@ -49,7 +47,7 @@ const trust: { key: MessageKey; icon: typeof ShieldCheck }[] = [
 ];
 
 export default function HomePage() {
-  const { user, unread } = useAuth();
+  const { user } = useAuth();
   const { format } = useCurrency();
   const { t } = useI18n();
   const router = useRouter();
@@ -217,15 +215,16 @@ export default function HomePage() {
           <div className="flex items-start justify-between">
             <Logo />
             <div className="flex items-center gap-2.5 pt-1">
-              <Link href="/notifications" aria-label={t("home.notificationsAria")} className="relative grid size-9 place-items-center">
-                <Bell className="size-[22px]" strokeWidth={1.9} />
-                {unread.notifications > 0 && (
-                  <span className="absolute right-0.5 top-0.5 size-2 rounded-full bg-[#e8352b]" />
-                )}
-              </Link>
-              <Link href={user ? "/account" : "/login"} aria-label={t("home.accountAria")} className="grid size-9 place-items-center rounded-full bg-white text-ink">
-                <User className="size-5" strokeWidth={2.2} />
-              </Link>
+              <a
+                href="https://blobewebsite.blobeinc.workers.dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Blobe Inc"
+                className="grid size-9 place-items-center overflow-hidden rounded-full bg-black ring-1 ring-white/25 transition hover:ring-white/60 active:scale-95"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/images/blobe-logo.jpg" alt="Blobe Inc" width={36} height={36} className="size-full object-cover" />
+              </a>
             </div>
           </div>
 
