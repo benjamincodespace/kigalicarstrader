@@ -150,7 +150,7 @@ export function VideoFeed() {
                 // "View more on Instagram" strip under the clip. The crop window
                 // hides both, so the clip alone is on screen — no black bars
                 // from Instagram around the video.
-                <div className="relative aspect-[4/5] h-full shrink-0 overflow-hidden bg-black md:aspect-[1/1] md:rounded-2xl md:ring-1 md:ring-white/10 xl:aspect-[6/5]">
+                <div className="relative aspect-[4/5] h-full shrink-0 overflow-hidden bg-black md:rounded-2xl md:ring-1 md:ring-white/10">
                   {video.playbackUrl ? (
                     // A direct video file the browser can play itself, so it
                     // auto-plays muted and advances to the next clip on end.
@@ -161,7 +161,7 @@ export function VideoFeed() {
                       muted
                       playsInline
                       onEnded={scrollToNext}
-                      className="absolute inset-0 h-full w-full object-cover"
+                      className="absolute inset-0 h-full w-full object-cover md:scale-110 xl:scale-[1.22]"
                     />
                   ) : (
                     <iframe
@@ -170,12 +170,12 @@ export function VideoFeed() {
                       scrolling="no"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                       allowFullScreen
-                      className="absolute inset-x-0 -top-[54px] h-[calc(100%+54px)] w-full border-0"
+                      className="absolute inset-x-0 -top-[54px] h-[calc(100%+54px)] w-full origin-center border-0 md:scale-110 xl:scale-[1.22]"
                     />
                   )}
                 </div>
               ) : (
-                <div className="grid aspect-[4/5] h-full place-items-center bg-black text-white/30 md:aspect-[1/1] xl:aspect-[6/5]">
+                <div className="grid aspect-[4/5] h-full place-items-center bg-black text-white/30">
                   <Play className="size-10" />
                 </div>
               )
