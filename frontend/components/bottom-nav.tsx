@@ -7,6 +7,7 @@ import { CarFront, CirclePlus, Handshake, Home, Send, Settings, type LucideIcon 
 import { motion, useReducedMotion } from "framer-motion";
 import { CurrencySelect } from "@/components/currency-select";
 import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
 
 type NavItem = {
   href: string;
@@ -36,6 +37,8 @@ export function BottomNav() {
   const pathname = usePathname();
   const reduceMotion = useReducedMotion();
   const { t } = useI18n();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [hidden, setHidden] = useState(false);
   const [desktop, setDesktop] = useState(false);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -125,13 +128,14 @@ export function BottomNav() {
       >
         <div className="grid grid-cols-5 md:mx-auto md:max-w-[560px] md:gap-2">
         {items.map((item) => {
+          const adminTab = isAdmin && item.href === "/settings";
           const isActive = active(item.href);
           const Icon = item.icon;
           const DesktopIcon = item.desktopIcon;
           return (
             <Link
               key={item.href}
-              href={item.href}
+              href={adminTab ? "/admin" : item.href}
               className={`relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition md:flex-row md:justify-center md:gap-2 md:rounded-full md:px-3 md:py-2 md:text-[10.5px] ${
                 item.center ? "-mt-5 md:mt-0" : ""
               } ${
@@ -150,11 +154,13 @@ export function BottomNav() {
                       <DesktopIcon className="hidden md:block md:size-[15px]" strokeWidth={2} />
                     )}
                   </span>
+                ) : adminTab ? (
+                  <Avatar name={user?.name ?? ""} src={user?.avatarUrl} active={isActive} dark={dark} />
                 ) : (
                   <Icon className="size-[21px] md:size-[20px]" strokeWidth={isActive ? 2.4 : 1.9} />
                 )}
               </span>
-              <span>{t(item.labelKey)}</span>
+              <span>{adminTab ? t("nav.admin") : t(item.labelKey)}</span>
               <span
                 className={`absolute bottom-1.5 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-full md:bottom-0 ${
                   isActive ? (dark ? "bg-white" : "bg-ink") : "bg-transparent"
@@ -169,5 +175,33 @@ export function BottomNav() {
         </div>
       </motion.nav>
     </div>
+  );
+}
+
+/** The admin sees their own photo in the tab, with their initial as a fallback. */
+function Avatar({
+  name,
+  src,
+  active,
+  dark,
+}: {
+  name: string;
+  src?: string;
+  active: boolean;
+  dark: boolean;
+}) {
+  const initial = name.trim().charAt(0).toUpperCase() || "A";
+  return (
+    <span
+      className={`grid size-[21px] place-items-center overflow-hidden rounded-full text-[10px] font-bold md:size-[20px] ${
+        dark ? "bg-white/20 text-white" : "bg-ink/10 text-ink"
+      } ${active ? (dark ? "ring-2 ring-white/80" : "ring-2 ring-ink/40") : ""}`}
+    >
+      {src ? (
+        <img src={src} alt="" className="h-full w-full object-cover" />
+      ) : (
+        initial
+      )}
+    </span>
   );
 }

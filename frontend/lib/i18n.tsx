@@ -26,6 +26,7 @@ const en = {
   "nav.sell": "Sell",
   "nav.messages": "Messages",
   "nav.settings": "Settings",
+  "nav.admin": "Admin",
 
   // Home
   "home.hero1": "Find Your",
@@ -190,6 +191,7 @@ const rw: Dictionary = {
   "nav.sell": "Gurisha",
   "nav.messages": "Ubutumwa",
   "nav.settings": "Igenamiterere",
+  "nav.admin": "Admin",
 
   "home.hero1": "Shaka",
   "home.hero2": "Imodoka Ikurikira",
@@ -345,6 +347,7 @@ const fr: Dictionary = {
   "nav.sell": "Vendre",
   "nav.messages": "Messages",
   "nav.settings": "Paramètres",
+  "nav.admin": "Admin",
 
   "home.hero1": "Trouvez votre",
   "home.hero2": "prochaine voiture",
@@ -500,6 +503,7 @@ const sw: Dictionary = {
   "nav.sell": "Uza",
   "nav.messages": "Ujumbe",
   "nav.settings": "Mipangilio",
+  "nav.admin": "Admin",
 
   "home.hero1": "Pata",
   "home.hero2": "Gari Linalofuata",
