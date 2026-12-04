@@ -138,15 +138,22 @@ export function VideoFeed() {
           >
             {src ? (
               active ? (
-                <iframe
-                  src={src}
-                  title={video.title}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                  allowFullScreen
-                  className="h-full w-full border-0"
-                />
+                // Instagram wraps every embed with its own 54px header and a
+                // "View more on Instagram" strip under the clip. The crop window
+                // hides both, so the clip alone is on screen — no black bars
+                // from Instagram around the video.
+                <div className="relative aspect-[4/5] h-full shrink-0 overflow-hidden bg-black">
+                  <iframe
+                    src={src}
+                    title={video.title}
+                    scrolling="no"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                    allowFullScreen
+                    className="absolute inset-x-0 -top-[54px] h-[calc(100%+54px)] w-full border-0"
+                  />
+                </div>
               ) : (
-                <div className="grid h-full w-full place-items-center text-white/30">
+                <div className="grid aspect-[4/5] h-full place-items-center bg-black text-white/30">
                   <Play className="size-10" />
                 </div>
               )
