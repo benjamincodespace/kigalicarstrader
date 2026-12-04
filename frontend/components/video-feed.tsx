@@ -150,7 +150,7 @@ export function VideoFeed() {
                 // "View more on Instagram" strip under the clip. The crop window
                 // hides both, so the clip alone is on screen — no black bars
                 // from Instagram around the video.
-                <div className="relative aspect-[4/5] h-full shrink-0 overflow-hidden bg-black md:rounded-2xl md:ring-1 md:ring-white/10">
+                <div className="relative aspect-[4/5] h-full shrink-0 overflow-hidden bg-black md:aspect-[1/1] md:rounded-2xl md:ring-1 md:ring-white/10 xl:aspect-[6/5]">
                   {video.playbackUrl ? (
                     // A direct video file the browser can play itself, so it
                     // auto-plays muted and advances to the next clip on end.
@@ -175,7 +175,7 @@ export function VideoFeed() {
                   )}
                 </div>
               ) : (
-                <div className="grid aspect-[4/5] h-full place-items-center bg-black text-white/30">
+                <div className="grid aspect-[4/5] h-full place-items-center bg-black text-white/30 md:aspect-[1/1] xl:aspect-[6/5]">
                   <Play className="size-10" />
                 </div>
               )
