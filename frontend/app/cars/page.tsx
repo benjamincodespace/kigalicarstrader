@@ -614,7 +614,7 @@ export default function CarsPage() {
   return (
     <Suspense
       fallback={
-        <main className="app-column bg-[#F4F4F5] px-3.5 pt-4 md:px-6 md:pt-6">
+        <main className="app-column bg-[#F4F4F5] px-3.5 pt-4 md:pl-8 md:pr-8 md:pt-6 lg:pl-px lg:pr-10">
           <div className="mt-3 grid grid-cols-2 gap-2.5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <CarCardSkeleton key={i} light />
