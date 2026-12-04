@@ -8,12 +8,13 @@ func TestCleanVideoLink(t *testing.T) {
 		platform string
 		wantErr  bool
 	}{
-		{raw: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", platform: "youtube"},
-		{raw: "youtu.be/dQw4w9WgXcQ", platform: "youtube"},
-		{raw: "https://www.tiktok.com/@user/video/7321234567890123456", platform: "tiktok"},
 		{raw: "https://www.instagram.com/reel/CxAbCdEfGhI/", platform: "instagram"},
-		{raw: "https://www.facebook.com/watch/?v=123", platform: "facebook"},
-		{raw: "https://vimeo.com/76979871", platform: "vimeo"},
+		{raw: "instagram.com/p/CxAbCdEfGhI/", platform: "instagram"},
+		// Only Instagram is accepted now.
+		{raw: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", wantErr: true},
+		{raw: "https://www.tiktok.com/@user/video/7321234567890123456", wantErr: true},
+		{raw: "https://www.facebook.com/watch/?v=123", wantErr: true},
+		{raw: "https://vimeo.com/76979871", wantErr: true},
 		{raw: "https://example.com/video", wantErr: true},
 		{raw: "", wantErr: true},
 	}
@@ -40,14 +41,9 @@ func TestVideoPlayable(t *testing.T) {
 		link     string
 		want     bool
 	}{
-		{platform: "youtube", link: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", want: true},
-		{platform: "youtube", link: "https://youtu.be/dQw4w9WgXcQ", want: true},
-		{platform: "tiktok", link: "https://www.tiktok.com/@user/video/7321234567890123456", want: true},
-		{platform: "tiktok", link: "https://vm.tiktok.com/ZMabc123/", want: false},
 		{platform: "instagram", link: "https://www.instagram.com/reel/CxAbCdEfGhI/", want: true},
+		{platform: "instagram", link: "https://www.instagram.com/p/CxAbCdEfGhI/", want: true},
 		{platform: "instagram", link: "https://www.instagram.com/share/BAabc123/", want: false},
-		{platform: "vimeo", link: "https://vimeo.com/76979871", want: true},
-		{platform: "x", link: "https://x.com/user/status/123", want: false},
 	}
 	for _, tc := range cases {
 		if got := videoPlayable(tc.platform, tc.link); got != tc.want {

@@ -28,8 +28,11 @@ export function VideoFeed() {
       .videos()
       .then(({ data }) => {
         if (!live) return;
-        setVideos(data);
-        setActiveId((current) => current ?? data[0]?.id ?? null);
+        // Only Instagram reels are shown; older links stay in the admin list
+        // where they can still be removed.
+        const reels = data.filter((video) => video.platform === "instagram");
+        setVideos(reels);
+        setActiveId((current) => current ?? reels[0]?.id ?? null);
       })
       .catch((err) => {
         if (!live) return;

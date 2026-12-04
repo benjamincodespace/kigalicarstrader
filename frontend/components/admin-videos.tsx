@@ -51,7 +51,7 @@ export function AdminVideos() {
       setError(
         err instanceof ApiError
           ? err.message
-          : "Could not save that link. Use a YouTube, TikTok, Instagram, Facebook, X or Vimeo address.",
+          : "Could not save that link. Use an Instagram reel or post address, like instagram.com/reel/…",
       );
     } finally {
       setAdding(false);
@@ -100,8 +100,8 @@ export function AdminVideos() {
         <section className="rounded-2xl bg-white p-4 md:sticky md:top-[5.5rem]">
           <p className="text-[13px] font-extrabold">Add a video link</p>
           <p className="mt-1 text-[10.5px] leading-snug text-ink/55">
-            Paste a YouTube, TikTok, Instagram, Facebook, X or Vimeo address. Only the link is saved — the video stays
-            on its platform, no file is uploaded.
+            Paste an Instagram reel or post link. Only Instagram is accepted — only the link is saved and the video
+            plays on Instagram&apos;s own player inside the app.
           </p>
 
           <form
@@ -114,7 +114,7 @@ export function AdminVideos() {
             <input
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://www.tiktok.com/@user/video/1234…"
+              placeholder="https://www.instagram.com/reel/CxAbCdEfGhI/"
               inputMode="url"
               autoComplete="off"
               className="h-11 w-full rounded-xl bg-[#F5F5F6] px-3 text-[12px] outline-none placeholder:text-ink/35"

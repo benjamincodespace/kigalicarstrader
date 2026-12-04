@@ -15,22 +15,12 @@ import (
 	"github.com/kigalicarstrader/backend/internal/models"
 )
 
-// platformLabels name the hosts the marketplace accepts a pasted link from.
+// platformLabels names the one host the marketplace accepts videos from.
 var platformLabels = map[string]string{
-	"youtube":   "YouTube video",
-	"tiktok":    "TikTok video",
 	"instagram": "Instagram video",
-	"facebook":  "Facebook video",
-	"x":         "X video",
-	"vimeo":     "Vimeo video",
 }
 
-var (
-	youtubeIDPattern   = regexp.MustCompile(`/(?:shorts|embed|live|v)/([\w-]{6,})`)
-	tiktokIDPattern    = regexp.MustCompile(`/video/(\d{6,})`)
-	instagramIDPattern = regexp.MustCompile(`/(?:p|reel|tv)/([\w-]{5,})`)
-	vimeoIDPattern     = regexp.MustCompile(`/(\d{5,})`)
-)
+var instagramIDPattern = regexp.MustCompile(`/(?:p|reel|tv)/([\w-]{5,})`)
 
 // resolvedLinks remembers what a share link pointed at, so the public feed does
 // not follow the same redirect on every visit.
@@ -111,7 +101,8 @@ func cleanVideoLink(raw string) (string, string, error) {
 		return "", "", ErrInvalid
 	}
 	link, platform, ok := detectPlatform(parsed)
-	if !ok {
+	if !ok || platform != "instagram" {
+		// Only Instagram links are kept: no YouTube, TikTok or Facebook links.
 		return "", "", ErrInvalid
 	}
 	return link, platform, nil
@@ -137,28 +128,17 @@ func detectPlatform(parsed *url.URL) (string, string, bool) {
 	return "", "", false
 }
 
-// videoPlayable reports whether the link carries the post id the platform needs
-// to play it inside an embedded player.
+// videoPlayable reports whether the link carries the post id Instagram needs to
+// play the reel inside an embedded player.
 func videoPlayable(platform, raw string) bool {
 	parsed, err := url.Parse(raw)
 	if err != nil {
 		return false
 	}
-	path := parsed.Path
-	switch platform {
-	case "youtube":
-		return parsed.Query().Get("v") != "" || youtubeIDPattern.MatchString(path) || strings.EqualFold(parsed.Hostname(), "youtu.be")
-	case "tiktok":
-		return tiktokIDPattern.MatchString(path)
-	case "instagram":
-		return instagramIDPattern.MatchString(path)
-	case "vimeo":
-		return vimeoIDPattern.MatchString(path)
-	case "facebook":
-		return true
+	if platform != "instagram" {
+		return false
 	}
-	// X does not allow its posts inside a frame, so its links stay links.
-	return false
+	return instagramIDPattern.MatchString(parsed.Path)
 }
 
 // resolveVideoLink follows a share link to the post it points at. It is
