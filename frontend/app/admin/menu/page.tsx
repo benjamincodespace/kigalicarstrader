@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminProfileCard } from "@/components/admin-profile-card";
+import { AdminLogoutButton } from "@/components/admin-logout-button";
 import {
   Activity,
   BarChart3,
@@ -62,6 +63,10 @@ export default function AdminMenuPage() {
               </Link>
             );
           })}
+        </div>
+
+        <div className="pt-4">
+          <AdminLogoutButton />
         </div>
       </div>
     </main>
