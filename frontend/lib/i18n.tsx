@@ -234,6 +234,7 @@ const en = {
   "footer.whatsapp": "Chat on WhatsApp",
   "footer.ai": "Site information for AI assistants",
   "footer.sitemapLink": "Sitemap",
+  "footer.poweredBy": "Powered and managed by",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -449,6 +450,7 @@ const rw: Dictionary = {
   "footer.whatsapp": "Vugana natwe kuri WhatsApp",
   "footer.ai": "Amakuru y'urubuga ku bufasha bwa AI",
   "footer.sitemapLink": "Urutonde rw'amapaji",
+  "footer.poweredBy": "Ikorwa kandi icungwa na",
 };
 
 const fr: Dictionary = {
@@ -660,6 +662,7 @@ const fr: Dictionary = {
   "footer.whatsapp": "Discuter sur WhatsApp",
   "footer.ai": "Informations du site pour les assistants IA",
   "footer.sitemapLink": "Plan du site",
+  "footer.poweredBy": "Développé et géré par",
 };
 
 const sw: Dictionary = {
@@ -871,6 +874,7 @@ const sw: Dictionary = {
   "footer.whatsapp": "Piga gumzo kwenye WhatsApp",
   "footer.ai": "Taarifa za tovuti kwa wasaidizi wa AI",
   "footer.sitemapLink": "Ramani ya tovuti",
+  "footer.poweredBy": "Inaendeshwa na kusimamiwa na",
 };
 
 const MESSAGES: Record<LanguageCode, Dictionary> = { en, rw, fr, sw };

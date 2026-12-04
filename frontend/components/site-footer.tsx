@@ -272,6 +272,12 @@ export function SiteFooter() {
             </a>
           </div>
         </div>
+
+        {/* Who runs the site. The settings About card names the same developer. */}
+        <p className="mt-4 text-center text-[11.5px] font-semibold tracking-[0.01em] text-ink-3/60">
+          {t("footer.poweredBy")}{" "}
+          <span className="font-extrabold text-ink-3/85">Blobe Inc</span>
+        </p>
       </div>
     </footer>
   );
