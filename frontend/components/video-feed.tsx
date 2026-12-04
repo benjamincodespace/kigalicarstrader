@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, Loader2, Play } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, Loader2, Play } from "lucide-react";
 import { api, ApiError, isOffline } from "@/lib/api";
 import { VIDEO_PLATFORMS, videoEmbedSrc, videoTitle } from "@/lib/video-embed";
 import { useI18n } from "@/lib/i18n";
@@ -81,6 +81,13 @@ export function VideoFeed() {
     next?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  function scrollToPrevious() {
+    const nodes = Array.from(slides.current.values());
+    const index = nodes.findIndex((node) => node.dataset.videoId === activeId);
+    if (index <= 0) return;
+    nodes[index - 1]?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   return (
     <main
       ref={scroller}
@@ -124,8 +131,9 @@ export function VideoFeed() {
         </div>
       )}
 
-      {videos.map((video) => {
+      {videos.map((video, index) => {
         const active = video.id === activeId;
+        const hasPrevious = index > 0;
         const title = videoTitle(video);
         const src = videoEmbedSrc(video, { autoplay: true });
         return (
@@ -192,37 +200,36 @@ export function VideoFeed() {
 
             </div>
 
-            {/* Desktop: a panel beside the clip, so the title and controls sit
-                next to the video instead of floating at the screen edge. */}
-            <aside className="hidden w-[300px] shrink-0 flex-col justify-center gap-3 lg:flex xl:w-[360px]">
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">
-                {VIDEO_PLATFORMS[video.platform] ?? video.platform}
-              </p>
-              {title && <h2 className="text-[22px] font-extrabold leading-snug lg:text-[26px]">{title}</h2>}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={scrollToNext}
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[12px] font-bold text-black transition hover:bg-white/90"
-                >
-                  <Play className="size-3.5" /> {t("videos.next")}
-                </button>
-                <a
-                  href={video.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 px-4 text-[12px] font-bold text-white/80 transition hover:border-white/50 hover:text-white"
-                >
-                  <ExternalLink className="size-3.5" /> {t("videos.openOriginal")}
-                </a>
-              </div>
-            </aside>
+            {/* Desktop: the YouTube-style clip stepper beside the video. Up
+                takes you to the previous clip, down to the next; nothing else
+                is painted next to the clip. */}
+            <div className="hidden shrink-0 flex-col items-center gap-3 lg:flex">
+              <button
+                type="button"
+                onClick={scrollToPrevious}
+                disabled={!hasPrevious}
+                aria-label={t("videos.previous")}
+                title={t("videos.previous")}
+                className="grid size-11 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-25"
+              >
+                <ChevronUp className="size-5" strokeWidth={2.4} />
+              </button>
+              <button
+                type="button"
+                onClick={scrollToNext}
+                aria-label={t("videos.next")}
+                title={t("videos.next")}
+                className="grid size-11 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20"
+              >
+                <ChevronDown className="size-5" strokeWidth={2.4} />
+              </button>
+            </div>
 
             {/* Phones: the admin's own title in one small line at the bottom
                 edge. Clips the admin left unnamed show no text at all. */}
             {title && (
               <p
-                className={`pointer-events-none absolute inset-x-0 bottom-[4.75rem] z-10 px-6 text-center text-[10.5px] font-semibold leading-snug tracking-wide text-white/70 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] md:hidden ${
+                className={`pointer-events-none absolute inset-x-0 bottom-[4.75rem] z-10 px-6 text-center text-[10.5px] font-semibold leading-snug tracking-wide text-white/70 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] lg:bottom-6 ${
                   active ? "opacity-100" : "opacity-0"
                 }`}
               >
