@@ -267,7 +267,9 @@ export function AdminDashboard() {
           <ArrowLeft className="size-5" />
         </Link>
         <h1 className="flex-1 text-center text-[16px] font-extrabold">Admin Dashboard</h1>
-        <span className="text-[9px] text-white/50">v1</span>
+        <Link href="/admin/vercel-monitor" aria-label="Open the Vercel monitor" className="grid size-8 place-items-center">
+          <Activity className="size-5" />
+        </Link>
       </header>
 
       <div className="px-3.5 pt-4 md:mx-auto md:max-w-[920px] md:px-6 md:pt-6">

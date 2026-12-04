@@ -115,7 +115,7 @@ func vercelFail(c *gin.Context, err error) {
 			c,
 			http.StatusServiceUnavailable,
 			"vercel_unconfigured",
-			"Vercel monitoring is not configured. Set VERCEL_API_TOKEN and VERCEL_PROJECT_ID on the API (and VERCEL_TEAM_ID for a team project), then redeploy.",
+			"Vercel monitoring is not configured. Set VERCEL_API_TOKEN and VERCEL_PROJECT_ID on the API, then redeploy. A personal account needs only those two: leave VERCEL_TEAM_ID empty unless the project belongs to a team.",
 		)
 	case errors.Is(err, services.ErrVercelToken):
 		utils.Fail(

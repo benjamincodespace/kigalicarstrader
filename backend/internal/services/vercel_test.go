@@ -324,3 +324,92 @@ func TestVercelObservabilityIsHonest(t *testing.T) {
 	}
 	_ = json.Valid([]byte(`{}`))
 }
+
+// A personal Vercel account has no team: the request must simply leave teamId
+// out, and deployment retrieval must work with token + project id alone.
+func TestVercelPersonalAccountOmitsTeamID(t *testing.T) {
+	var sawTeamID bool
+	var sawAuth string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Has("teamId") {
+			sawTeamID = true
+		}
+		sawAuth = r.Header.Get("Authorization")
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/deployments"):
+			if r.URL.Query().Get("projectId") != "prj_personal" {
+				t.Errorf("projectId = %q", r.URL.Query().Get("projectId"))
+			}
+			_, _ = w.Write([]byte(`{"deployments":[{"uid":"dpl_personal","state":"READY","target":"production","created":10}],"pagination":{"count":1}}`))
+		case strings.HasPrefix(r.URL.Path, "/v9/projects/"):
+			_, _ = w.Write([]byte(`{"name":"my-cars-trader","framework":"nextjs"}`))
+		default:
+			t.Errorf("unexpected path %s", r.URL.Path)
+		}
+	}))
+	previous := vercelAPIBase
+	vercelAPIBase = server.URL
+	vercelCache.Lock()
+	vercelCache.items = map[string]vercelCacheEntry{}
+	vercelCache.Unlock()
+	deploymentsPath.Lock()
+	deploymentsPath.path = ""
+	deploymentsPath.Unlock()
+	t.Cleanup(func() {
+		server.Close()
+		vercelAPIBase = previous
+	})
+
+	svc := &Service{Cfg: &config.Config{
+		VercelToken:     "personal-token",
+		VercelProjectID: "prj_personal",
+		// no VercelTeamID: a personal account
+	}}
+	if !svc.Cfg.VercelEnabled() {
+		t.Fatal("a personal account with token + project id must be enabled")
+	}
+	overview, err := svc.VercelOverview(context.Background(), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sawTeamID {
+		t.Fatal("teamId must not be sent without VERCEL_TEAM_ID")
+	}
+	if sawAuth != "Bearer personal-token" {
+		t.Fatalf("authorization = %q", sawAuth)
+	}
+	if overview.Total != 1 || overview.Ready != 1 || overview.Project != "my-cars-trader" {
+		t.Fatalf("overview = %+v", overview)
+	}
+	if overview.Latest == nil || overview.Latest.Environment != "Production" {
+		t.Fatalf("latest = %+v", overview.Latest)
+	}
+}
+
+// A team account still sends teamId, so nothing regressed for teams.
+func TestVercelTeamAccountSendsTeamID(t *testing.T) {
+	var sawTeamID string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sawTeamID = r.URL.Query().Get("teamId")
+		_, _ = w.Write([]byte(`{"deployments":[]}`))
+	}))
+	previous := vercelAPIBase
+	vercelAPIBase = server.URL
+	vercelCache.Lock()
+	vercelCache.items = map[string]vercelCacheEntry{}
+	vercelCache.Unlock()
+	deploymentsPath.Lock()
+	deploymentsPath.path = ""
+	deploymentsPath.Unlock()
+	t.Cleanup(func() {
+		server.Close()
+		vercelAPIBase = previous
+	})
+	svc := &Service{Cfg: &config.Config{VercelToken: "t", VercelProjectID: "prj_1", VercelTeamID: "team_9"}}
+	if _, err := svc.VercelDeployments(context.Background(), VercelDeploymentQuery{}); err != nil {
+		t.Fatal(err)
+	}
+	if sawTeamID != "team_9" {
+		t.Fatalf("teamId = %q, want team_9", sawTeamID)
+	}
+}
