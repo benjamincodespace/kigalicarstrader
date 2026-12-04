@@ -269,8 +269,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      <div className="px-4 pt-1 md:px-10 md:pt-2 lg:px-12">
-        <form action="/cars" className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.35)] md:mx-auto md:max-w-[720px] md:p-2 md:pl-5">
+      {/* Everything below the hero lines up with the Affordable Cars block: 1px
+          from the left edge on desktop, so the page reads as one column. */}
+      <div className="px-4 pt-1 md:px-10 md:pt-2 lg:pl-px lg:pr-12">
+        <form action="/cars" className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.35)] md:p-2 md:pl-5">
           <Search className="size-5 shrink-0 text-ink/70" strokeWidth={2.4} />
           <input
             name="q"
@@ -430,7 +432,7 @@ export default function HomePage() {
       </section>
       )}
 
-      <div className="mt-7 md:mt-10 md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:pl-10 md:pr-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:pl-12 lg:pr-12 2xl:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="mt-7 md:mt-10 md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:pl-10 md:pr-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:pl-px lg:pr-12 2xl:grid-cols-[320px_minmax(0,1fr)]">
         {/* Frosted filter card pinned beside the feed on desktop and tablets;
             phones keep the bottom sheet. */}
         <aside className="hidden md:block">
