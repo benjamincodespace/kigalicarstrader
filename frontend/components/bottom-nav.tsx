@@ -13,6 +13,7 @@ import {
   Home,
   LayoutDashboard,
   MessageCircle,
+  Phone,
   Send,
   Settings,
   User,
@@ -46,6 +47,7 @@ const items: NavItem[] = [
 const adminDestinations = [
   { href: "/admin", label: "Admin dashboard", hint: "Listings, reports and people", icon: LayoutDashboard },
   { href: "/admin/messages", label: "Messages & contact", hint: "Phone, WhatsApp and social links", icon: MessageCircle },
+  { href: "/admin/calls", label: "Calls & chats", hint: "Every call and WhatsApp tap", icon: Phone },
   { href: "/sell", label: "Add a car", hint: "Publish a new listing", icon: CirclePlus },
   { href: "/analytics", label: "Analytics", hint: "Views and enquiries", icon: BarChart3 },
   { href: "/admin/vercel-monitor", label: "Vercel monitor", hint: "Deployments, logs and analytics", icon: Activity },

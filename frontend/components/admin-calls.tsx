@@ -65,7 +65,9 @@ export function AdminCalls() {
         <Link href="/admin" aria-label="Back to the dashboard" className="grid size-8 place-items-center">
           <ArrowLeft className="size-5" />
         </Link>
-        <h1 className="flex-1 text-center text-[16px] font-extrabold">Calls &amp; chats</h1>
+        <h1 className="flex flex-1 items-center justify-center gap-1.5 text-[16px] font-extrabold">
+          <Phone className="size-4" strokeWidth={2.4} /> Calls &amp; chats
+        </h1>
         <button
           type="button"
           onClick={() => void load()}
