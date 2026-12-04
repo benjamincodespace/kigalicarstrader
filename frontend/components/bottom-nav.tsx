@@ -168,10 +168,14 @@ export function BottomNav() {
         <div className="md:mx-auto md:flex md:max-w-[900px] md:items-center md:gap-2">
           <div className="grid grid-cols-5 md:flex md:min-w-0 md:flex-1 md:items-center md:justify-center md:gap-1">
         {items.map((item) => {
-          const isActive = active(item.href);
-          const Icon = item.icon;
+          const isAdmin = user?.role === "admin";
+          const opensMenu = item.href === "/settings" && isAdmin;
+          // Administrators get a direct line to every call instead of messages.
+          const adminCalls = item.href === "/messages" && isAdmin;
+          const href = adminCalls ? "/admin/calls" : item.href;
+          const isActive = adminCalls ? pathname.startsWith("/admin/calls") : active(item.href);
+          const Icon = adminCalls ? Phone : item.icon;
           const DesktopIcon = item.desktopIcon;
-          const opensMenu = item.href === "/settings" && user?.role === "admin";
           const className = `relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition md:flex-row md:justify-center md:gap-2 md:rounded-full md:px-3 md:py-2 md:text-[10.5px] ${
                 item.center ? "-mt-5 md:mt-0" : ""
               } ${
@@ -197,7 +201,7 @@ export function BottomNav() {
                   <Icon className="size-[21px] md:size-[20px]" strokeWidth={isActive ? 2.4 : 1.9} />
                 )}
               </span>
-              <span>{opensMenu ? t("nav.admin") : t(item.labelKey)}</span>
+              <span>{opensMenu ? t("nav.admin") : adminCalls ? t("nav.call") : t(item.labelKey)}</span>
               <span
                 className={`absolute bottom-1.5 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-full md:bottom-0 ${
                   isActive ? (dark ? "bg-white" : "bg-ink") : "bg-transparent"
@@ -218,7 +222,7 @@ export function BottomNav() {
               {body}
             </button>
           ) : (
-            <Link key={item.href} href={item.href} className={className}>
+            <Link key={item.href} href={href} className={className}>
               {body}
             </Link>
           );
