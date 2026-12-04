@@ -1,28 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Loader2, Play } from "lucide-react";
 import { api, ApiError, isOffline } from "@/lib/api";
-import { VIDEO_PLATFORMS, isVerticalVideo, videoEmbedSrc } from "@/lib/video-embed";
+import { VIDEO_PLATFORMS, videoEmbedSrc } from "@/lib/video-embed";
 import { useI18n } from "@/lib/i18n";
 import type { Video } from "@/lib/types";
 
 /**
- * The Shorts feed: every video link the administrator saved, played from the
- * platform it lives on. Nothing is downloaded or re-hosted here.
+ * The Shorts feed: one video fills the screen at a time, scrolling snaps from
+ * clip to clip, and the visible clip starts playing muted by itself. Videos
+ * still run on their own platform — only the link is stored here.
  */
 export function VideoFeed() {
   const { t } = useI18n();
   const [videos, setVideos] = useState<Video[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const slides = useRef(new Map<string, HTMLElement>());
+  const scroller = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     let live = true;
     api
       .videos()
-      .then(({ data }) => live && setVideos(data))
+      .then(({ data }) => {
+        if (!live) return;
+        setVideos(data);
+        setActiveId((current) => current ?? data[0]?.id ?? null);
+      })
       .catch((err) => {
         if (!live) return;
         setError(
@@ -39,81 +47,131 @@ export function VideoFeed() {
     };
   }, [t]);
 
+  // The slide covering most of the screen is the one allowed to load, so the
+  // next clip is not buffering in the background.
+  useEffect(() => {
+    if (!videos.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = entry.target.getAttribute("data-video-id");
+            if (id) setActiveId(id);
+          }
+        });
+      },
+      { threshold: 0.6 },
+    );
+    slides.current.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [videos]);
+
+  const registerSlide = useCallback((id: string, element: HTMLElement | null) => {
+    if (element) slides.current.set(id, element);
+    else slides.current.delete(id);
+  }, []);
+
+  function scrollToNext() {
+    const nodes = Array.from(slides.current.values());
+    const index = nodes.findIndex((node) => node.dataset.videoId === activeId);
+    const next = nodes[index + 1] ?? nodes[0];
+    next?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   return (
-    <main className="app-column min-h-dvh bg-ink pb-28 text-white">
-      <header className="sticky top-0 z-20 flex items-center gap-3 bg-ink/85 px-4 py-3 backdrop-blur-xl md:top-16">
-        <Link href="/" aria-label={t("videos.back")} className="grid size-9 place-items-center rounded-full bg-white/10">
+    <main
+      ref={scroller}
+      className="relative h-[100dvh] w-full snap-y snap-mandatory overflow-y-auto overscroll-contain bg-black text-white no-scrollbar"
+    >
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center gap-3 bg-[linear-gradient(180deg,rgba(0,0,0,0.75),transparent)] px-4 pb-8 pt-4 md:pt-20">
+        <Link
+          href="/"
+          aria-label={t("videos.back")}
+          className="pointer-events-auto grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md"
+        >
           <ArrowLeft className="size-5" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="text-[16px] font-extrabold leading-tight">{t("videos.title")}</h1>
-          <p className="text-[10px] text-white/50">{t("videos.subtitle")}</p>
+          <h1 className="text-[17px] font-extrabold leading-tight drop-shadow">{t("videos.title")}</h1>
+          <p className="text-[10.5px] text-white/60">{t("videos.subtitle")}</p>
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-[440px] px-3 pt-3 md:max-w-[1200px] md:px-6 md:pt-6">
-        {loading && (
-          <p className="mx-auto flex max-w-[560px] items-center justify-center gap-2 rounded-2xl bg-white/5 px-4 py-10 text-[11.5px] text-white/60">
+      {loading && (
+        <div className="grid h-[100dvh] place-items-center">
+          <p className="flex items-center gap-2 text-[12px] text-white/60">
             <Loader2 className="size-4 animate-spin" /> {t("videos.loading")}
           </p>
-        )}
+        </div>
+      )}
 
-        {!loading && error && (
-          <p role="alert" className="mx-auto max-w-[560px] rounded-2xl bg-white/5 px-4 py-8 text-center text-[11.5px] text-white/70">
+      {!loading && error && (
+        <div className="grid h-[100dvh] place-items-center px-8">
+          <p role="alert" className="text-center text-[12px] text-white/70">
             {error}
           </p>
-        )}
+        </div>
+      )}
 
-        {!loading && !error && videos.length === 0 && (
-          <div className="mx-auto max-w-[560px] rounded-2xl bg-white/5 px-4 py-12 text-center">
-            <Play className="mx-auto size-8 text-white/35" />
-            <p className="mt-3 text-[12px] font-bold">{t("videos.emptyTitle")}</p>
-            <p className="mt-1 text-[10.5px] text-white/50">{t("videos.emptyBody")}</p>
+      {!loading && !error && videos.length === 0 && (
+        <div className="grid h-[100dvh] place-items-center px-8 text-center">
+          <div>
+            <Play className="mx-auto size-10 text-white/30" />
+            <p className="mt-4 text-[13px] font-bold">{t("videos.emptyTitle")}</p>
+            <p className="mt-1 text-[11px] text-white/50">{t("videos.emptyBody")}</p>
           </div>
-        )}
+        </div>
+      )}
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {videos.map((video) => {
-          const src = videoEmbedSrc(video);
-          const vertical = isVerticalVideo(video.platform);
-          return (
-            <article key={video.id} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04]">
-              <div className={`relative w-full ${vertical ? "aspect-[9/14] max-h-[72vh]" : "aspect-video"}`}>
-                {src ? (
-                  <iframe
-                    src={src}
-                    title={video.title}
-                    loading="lazy"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                    allowFullScreen
-                    className="absolute inset-0 h-full w-full"
-                  />
-                ) : video.platform === "x" ? (
-                  <a
-                    href={video.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white"
-                  >
-                    <Play className="size-9" />
-                    <span className="text-[11.5px] font-bold">
-                      {t("videos.openOn", { platform: VIDEO_PLATFORMS[video.platform] ?? "site" })}
-                    </span>
-                  </a>
-                ) : (
-                  // Short links are resolved to their post, so a clip without a
-                  // player belongs to a private or removed post: never send the
-                  // buyer off the site for TikTok, Instagram or the rest.
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-white/70">
-                    <Play className="size-8" />
-                    <span className="text-[11px] font-semibold leading-snug">{t("videos.unavailable")}</span>
-                  </div>
-                )}
+      {videos.map((video) => {
+        const active = video.id === activeId;
+        const src = videoEmbedSrc(video, { autoplay: true });
+        return (
+          <section
+            key={video.id}
+            data-video-id={video.id}
+            ref={(element) => registerSlide(video.id, element)}
+            className="relative flex h-[100dvh] w-full snap-start snap-always items-center justify-center overflow-hidden bg-black"
+          >
+            {src ? (
+              active ? (
+                <iframe
+                  src={src}
+                  title={video.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                  allowFullScreen
+                  className="h-full w-full border-0"
+                />
+              ) : (
+                <div className="grid h-full w-full place-items-center text-white/30">
+                  <Play className="size-10" />
+                </div>
+              )
+            ) : video.platform === "x" ? (
+              <a
+                href={video.url}
+                target="_blank"
+                rel="noreferrer"
+                className="flex h-full w-full flex-col items-center justify-center gap-3 px-8 text-center"
+              >
+                <Play className="size-11" />
+                <span className="text-[12.5px] font-bold">
+                  {t("videos.openOn", { platform: VIDEO_PLATFORMS[video.platform] ?? "site" })}
+                </span>
+              </a>
+            ) : (
+              <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-8 text-center text-white/70">
+                <Play className="size-10" />
+                <span className="text-[12px] font-semibold leading-snug">{t("videos.unavailable")}</span>
               </div>
-              <div className="flex items-center gap-2 px-3 py-2.5">
+            )}
+
+            {/* Caption and the original post, laid over the clip like a reel. */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-[linear-gradient(0deg,rgba(0,0,0,0.85),transparent)] px-4 pb-24 pt-16 md:pb-8">
+              <div className="flex items-end gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12.5px] font-extrabold">{video.title}</p>
-                  <p className="text-[9.5px] uppercase tracking-[0.14em] text-white/40">
+                  <p className="line-clamp-2 text-[14px] font-extrabold leading-snug drop-shadow">{video.title}</p>
+                  <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/55">
                     {VIDEO_PLATFORMS[video.platform] ?? video.platform}
                   </p>
                 </div>
@@ -122,16 +180,23 @@ export function VideoFeed() {
                   target="_blank"
                   rel="noreferrer"
                   aria-label={t("videos.openOriginal")}
-                  className="grid size-8 shrink-0 place-items-center rounded-full text-white/60 hover:bg-white/10"
+                  className="pointer-events-auto mb-1 grid size-10 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur-md"
                 >
                   <ExternalLink className="size-4" />
                 </a>
               </div>
-            </article>
-          );
-        })}
-        </div>
-      </div>
+              {/* The last clip loops back to the first, like a feed. */}
+              <button
+                type="button"
+                onClick={scrollToNext}
+                className="pointer-events-auto mt-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-white/15 px-3 text-[10.5px] font-bold backdrop-blur-md"
+              >
+                <Play className="size-3" /> {t("videos.next")}
+              </button>
+            </div>
+          </section>
+        );
+      })}
     </main>
   );
 }

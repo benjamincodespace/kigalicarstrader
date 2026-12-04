@@ -14,15 +14,25 @@ export const VIDEO_PLATFORMS: Record<string, string> = {
  * Turns a saved link into a player address for the platforms that allow
  * embedding. Only a link is ever used — no video file is stored by the site.
  * Returns null when the link cannot be embedded and should just be opened.
+ *
+ * `autoplay` starts the clip muted, which is the only way browsers allow a
+ * video to start by itself (and what a reels feed needs).
  */
-export function videoEmbedSrc(video: Pick<Video, "url" | "platform">): string | null {
+export function videoEmbedSrc(
+  video: Pick<Video, "url" | "platform">,
+  { autoplay = false }: { autoplay?: boolean } = {},
+): string | null {
   try {
     const url = new URL(video.url);
     const host = url.hostname.replace(/^www\./, "");
     if (video.platform === "youtube") {
-      if (host === "youtu.be") return `https://www.youtube.com/embed/${url.pathname.slice(1)}`;
-      const id = url.searchParams.get("v") ?? url.pathname.match(/\/(?:shorts|embed|live)\/([\w-]+)/)?.[1];
-      return id ? `https://www.youtube.com/embed/${id}` : null;
+      const id =
+        host === "youtu.be"
+          ? url.pathname.slice(1)
+          : url.searchParams.get("v") ?? url.pathname.match(/\/(?:shorts|embed|live)\/([\w-]+)/)?.[1];
+      if (!id) return null;
+      if (!autoplay) return `https://www.youtube.com/embed/${id}`;
+      return `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${id}&rel=0`;
     }
     if (video.platform === "tiktok") {
       const id = url.pathname.match(/\/video\/(\d+)/)?.[1];
@@ -34,10 +44,14 @@ export function videoEmbedSrc(video: Pick<Video, "url" | "platform">): string | 
     }
     if (video.platform === "vimeo") {
       const id = url.pathname.match(/(\d+)/)?.[1];
-      return id ? `https://player.vimeo.com/video/${id}` : null;
+      if (!id) return null;
+      return autoplay
+        ? `https://player.vimeo.com/video/${id}?autoplay=1&muted=1&loop=1`
+        : `https://player.vimeo.com/video/${id}`;
     }
     if (video.platform === "facebook") {
-      return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(video.url)}`;
+      const href = encodeURIComponent(video.url);
+      return `https://www.facebook.com/plugins/video.php?href=${href}${autoplay ? "&autoplay=1&mute=1" : ""}`;
     }
     return null;
   } catch {
