@@ -354,7 +354,9 @@ function CarsView() {
         </div>
       </section>
 
-      <div className="px-3.5 pt-4 md:mx-auto md:max-w-[1560px] md:pl-8 md:pr-8 md:pt-6 lg:pl-10 lg:pr-10">
+      {/* Matches the home page: the listing content starts 1px from the left
+          edge on desktop instead of sitting in a centred column. */}
+      <div className="px-3.5 pt-4 md:pl-8 md:pr-8 md:pt-6 lg:pl-px lg:pr-10">
         <form
           onSubmit={(e) => {
             e.preventDefault();
