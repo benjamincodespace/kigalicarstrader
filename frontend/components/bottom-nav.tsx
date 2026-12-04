@@ -118,7 +118,9 @@ export function BottomNav() {
     pathname === "/login" || pathname === "/signup" || /^\/cars\/[a-f0-9]{24}$/.test(pathname);
   if (hiddenRoute) return null;
 
-  const dark = pathname === "/";
+  // The bar sits over a photo hero on the home page and over the dark Shorts
+  // feed, so its light-on-dark colours apply there too.
+  const dark = pathname === "/" || pathname === "/videos";
   const active = (href: string) => {
     if (href === "/") return pathname === "/";
     if (href === "/cars") return pathname === "/cars" || pathname.startsWith("/cars/") && pathname !== "/sell";

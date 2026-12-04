@@ -354,7 +354,7 @@ function CarsView() {
         </div>
       </section>
 
-      <div className="px-3.5 pt-4 md:pl-0 md:pr-6 md:pt-6 lg:pr-8">
+      <div className="px-3.5 pt-4 md:mx-auto md:max-w-[1560px] md:pl-8 md:pr-8 md:pt-6 lg:pl-10 lg:pr-10">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -415,7 +415,7 @@ function CarsView() {
           </div>
         )}
 
-        <div className="md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:pl-0 md:pr-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:pl-0 lg:pr-10 2xl:grid-cols-[320px_minmax(0,1fr)] 2xl:pl-0 2xl:pr-12">
+        <div className="md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 2xl:grid-cols-[320px_minmax(0,1fr)]">
           {/* Desktop-only frosted filter panel, pinned beside the listings;
               phones keep the bottom sheet. */}
           <aside className="hidden md:block">

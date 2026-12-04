@@ -39,20 +39,20 @@ const destinations = [
 export default function AdminMenuPage() {
   return (
     <main className="app-column min-h-dvh bg-[#F4F4F5] pb-28">
-      <header className="bg-ink px-4 pb-7 pt-8 text-white">
+      <header className="bg-ink px-4 pb-7 pt-8 text-white md:pb-9 md:pt-10">
         <AdminProfileCard />
       </header>
 
-      <div className="px-3.5 pt-3 md:mx-auto md:max-w-[560px] md:px-6">
+      <div className="px-3.5 pt-3 md:mx-auto md:max-w-[880px] md:px-6 md:pt-5">
         <p className="px-1 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-ink/40">Go to</p>
-        <div className="divide-y divide-ink/5 overflow-hidden rounded-2xl bg-white">
+        <div className="divide-y divide-ink/5 overflow-hidden rounded-2xl bg-white md:grid md:grid-cols-2 md:gap-2 md:divide-y-0 md:overflow-visible md:rounded-none md:bg-transparent">
           {destinations.map((destination) => {
             const Icon = destination.icon;
             return (
               <Link
                 key={destination.href}
                 href={destination.href}
-                className="flex items-center gap-3 px-4 py-3.5 transition active:bg-black/[0.04]"
+                className="flex items-center gap-3 px-4 py-3.5 transition active:bg-black/[0.04] md:rounded-2xl md:bg-white md:py-4 md:hover:bg-white md:shadow-[0_1px_2px_rgba(0,0,0,0.05)] md:hover:shadow-[0_6px_18px_rgba(0,0,0,0.08)]"
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#F1F2F4]">
                   <Icon className="size-[18px]" strokeWidth={2} />
@@ -67,7 +67,7 @@ export default function AdminMenuPage() {
           })}
         </div>
 
-        <div className="pt-4">
+        <div className="pt-4 md:mx-auto md:max-w-[320px]">
           <AdminLogoutButton />
         </div>
       </div>

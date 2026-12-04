@@ -41,7 +41,7 @@ export function VideoFeed() {
 
   return (
     <main className="app-column min-h-dvh bg-ink pb-28 text-white">
-      <header className="sticky top-0 z-20 flex items-center gap-3 bg-ink/85 px-4 py-3 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 flex items-center gap-3 bg-ink/85 px-4 py-3 backdrop-blur-xl md:top-16">
         <Link href="/" aria-label={t("videos.back")} className="grid size-9 place-items-center rounded-full bg-white/10">
           <ArrowLeft className="size-5" />
         </Link>
@@ -51,27 +51,28 @@ export function VideoFeed() {
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-[440px] space-y-4 px-3 pt-3">
+      <div className="mx-auto w-full max-w-[440px] px-3 pt-3 md:max-w-[1200px] md:px-6 md:pt-6">
         {loading && (
-          <p className="flex items-center justify-center gap-2 rounded-2xl bg-white/5 px-4 py-10 text-[11.5px] text-white/60">
+          <p className="mx-auto flex max-w-[560px] items-center justify-center gap-2 rounded-2xl bg-white/5 px-4 py-10 text-[11.5px] text-white/60">
             <Loader2 className="size-4 animate-spin" /> {t("videos.loading")}
           </p>
         )}
 
         {!loading && error && (
-          <p role="alert" className="rounded-2xl bg-white/5 px-4 py-8 text-center text-[11.5px] text-white/70">
+          <p role="alert" className="mx-auto max-w-[560px] rounded-2xl bg-white/5 px-4 py-8 text-center text-[11.5px] text-white/70">
             {error}
           </p>
         )}
 
         {!loading && !error && videos.length === 0 && (
-          <div className="rounded-2xl bg-white/5 px-4 py-12 text-center">
+          <div className="mx-auto max-w-[560px] rounded-2xl bg-white/5 px-4 py-12 text-center">
             <Play className="mx-auto size-8 text-white/35" />
             <p className="mt-3 text-[12px] font-bold">{t("videos.emptyTitle")}</p>
             <p className="mt-1 text-[10.5px] text-white/50">{t("videos.emptyBody")}</p>
           </div>
         )}
 
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {videos.map((video) => {
           const src = videoEmbedSrc(video);
           const vertical = isVerticalVideo(video.platform);
@@ -121,6 +122,7 @@ export function VideoFeed() {
             </article>
           );
         })}
+        </div>
       </div>
     </main>
   );
