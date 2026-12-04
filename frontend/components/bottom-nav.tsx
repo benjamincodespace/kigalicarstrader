@@ -5,9 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
-  BarChart3,
   CarFront,
-  ChevronRight,
   CirclePlus,
   Handshake,
   Home,
@@ -16,8 +14,6 @@ import {
   Phone,
   Send,
   Settings,
-  User,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -42,21 +38,8 @@ const items: NavItem[] = [
   { href: "/settings", labelKey: "nav.settings", icon: Settings },
 ];
 
-// Tapping the settings icon as an administrator opens this list instead of going
-// straight to one page: every admin destination is one tap away.
-const adminDestinations = [
-  { href: "/admin", label: "Admin dashboard", hint: "Listings, reports and people", icon: LayoutDashboard },
-  { href: "/admin/messages", label: "Messages & contact", hint: "Phone, WhatsApp and social links", icon: MessageCircle },
-  { href: "/admin/calls", label: "Calls & chats", hint: "Every call and WhatsApp tap", icon: Phone },
-  { href: "/sell", label: "Add a car", hint: "Publish a new listing", icon: CirclePlus },
-  { href: "/analytics", label: "Analytics", hint: "Views and enquiries", icon: BarChart3 },
-  { href: "/admin/vercel-monitor", label: "Vercel monitor", hint: "Deployments, logs and analytics", icon: Activity },
-  { href: "/settings", label: "Settings", hint: "Language, currency, notifications", icon: Settings },
-  { href: "/account", label: "Account", hint: "Your profile", icon: User },
-];
-
 // Desktop-only shortcuts to the admin pages that matter most. They sit in the
-// top bar with icons and labels on hover; mobile keeps the single gear menu.
+// top bar with icons and labels on hover; mobile keeps the single Admin tab.
 const adminBarLinks = [
   { href: "/admin", label: "Admin dashboard", icon: LayoutDashboard },
   { href: "/admin/calls", label: "Calls & chats", icon: Phone },
@@ -76,7 +59,6 @@ export function BottomNav() {
   const reduceMotion = useReducedMotion();
   const { t } = useI18n();
   const { user } = useAuth();
-  const [goMenu, setGoMenu] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [desktop, setDesktop] = useState(false);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -126,7 +108,6 @@ export function BottomNav() {
 
   useEffect(() => {
     setHidden(false);
-    setGoMenu(false);
   }, [pathname]);
 
   const hiddenRoute =
@@ -169,10 +150,11 @@ export function BottomNav() {
           <div className="grid grid-cols-5 md:flex md:min-w-0 md:flex-1 md:items-center md:justify-center md:gap-1">
         {items.map((item) => {
           const isAdmin = user?.role === "admin";
-          const opensMenu = item.href === "/settings" && isAdmin;
+          // The Admin tab opens the list of admin destinations at its own URL.
+          const adminTab = item.href === "/settings" && isAdmin;
           // Administrators get a direct line to every call instead of messages.
           const adminCalls = item.href === "/messages" && isAdmin;
-          const href = adminCalls ? "/admin/calls" : item.href;
+          const href = adminCalls ? "/admin/calls" : adminTab ? "/admin/menu" : item.href;
           const isActive = adminCalls ? pathname.startsWith("/admin/calls") : active(item.href);
           const Icon = adminCalls ? Phone : item.icon;
           const DesktopIcon = item.desktopIcon;
@@ -195,13 +177,13 @@ export function BottomNav() {
                       <DesktopIcon className="hidden md:block md:size-[15px]" strokeWidth={2} />
                     )}
                   </span>
-                ) : opensMenu ? (
+                ) : adminTab ? (
                   <Avatar name={user?.name ?? ""} src={user?.avatarUrl} active={isActive} dark={dark} />
                 ) : (
                   <Icon className="size-[21px] md:size-[20px]" strokeWidth={isActive ? 2.4 : 1.9} />
                 )}
               </span>
-              <span>{opensMenu ? t("nav.admin") : adminCalls ? t("nav.call") : t(item.labelKey)}</span>
+              <span>{adminTab ? t("nav.admin") : adminCalls ? t("nav.call") : t(item.labelKey)}</span>
               <span
                 className={`absolute bottom-1.5 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-full md:bottom-0 ${
                   isActive ? (dark ? "bg-white" : "bg-ink") : "bg-transparent"
@@ -209,19 +191,7 @@ export function BottomNav() {
               />
             </>
           );
-          return opensMenu ? (
-            <button
-              key={item.href}
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={goMenu}
-              aria-label="Open the menu"
-              onClick={() => setGoMenu(true)}
-              className={className}
-            >
-              {body}
-            </button>
-          ) : (
+          return (
             <Link key={item.href} href={href} className={className}>
               {body}
             </Link>
@@ -259,54 +229,6 @@ export function BottomNav() {
         </div>
       </motion.nav>
 
-      {goMenu && (
-        <div className="pointer-events-auto fixed inset-0 z-[70] flex items-end justify-center px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:items-center md:pb-0">
-          <button
-            type="button"
-            aria-label="Close the menu"
-            onClick={() => setGoMenu(false)}
-            className="absolute inset-0 bg-ink/45 backdrop-blur-[2px]"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Go to"
-            className="relative max-h-[78dvh] w-full max-w-[420px] overflow-y-auto rounded-3xl bg-white p-2 text-ink shadow-[0_24px_70px_rgba(0,0,0,0.35)]"
-          >
-            <div className="flex items-center justify-between px-2 pb-1 pt-1.5">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-ink/45">Go to</p>
-              <button
-                type="button"
-                onClick={() => setGoMenu(false)}
-                aria-label="Close"
-                className="grid size-7 place-items-center rounded-full bg-black/[0.05] text-ink/60"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            {adminDestinations.map((destination) => {
-              const Icon = destination.icon;
-              return (
-                <Link
-                  key={destination.href}
-                  href={destination.href}
-                  onClick={() => setGoMenu(false)}
-                  className="mt-1 flex items-center gap-3 rounded-2xl px-2 py-2.5 active:bg-black/[0.05]"
-                >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#F1F2F4]">
-                    <Icon className="size-4" strokeWidth={2} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[12px] font-extrabold leading-tight">{destination.label}</span>
-                    <span className="block text-[9.5px] text-ink/50">{destination.hint}</span>
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-ink/35" />
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

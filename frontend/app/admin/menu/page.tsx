@@ -1,0 +1,68 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  Activity,
+  BarChart3,
+  ChevronRight,
+  CirclePlus,
+  LayoutDashboard,
+  MessageCircle,
+  Phone,
+  Settings,
+  User,
+} from "lucide-react";
+import { privatePageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = privatePageMetadata({
+  title: "Admin",
+  description: "Kigali Car's Trade administration. Not public.",
+  path: "/admin/menu",
+});
+
+// Every admin destination in one list. The bottom bar's Admin tab opens this
+// page instead of a sheet, so the shortcuts live at their own URL.
+const destinations = [
+  { href: "/admin", label: "Admin dashboard", hint: "Listings, reports and people", icon: LayoutDashboard },
+  { href: "/admin/messages", label: "Messages & contact", hint: "Phone, WhatsApp and social links", icon: MessageCircle },
+  { href: "/admin/calls", label: "Calls & chats", hint: "Every call and WhatsApp tap", icon: Phone },
+  { href: "/sell", label: "Add a car", hint: "Publish a new listing", icon: CirclePlus },
+  { href: "/analytics", label: "Analytics", hint: "Views and enquiries", icon: BarChart3 },
+  { href: "/admin/vercel-monitor", label: "Vercel monitor", hint: "Deployments, logs and analytics", icon: Activity },
+  { href: "/settings", label: "Settings", hint: "Language, currency, notifications", icon: Settings },
+  { href: "/account", label: "Account", hint: "Your profile", icon: User },
+];
+
+export default function AdminMenuPage() {
+  return (
+    <main className="app-column min-h-dvh bg-[#F4F4F5] pb-28">
+      <header className="bg-ink px-4 pb-5 pt-6 text-white">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50">Go to</p>
+        <h1 className="mt-1 text-[21px] font-extrabold tracking-[-0.02em]">Admin</h1>
+      </header>
+
+      <div className="px-3.5 pt-3 md:mx-auto md:max-w-[560px] md:px-6">
+        <div className="divide-y divide-ink/5 overflow-hidden rounded-2xl bg-white">
+          {destinations.map((destination) => {
+            const Icon = destination.icon;
+            return (
+              <Link
+                key={destination.href}
+                href={destination.href}
+                className="flex items-center gap-3 px-4 py-3.5 transition active:bg-black/[0.04]"
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#F1F2F4]">
+                  <Icon className="size-[18px]" strokeWidth={2} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-extrabold leading-tight">{destination.label}</span>
+                  <span className="block text-[10px] text-ink/50">{destination.hint}</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-ink/35" />
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </main>
+  );
+}
