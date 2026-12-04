@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AdminProfileCard } from "@/components/admin-profile-card";
 import {
   Activity,
   BarChart3,
@@ -35,12 +36,12 @@ const destinations = [
 export default function AdminMenuPage() {
   return (
     <main className="app-column min-h-dvh bg-[#F4F4F5] pb-28">
-      <header className="bg-ink px-4 pb-5 pt-6 text-white">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50">Go to</p>
-        <h1 className="mt-1 text-[21px] font-extrabold tracking-[-0.02em]">Admin</h1>
+      <header className="bg-ink px-4 pb-7 pt-8 text-white">
+        <AdminProfileCard />
       </header>
 
       <div className="px-3.5 pt-3 md:mx-auto md:max-w-[560px] md:px-6">
+        <p className="px-1 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-ink/40">Go to</p>
         <div className="divide-y divide-ink/5 overflow-hidden rounded-2xl bg-white">
           {destinations.map((destination) => {
             const Icon = destination.icon;
