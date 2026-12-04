@@ -19,6 +19,7 @@ import {
 import { motion, useReducedMotion } from "framer-motion";
 import { CurrencySelect } from "@/components/currency-select";
 import { useAuth } from "@/lib/auth";
+import { useContactActivity } from "@/lib/contact-activity";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 
 type NavItem = {
@@ -59,6 +60,8 @@ export function BottomNav() {
   const reduceMotion = useReducedMotion();
   const { t } = useI18n();
   const { user } = useAuth();
+  // New Call / WhatsApp taps since the admin last opened the Calls page.
+  const unseenTaps = useContactActivity(user?.role === "admin");
   const [hidden, setHidden] = useState(false);
   const [desktop, setDesktop] = useState(false);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -182,6 +185,16 @@ export function BottomNav() {
                 ) : (
                   <Icon className="size-[21px] md:size-[20px]" strokeWidth={isActive ? 2.4 : 1.9} />
                 )}
+                {adminCalls && unseenTaps > 0 && (
+                  <span
+                    aria-label={`${unseenTaps} new call or WhatsApp taps`}
+                    className={`absolute -right-2.5 -top-1 grid h-[15px] min-w-[15px] place-items-center rounded-full bg-red-500 px-[3px] text-[9px] font-extrabold leading-none text-white ring-2 ${
+                      dark ? "ring-ink/85" : "ring-white"
+                    }`}
+                  >
+                    {unseenTaps > 9 ? "9+" : unseenTaps}
+                  </span>
+                )}
               </span>
               <span>{adminTab ? t("nav.admin") : adminCalls ? t("nav.call") : t(item.labelKey)}</span>
               <span
@@ -209,7 +222,7 @@ export function BottomNav() {
                     href={link.href}
                     aria-label={link.label}
                     title={link.label}
-                    className={`grid size-8 place-items-center rounded-full transition ${
+                    className={`relative grid size-8 place-items-center rounded-full transition ${
                       dark
                         ? "text-white/70 hover:bg-white/15"
                         : isActive
@@ -218,6 +231,11 @@ export function BottomNav() {
                     }`}
                   >
                     <Icon className="size-[17px]" strokeWidth={2} />
+                    {link.href === "/admin/calls" && unseenTaps > 0 && (
+                      <span className="absolute -right-0.5 -top-0.5 grid h-3 min-w-3 place-items-center rounded-full bg-red-500 px-[3px] text-[8px] font-extrabold leading-none text-white ring-2 ring-white">
+                        {unseenTaps > 9 ? "9+" : unseenTaps}
+                      </span>
+                    )}
                   </Link>
                 );
               })}
