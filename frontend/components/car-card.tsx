@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Calendar, Car, Loader2, MoreHorizontal, X } from "lucide-react";
+import { ArrowRight, Calendar, Car, Loader2, MoreHorizontal, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { ApiError, api, isOffline } from "@/lib/api";
 import { CarOptionsSheet } from "@/components/car-options-sheet";
@@ -48,6 +48,11 @@ export function CarCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [gone, setGone] = useState(false);
+  // Administrators remove listings for good, photos included, instead of hiding them.
+  const isAdmin = user?.role === "admin";
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   // New cars are green, used cars are blue, anything else keeps the neutral ink badge.
   const conditionKey = (car.condition || "").toLowerCase();
@@ -60,6 +65,27 @@ export function CarCard({
     e.stopPropagation();
     setError("");
     setSheet(true);
+  }
+
+  function openDelete(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    setDeleteError("");
+    setConfirmDelete(true);
+  }
+
+  /** Deletes the listing: the API drops the car, its photos and the rows that point at it. */
+  async function deleteCar() {
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await api.deleteVehicle(car.id);
+      setConfirmDelete(false);
+      setGone(true);
+    } catch {
+      setDeleteError(t("car.deleteFailed"));
+      setDeleting(false);
+    }
   }
 
   async function submitDislike() {
@@ -188,17 +214,31 @@ export function CarCard({
               >
                 {conditionKey === "new" ? t("car.new") : conditionKey === "used" ? t("car.used") : car.condition}
               </span>
-              <button
-                type="button"
-                aria-label={t("car.notInterestedIn", { car: `${car.make} ${car.model}` })}
-                title={t("car.notInterested")}
-                onClick={openDislike}
-                className={`absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full text-ink/70 transition hover:bg-ink/10 ${
-                  wide ? "bg-white/85 backdrop-blur-sm" : ""
-                }`}
-              >
-                <X className="size-4" strokeWidth={2.4} />
-              </button>
+              {isAdmin ? (
+                <button
+                  type="button"
+                  aria-label={t("car.deleteAria", { car: `${car.make} ${car.model}` })}
+                  title={t("car.delete")}
+                  onClick={openDelete}
+                  className={`absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full text-ink/70 transition hover:bg-red-500/10 hover:text-red-600 ${
+                    wide ? "bg-white/85 backdrop-blur-sm" : ""
+                  }`}
+                >
+                  <Trash2 className="size-4" strokeWidth={2.2} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={t("car.notInterestedIn", { car: `${car.make} ${car.model}` })}
+                  title={t("car.notInterested")}
+                  onClick={openDislike}
+                  className={`absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full text-ink/70 transition hover:bg-ink/10 ${
+                    wide ? "bg-white/85 backdrop-blur-sm" : ""
+                  }`}
+                >
+                  <X className="size-4" strokeWidth={2.4} />
+                </button>
+              )}
 
               <div
                 className={`relative w-full overflow-hidden bg-muted ${
@@ -227,6 +267,69 @@ export function CarCard({
       </AnimatePresence>
 
       <CarOptionsSheet car={car} open={optionsOpen} onClose={() => setOptionsOpen(false)} />
+
+      {confirmDelete && (
+        <div
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("car.deleteTitle")}
+          onClick={() => !deleting && setConfirmDelete(false)}
+        >
+          <motion.div
+            initial={{ y: 48, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[430px] rounded-t-[26px] border border-white/15 bg-[#131313]/90 p-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] text-white shadow-[0_-12px_48px_rgba(0,0,0,0.55)] backdrop-blur-2xl md:rounded-[26px] md:pb-5"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-white/45">{t("car.delete")}</p>
+                <h3 className="mt-1 truncate text-[16px] font-extrabold">
+                  {car.make} {car.model}
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label={t("car.close")}
+                onClick={() => !deleting && setConfirmDelete(false)}
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <p className="mt-2 text-[11.5px] leading-snug text-white/60">{t("car.deleteBody")}</p>
+
+            {deleteError && (
+              <p role="alert" className="mt-2 text-[10.5px] font-medium text-red-400">
+                {deleteError}
+              </p>
+            )}
+
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                disabled={deleting}
+                className="h-10 flex-1 rounded-full border border-white/25 text-[11.5px] font-bold disabled:opacity-50"
+              >
+                {t("car.keep")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void deleteCar()}
+                disabled={deleting}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-red-600 text-[11.5px] font-bold text-white disabled:opacity-60"
+              >
+                {deleting ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" strokeWidth={2.4} />}
+                {t("car.delete")}
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
 
       {sheet && (
         <div
