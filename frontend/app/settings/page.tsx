@@ -10,6 +10,7 @@ import {
   Check,
   ChevronRight,
   Globe,
+  Info,
   Loader2,
   Settings as SettingsIcon,
   Wallet,
@@ -171,6 +172,36 @@ export default function SettingsPage() {
           </div>
         </section>
 
+        <section className="mt-3 rounded-2xl bg-white p-4 lg:col-start-2 lg:row-start-3 lg:mt-0">
+          <div className="flex items-center gap-2">
+            <Info className="size-4" />
+            <div>
+              <h2 className="text-[13px] font-extrabold leading-none">{t("settings.about")}</h2>
+              <p className="mt-1 text-[9.5px] text-ink/50">{t("settings.aboutHint")}</p>
+            </div>
+          </div>
+
+          <dl className="mt-3 space-y-2 border-t border-ink/5 pt-3 text-[10.5px]">
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-ink/50">{t("settings.aboutVersion")}</dt>
+              <dd className="font-semibold">1.0.0</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-ink/50">{t("settings.aboutDeveloper")}</dt>
+              <dd>
+                <a
+                  href="https://blobewebsite.blobeinc.workers.dev"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold underline decoration-ink/25 underline-offset-2 hover:decoration-ink"
+                >
+                  Blobe Inc
+                </a>
+              </dd>
+            </div>
+          </dl>
+        </section>
+
         <section className="mt-3 rounded-2xl bg-white p-4 lg:col-start-1 lg:row-start-3 lg:mt-0">
           <div className="flex items-center gap-2">
             <Bell className="size-4" />
@@ -205,7 +236,7 @@ export default function SettingsPage() {
         {user && (
           <Link
             href="/account"
-            className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-4 lg:col-start-2 lg:row-start-3 lg:mt-0"
+            className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-4 lg:col-start-2 lg:row-start-4 lg:mt-0"
           >
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#F5F5F6]">
               <SettingsIcon className="size-4" />
