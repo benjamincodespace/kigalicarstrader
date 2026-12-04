@@ -90,10 +90,12 @@ export default function SettingsPage() {
         <SettingsIcon className="size-5" />
       </header>
 
-      <div className="px-3.5 pt-4 md:mx-auto md:max-w-[720px] md:px-6 md:pt-6">
-        <p className="mb-3 text-center text-[9.5px] text-ink/45">{t("settings.intro")}</p>
+      {/* Desktop spreads the sections across the page from the left edge, so no
+          grey gutters are left beside the content. */}
+      <div className="px-3.5 pt-4 md:px-6 md:pt-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:gap-6">
+        <p className="mb-3 text-center text-[9.5px] text-ink/45 md:text-left lg:col-span-2">{t("settings.intro")}</p>
 
-        <section className="rounded-2xl bg-white p-4">
+        <section className="rounded-2xl bg-white p-4 lg:col-start-1 lg:row-start-2">
           <div className="flex items-center gap-2">
             <Globe className="size-4" />
             <div>
@@ -131,7 +133,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="mt-3 rounded-2xl bg-white p-4">
+        <section className="mt-3 rounded-2xl bg-white p-4 lg:col-start-2 lg:row-start-2 lg:mt-0">
           <div className="flex items-center gap-2">
             <Wallet className="size-4" />
             <div>
@@ -169,7 +171,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="mt-3 rounded-2xl bg-white p-4">
+        <section className="mt-3 rounded-2xl bg-white p-4 lg:col-start-1 lg:row-start-3 lg:mt-0">
           <div className="flex items-center gap-2">
             <Bell className="size-4" />
             <div>
@@ -203,7 +205,7 @@ export default function SettingsPage() {
         {user && (
           <Link
             href="/account"
-            className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-4"
+            className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-4 lg:col-start-2 lg:row-start-3 lg:mt-0"
           >
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#F5F5F6]">
               <SettingsIcon className="size-4" />
