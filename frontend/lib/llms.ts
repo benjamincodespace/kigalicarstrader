@@ -9,6 +9,7 @@ import {
   currencyRwf,
   fetchAllVehicles,
   fetchSiteContact,
+  fetchSiteSocials,
   vehicleDescription,
   vehiclePath,
   vehicleTitle,
@@ -50,7 +51,7 @@ function carLine(car: Vehicle, full: boolean): string {
 /** Shared body for /llms.txt and /llms-full.txt. */
 export async function buildLlms(full = false): Promise<string> {
   // Contact details come from the admin panel, never from a hard-coded number.
-  const contact = await fetchSiteContact();
+  const [contact, socials] = await Promise.all([fetchSiteContact(), fetchSiteSocials()]);
   const cars = await fetchAllVehicles(500);
   const byMake = new Map<string, number>();
   for (const car of cars) byMake.set(car.make, (byMake.get(car.make) ?? 0) + 1);
@@ -86,9 +87,23 @@ export async function buildLlms(full = false): Promise<string> {
     `- New cars: ${absoluteUrl("/cars?condition=new")}`,
     `- Used cars: ${absoluteUrl("/cars?condition=used")}`,
     `- Sell your car / contact the team: ${absoluteUrl("/sell")}`,
+    `- Shorts (video feed of our cars): ${absoluteUrl("/videos")}`,
     `- Settings (language, currency, new-car alerts): ${absoluteUrl("/settings")}`,
+    `- Terms of service: ${absoluteUrl("/terms")}`,
+    `- Privacy policy: ${absoluteUrl("/privacy")}`,
     `- Sitemap: ${absoluteUrl("/sitemap.xml")}`,
     `- Robots policy: ${absoluteUrl("/robots.txt")}`,
+    `- This file: ${absoluteUrl("/llms.txt")} (full listings: ${absoluteUrl("/llms-full.txt")})`,
+    "",
+    "## Contact and social accounts",
+    "",
+    `- Phone: ${contact.phone} (local ${contact.phoneDisplay})`,
+    `- WhatsApp: ${contact.whatsapp}`,
+    `- Facebook: ${socials.facebook}`,
+    `- Instagram: ${socials.instagram}`,
+    `- TikTok: ${socials.tiktok}`,
+    `- X (Twitter): ${socials.x}`,
+    `- Telegram: ${socials.telegram}`,
     "",
     "## Cars currently listed",
     "",

@@ -225,6 +225,15 @@ const en = {
   "settings.account": "Account & profile",
   "settings.accountHint": "Manage your profile, listings and security",
   "settings.signIn": "Sign in",
+  "footer.tagline":
+    "Buy, sell and trade cars in Kigali, Rwanda — real prices in RWF, verified sellers and instant WhatsApp contact.",
+  "footer.explore": "Explore",
+  "footer.legal": "Legal & help",
+  "footer.contact": "Contact us",
+  "footer.rights": "All rights reserved.",
+  "footer.whatsapp": "Chat on WhatsApp",
+  "footer.ai": "Site information for AI assistants",
+  "footer.sitemapLink": "Sitemap",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -431,6 +440,15 @@ const rw: Dictionary = {
   "settings.account": "Konti n'umwirondoro",
   "settings.accountHint": "Cunga umwirondoro wawe, amatangazo n'umutekano",
   "settings.signIn": "Injira",
+  "footer.tagline":
+    "Gura, gurisha kandi uhindure imodoka i Kigali, u Rwanda — ibiciro nyakuri mu RWF, abacuruzi bemejwe n'itumanaho rya WhatsApp ako kanya.",
+  "footer.explore": "Reba",
+  "footer.legal": "Amategeko n'ubufasha",
+  "footer.contact": "Twandikire",
+  "footer.rights": "Uburenganzira bwose burafitwe.",
+  "footer.whatsapp": "Vugana natwe kuri WhatsApp",
+  "footer.ai": "Amakuru y'urubuga ku bufasha bwa AI",
+  "footer.sitemapLink": "Urutonde rw'amapaji",
 };
 
 const fr: Dictionary = {
@@ -633,6 +651,15 @@ const fr: Dictionary = {
   "settings.account": "Compte et profil",
   "settings.accountHint": "Gérez votre profil, vos annonces et votre sécurité",
   "settings.signIn": "Se connecter",
+  "footer.tagline":
+    "Achetez, vendez et échangez des voitures à Kigali, au Rwanda — prix réels en RWF, vendeurs vérifiés et contact WhatsApp immédiat.",
+  "footer.explore": "Explorer",
+  "footer.legal": "Légal et aide",
+  "footer.contact": "Nous contacter",
+  "footer.rights": "Tous droits réservés.",
+  "footer.whatsapp": "Discuter sur WhatsApp",
+  "footer.ai": "Informations du site pour les assistants IA",
+  "footer.sitemapLink": "Plan du site",
 };
 
 const sw: Dictionary = {
@@ -835,6 +862,15 @@ const sw: Dictionary = {
   "settings.account": "Akaunti na wasifu",
   "settings.accountHint": "Dhibiti wasifu wako, matangazo na usalama",
   "settings.signIn": "Ingia",
+  "footer.tagline":
+    "Nunua, uza na kubadilishana magari jijini Kigali, Rwanda — bei halisi kwa RWF, wauzaji waliothibitishwa na mawasiliano ya papo hapo ya WhatsApp.",
+  "footer.explore": "Gundua",
+  "footer.legal": "Sheria na msaada",
+  "footer.contact": "Wasiliana nasi",
+  "footer.rights": "Haki zote zimehifadhiwa.",
+  "footer.whatsapp": "Piga gumzo kwenye WhatsApp",
+  "footer.ai": "Taarifa za tovuti kwa wasaidizi wa AI",
+  "footer.sitemapLink": "Ramani ya tovuti",
 };
 
 const MESSAGES: Record<LanguageCode, Dictionary> = { en, rw, fr, sw };

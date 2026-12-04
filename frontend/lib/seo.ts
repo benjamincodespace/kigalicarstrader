@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import type { PublicUser, RatingSummary, Vehicle } from "./types";
+import type { PublicUser, RatingSummary, SocialLinks, Vehicle } from "./types";
 
 /**
  * One place for everything search engines and AI crawlers read.
@@ -334,6 +334,39 @@ export const fetchSiteContact = cache(async (): Promise<SiteContact> => {
     phoneDisplay: phoneDisplay(phone),
     whatsapp: data?.whatsapp?.trim() || phone,
   };
+});
+
+/** The accounts the administrator saved in /admin, published as schema.org sameAs. */
+export const DEFAULT_SITE_SOCIALS: SocialLinks = {
+  facebook: "https://www.facebook.com/share/1Fgf7RJRbX/",
+  instagram: "https://www.instagram.com/kigalicarstrade",
+  tiktok: "https://vm.tiktok.com/ZS95FB3uwq3WW-QxtXC/",
+  x: "https://x.com/kigalicarstrader",
+  telegram: "https://t.me/+250732852094",
+};
+
+/** Only a real http(s) address is kept, so a typo never reaches JSON-LD. */
+function socialUrl(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) return "";
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
+export const fetchSiteSocials = cache(async (): Promise<SocialLinks> => {
+  const data = await apiGet<{ socials?: Partial<SocialLinks> }>("/site/settings");
+  const saved = data?.socials;
+  const socials = {
+    facebook: socialUrl(saved?.facebook) || DEFAULT_SITE_SOCIALS.facebook,
+    instagram: socialUrl(saved?.instagram) || DEFAULT_SITE_SOCIALS.instagram,
+    tiktok: socialUrl(saved?.tiktok) || DEFAULT_SITE_SOCIALS.tiktok,
+    x: socialUrl(saved?.x) || DEFAULT_SITE_SOCIALS.x,
+    telegram: socialUrl(saved?.telegram) || DEFAULT_SITE_SOCIALS.telegram,
+  };
+  return socials;
 });
 
 export async function fetchAllVehicles(pageSize = 500): Promise<Vehicle[]> {
