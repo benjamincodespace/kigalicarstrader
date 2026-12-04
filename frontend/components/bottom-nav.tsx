@@ -7,6 +7,7 @@ import {
   Activity,
   CarFront,
   CirclePlus,
+  Clapperboard,
   Handshake,
   Home,
   LayoutDashboard,
@@ -157,9 +158,22 @@ export function BottomNav() {
           const adminTab = item.href === "/settings" && isAdmin;
           // Administrators get a direct line to every call instead of messages.
           const adminCalls = item.href === "/messages" && isAdmin;
-          const href = adminCalls ? "/admin/calls" : adminTab ? "/admin/menu" : item.href;
-          const isActive = adminCalls ? pathname.startsWith("/admin/calls") : active(item.href);
-          const Icon = adminCalls ? Phone : item.icon;
+          // Buyers cannot publish cars, so the centre button plays the admin's
+          // short videos instead of opening the sell form.
+          const shortsTab = item.center && !isAdmin;
+          const href = adminCalls
+            ? "/admin/calls"
+            : adminTab
+              ? "/admin/menu"
+              : shortsTab
+                ? "/videos"
+                : item.href;
+          const isActive = adminCalls
+            ? pathname.startsWith("/admin/calls")
+            : shortsTab
+              ? pathname.startsWith("/videos")
+              : active(item.href);
+          const Icon = adminCalls ? Phone : shortsTab ? Clapperboard : item.icon;
           const DesktopIcon = item.desktopIcon;
           const className = `relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition md:flex-row md:justify-center md:gap-2 md:rounded-full md:px-3 md:py-2 md:text-[10.5px] ${
                 item.center ? "-mt-5 md:mt-0" : ""
@@ -196,7 +210,15 @@ export function BottomNav() {
                   </span>
                 )}
               </span>
-              <span>{adminTab ? t("nav.admin") : adminCalls ? t("nav.call") : t(item.labelKey)}</span>
+              <span>
+                {adminTab
+                  ? t("nav.admin")
+                  : adminCalls
+                    ? t("nav.call")
+                    : shortsTab
+                      ? t("nav.shorts")
+                      : t(item.labelKey)}
+              </span>
               <span
                 className={`absolute bottom-1.5 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-full md:bottom-0 ${
                   isActive ? (dark ? "bg-white" : "bg-ink") : "bg-transparent"

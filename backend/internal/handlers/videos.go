@@ -6,8 +6,9 @@ import (
 	"github.com/kigalicarstrader/backend/internal/utils"
 )
 
-// AdminVideos lists the external video links the administrator saved.
-func (h *Handler) AdminVideos(c *gin.Context) {
+// Videos lists the external video links the administrator saved. Buyers watch
+// the same list from the Shorts tab.
+func (h *Handler) Videos(c *gin.Context) {
 	videos, err := h.Svc.ListVideos(c.Request.Context())
 	if err != nil {
 		fail(c, err)

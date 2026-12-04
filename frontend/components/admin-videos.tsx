@@ -5,50 +5,8 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ExternalLink, Loader2, Lock, Play, Trash2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { VIDEO_PLATFORMS, videoEmbedSrc } from "@/lib/video-embed";
 import type { Video } from "@/lib/types";
-
-const platformNames: Record<string, string> = {
-  youtube: "YouTube",
-  tiktok: "TikTok",
-  instagram: "Instagram",
-  facebook: "Facebook",
-  x: "X",
-  vimeo: "Vimeo",
-};
-
-/**
- * Turns a pasted link into a player address for the platforms that allow
- * embedding. Only a link is ever used — no video file is stored here.
- */
-function embedSrc(video: Video): string | null {
-  try {
-    const url = new URL(video.url);
-    const host = url.hostname.replace(/^www\./, "");
-    if (video.platform === "youtube") {
-      if (host === "youtu.be") return `https://www.youtube.com/embed/${url.pathname.slice(1)}`;
-      const id = url.searchParams.get("v") ?? url.pathname.match(/\/(?:shorts|embed|live)\/([\w-]+)/)?.[1];
-      return id ? `https://www.youtube.com/embed/${id}` : null;
-    }
-    if (video.platform === "tiktok") {
-      const id = url.pathname.match(/\/video\/(\d+)/)?.[1];
-      return id ? `https://www.tiktok.com/embed/v2/${id}` : null;
-    }
-    if (video.platform === "instagram") {
-      const match = url.pathname.match(/\/(p|reel|tv)\/([\w-]+)/);
-      return match ? `https://www.instagram.com/${match[1]}/${match[2]}/embed` : null;
-    }
-    if (video.platform === "vimeo") {
-      const id = url.pathname.match(/(\d+)/)?.[1];
-      return id ? `https://player.vimeo.com/video/${id}` : null;
-    }
-    if (video.platform === "facebook") {
-      return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(video.url)}`;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
 
 export function AdminVideos() {
   const { user, loading } = useAuth();
@@ -201,7 +159,7 @@ export function AdminVideos() {
             </p>
           ) : (
             videos.map((video) => {
-              const src = embedSrc(video);
+              const src = videoEmbedSrc(video);
               return (
                 <article key={video.id} className="overflow-hidden rounded-2xl bg-white">
                   <div className="relative aspect-video w-full bg-ink/90">
@@ -222,7 +180,9 @@ export function AdminVideos() {
                         className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white"
                       >
                         <Play className="size-8" />
-                        <span className="text-[11px] font-bold">Open on {platformNames[video.platform] ?? "the site"}</span>
+                        <span className="text-[11px] font-bold">
+                          Open on {VIDEO_PLATFORMS[video.platform] ?? "the site"}
+                        </span>
                       </a>
                     )}
                   </div>
@@ -231,7 +191,7 @@ export function AdminVideos() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[12.5px] font-extrabold">{video.title}</p>
                       <p className="mt-0.5 truncate text-[10px] text-ink/45">
-                        {platformNames[video.platform] ?? video.platform} · {video.url}
+                        {VIDEO_PLATFORMS[video.platform] ?? video.platform} · {video.url}
                       </p>
                     </div>
                     <a

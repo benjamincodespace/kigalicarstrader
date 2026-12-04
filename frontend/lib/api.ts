@@ -201,7 +201,8 @@ export const api = {
   parseListing: (text: string) =>
     request<ListingDraft>("/admin/ai/listing", { method: "POST", body: JSON.stringify({ text }) }),
 
-  // External video links (admin only). Only the URL is stored.
+  // External video links. Buyers read them from /videos; only the URL is stored.
+  videos: () => request<Video[]>("/videos"),
   adminVideos: () => request<Video[]>("/admin/videos"),
   addVideo: (url: string, title = "") =>
     request<Video>("/admin/videos", { method: "POST", body: JSON.stringify({ url, title }) }),
