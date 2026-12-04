@@ -189,19 +189,19 @@ export function BottomNav() {
               <span className="relative">
                 {item.center ? (
                   <span
-                    className={`grid size-[40px] place-items-center rounded-full bg-ink text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] ring-[4px] ring-white transition-transform active:scale-95 md:size-7 md:shadow-none md:ring-0 ${
+                    className={`grid size-[40px] place-items-center rounded-full bg-ink text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] ring-[4px] ring-white transition-transform active:scale-95 md:size-8 md:shadow-none md:ring-0 ${
                       dark ? "shadow-[0_8px_20px_rgba(0,0,0,0.5)] ring-white/85 md:shadow-none md:ring-0" : ""
                     }`}
                   >
                     <Icon className="size-5 md:hidden" strokeWidth={2} />
                     {DesktopIcon && (
-                      <DesktopIcon className="hidden md:block md:size-[15px]" strokeWidth={2} />
+                      <DesktopIcon className="hidden md:block md:size-[22px]" strokeWidth={2} />
                     )}
                   </span>
                 ) : adminTab ? (
                   <Avatar name={user?.name ?? ""} src={user?.avatarUrl} active={isActive} dark={dark} />
                 ) : (
-                  <Icon className="size-[21px] md:size-[20px]" strokeWidth={isActive ? 2.4 : 1.9} />
+                  <Icon className="size-[21px] md:size-[24px]" strokeWidth={isActive ? 2.4 : 1.9} />
                 )}
                 {adminCalls && unseenTaps > 0 && (
                   <span
@@ -256,7 +256,7 @@ export function BottomNav() {
                           : "text-ink/55 hover:bg-black/[0.05]"
                     }`}
                   >
-                    <Icon className="size-[17px]" strokeWidth={2} />
+                    <Icon className="size-[21px]" strokeWidth={2} />
                     {link.href === "/admin/calls" && unseenTaps > 0 && (
                       <span className="absolute -right-0.5 -top-0.5 grid h-3 min-w-3 place-items-center rounded-full bg-red-500 px-[3px] text-[8px] font-extrabold leading-none text-white ring-2 ring-white">
                         {unseenTaps > 9 ? "9+" : unseenTaps}
@@ -320,7 +320,7 @@ function Avatar({
   const initial = name.trim().charAt(0).toUpperCase() || "A";
   return (
     <span
-      className={`grid size-[21px] place-items-center overflow-hidden rounded-full text-[10px] font-bold md:size-[20px] ${
+      className={`grid size-[21px] place-items-center overflow-hidden rounded-full text-[10px] font-bold md:size-[24px] ${
         dark ? "bg-white/20 text-white" : "bg-ink/10 text-ink"
       } ${active ? (dark ? "ring-2 ring-white/80" : "ring-2 ring-ink/40") : ""}`}
     >
