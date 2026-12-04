@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Heart } from "lucide-react";
 import { CarCard } from "@/components/car-card";
 import { api, isOffline } from "@/lib/api";
-import { demoVehicles } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
 import { loadFavorites, mergeFavorites } from "@/lib/device-favorites";
 import type { Vehicle } from "@/lib/types";
@@ -36,7 +35,8 @@ export default function FavoritesPage() {
           })
           .catch((err) => {
             if (isOffline(err)) {
-              setCars(local.length ? local : demoVehicles.slice(0, 4));
+              // Only what is really saved on this device; never sample cars.
+              setCars(local);
               setOffline(true);
             }
           });
@@ -73,7 +73,7 @@ export default function FavoritesPage() {
           <>
             {offline && (
               <p className="mb-3 rounded-full bg-white px-3 py-1.5 text-center text-[9.5px] text-ink/60">
-                Showing sample favourites — the API is offline
+                Could not reach the server — showing what is saved on this device
               </p>
             )}
             <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">

@@ -22,7 +22,6 @@ import { CarCardSkeleton, FeaturedSkeleton } from "@/components/car-skeleton";
 import { cachedFeed, feedKey, prefetchSoon, prefetchVehicle, put } from "@/lib/prefetch";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
-import { demoVehicles } from "@/lib/demo";
 import { localDislikeIDs } from "@/lib/dislikes";
 import { applyCarPreferences, CAR_ACTIONS_EVENT } from "@/lib/car-actions";
 import { useCurrency } from "@/lib/currency";
@@ -109,11 +108,9 @@ export default function HomePage() {
       })
       .catch((err) => {
         if (!active || !isOffline(err)) return;
-        const pool = demoVehicles.filter((c) => c.status === "active");
-        const start = (page - 1) * PAGE_SIZE;
-        const slice = pool.slice(start, start + PAGE_SIZE);
-        setCars((prev) => (page === 1 ? slice : [...prev, ...slice]));
-        setHasMore(start + PAGE_SIZE < pool.length);
+        // Nothing invented: the feed stays empty until the API answers.
+        setCars((prev) => (page === 1 ? [] : prev));
+        setHasMore(false);
         setOffline(true);
       })
       .finally(() => {

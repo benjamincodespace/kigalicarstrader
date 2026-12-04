@@ -38,7 +38,6 @@ import { Logo } from "@/components/logo";
 import { CommentsSection } from "@/components/comments";
 import { PhotoStory } from "@/components/photo-story";
 import { api, ApiError, isOffline } from "@/lib/api";
-import { demoVehicleDetail } from "@/lib/demo";
 import { cachedVehicle, putVehicle } from "@/lib/prefetch";
 import { hydrateFavorites, isLocallyFavorite, removeFavorite, saveFavorite } from "@/lib/device-favorites";
 import { recordFeedback } from "@/lib/recommender";
@@ -103,12 +102,8 @@ export default function VehiclePage() {
       .catch((err) => {
         if (!active) return;
         if (isOffline(err)) {
-          const demo = demoVehicleDetail(id);
-          if (demo) {
-            setDetail(demo);
-            setLiked(demo.isFavorite || isLocallyFavorite(id));
-            setOffline(true);
-          } else setNotFound(true);
+          // Keep whatever is cached for this car; never invent a listing.
+          setOffline(true);
         } else if (err instanceof ApiError && err.status === 404) {
           setNotFound(true);
         }

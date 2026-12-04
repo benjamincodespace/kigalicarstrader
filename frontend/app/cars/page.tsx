@@ -10,7 +10,6 @@ import { GlassSelect } from "@/components/glass-select";
 import { MoreFiltersPanel } from "@/components/more-filters";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
-import { demoVehicles } from "@/lib/demo";
 import { localDislikeIDs } from "@/lib/dislikes";
 import { applyCarPreferences, CAR_ACTIONS_EVENT } from "@/lib/car-actions";
 import { cachedList, listKey, prefetchSoon, put } from "@/lib/prefetch";
@@ -181,20 +180,13 @@ function CarsView() {
           setListing((prev) => (prev.key === key ? { ...prev, loading: false } : prev));
           return;
         }
-        const filtered = demoVehicles.filter(
-          (v) =>
-            (!q || `${v.make} ${v.model}`.toLowerCase().includes(q.toLowerCase())) &&
-            (!condition || v.condition === condition) &&
-            (!fuel || v.fuel === fuel),
-        );
-        const start = (page - 1) * PAGE_SIZE;
-        const slice = filtered.slice(start, start + PAGE_SIZE);
+        // Nothing invented: the list stays empty until the API answers.
         setListing((prev) => {
           if (prev.key !== key) return prev;
           return {
             ...prev,
-            cars: page === 1 ? slice : [...prev.cars, ...slice],
-            hasMore: start + PAGE_SIZE < filtered.length,
+            cars: page === 1 ? [] : prev.cars,
+            hasMore: false,
             loading: false,
           };
         });

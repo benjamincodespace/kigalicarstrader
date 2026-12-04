@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
-import { demoAnalytics, demoVehicles } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
 import { formatCompact } from "@/lib/format";
 import { displayPhone, useSiteSettings } from "@/lib/site-settings";
@@ -34,7 +33,8 @@ export default function AccountPage() {
   const { format } = useCurrency();
   const { telHref, whatsapp, primary } = useSiteSettings();
   const [cars, setCars] = useState<Vehicle[]>([]);
-  const [stats, setStats] = useState<AnalyticsStats>(demoAnalytics.stats);
+  const [stats, setStats] = useState<AnalyticsStats | null>(null);
+  const [carsLoading, setCarsLoading] = useState(true);
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
@@ -43,15 +43,15 @@ export default function AccountPage() {
       .myVehicles()
       .then(({ data }) => setCars(data))
       .catch((err) => {
-        if (isOffline(err)) {
-          setCars(demoVehicles.slice(0, 5));
-          setOffline(true);
-        }
-      });
+        if (isOffline(err)) setOffline(true);
+      })
+      .finally(() => setCarsLoading(false));
     api
       .analytics(30)
       .then(({ data }) => setStats(data.stats))
-      .catch(() => setStats(demoAnalytics.stats));
+      .catch((err) => {
+        if (isOffline(err)) setOffline(true);
+      });
   }, [user]);
 
   if (!loading && !user) {
@@ -84,8 +84,8 @@ export default function AccountPage() {
 
   const activeCars = cars.filter((c) => c.status !== "sold");
   const soldCars = cars.filter((c) => c.status === "sold");
-  const displayName = user?.name ?? "Jean Claude";
-  const handle = user?.name?.toLowerCase().replace(/\s+/g, "") ?? "jeanclaude";
+  const displayName = user?.name ?? "";
+  const handle = user?.name?.toLowerCase().replace(/\s+/g, "") ?? "";
 
   return (
     <main className="app-column bg-[#F4F4F5] pb-24">
@@ -155,7 +155,7 @@ export default function AccountPage() {
       <div className="px-3.5 pt-3 md:mx-auto md:max-w-[920px] md:px-6 md:pt-4">
         {offline && (
           <p className="mb-3 rounded-full bg-white px-3 py-1.5 text-center text-[9.5px] text-ink/60">
-            Showing sample account data — the API is offline
+            Could not reach the server. Check your connection and try again.
           </p>
         )}
 
@@ -198,10 +198,10 @@ export default function AccountPage() {
           </div>
           <div className="mt-4 grid grid-cols-4 divide-x divide-white/15 text-center">
             {[
-              { icon: TrendingUp, v: formatCompact(stats.totalViews), l: "Total Views" },
-              { icon: Car, v: String(stats.carsSold), l: "Cars Sold" },
-              { icon: Heart, v: String(stats.comments), l: "Comments" },
-              { icon: TrendingUp, v: `${Math.round(stats.successRate)}%`, l: "Success Rate" },
+              { icon: TrendingUp, v: stats ? formatCompact(stats.totalViews) : "—", l: "Total Views" },
+              { icon: Car, v: stats ? String(stats.carsSold) : "—", l: "Cars Sold" },
+              { icon: Heart, v: stats ? String(stats.comments) : "—", l: "Comments" },
+              { icon: TrendingUp, v: stats ? `${Math.round(stats.successRate)}%` : "—", l: "Success Rate" },
             ].map((s) => {
               const Icon = s.icon;
               return (
@@ -252,7 +252,9 @@ export default function AccountPage() {
             </Link>
           ))}
 
-          {!cars.length && (
+          {carsLoading && !cars.length && <div className="mt-3 h-24 animate-pulse rounded-xl bg-[#F6F6F7]" />}
+
+          {!cars.length && !carsLoading && (
             <div className="mt-3 rounded-xl bg-[#F6F6F7] p-5 text-center">
               <p className="text-[11.5px] text-ink/60">You haven&apos;t listed any cars yet.</p>
               <Link href="/sell" className="mt-2 inline-flex items-center gap-1 rounded-full bg-ink px-4 py-1.5 text-[10px] font-bold text-white">

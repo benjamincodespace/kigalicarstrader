@@ -7,7 +7,6 @@ import { ArrowLeft, Loader2, MessageSquare, Star } from "lucide-react";
 import { CommentsSection } from "@/components/comments";
 import { GlassSelect } from "@/components/glass-select";
 import { api, ApiError } from "@/lib/api";
-import { demoVehicleDetail } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
 import { initials, timeAgo } from "@/lib/format";
 import type { RatingSummary, ReviewItem, VehicleDetail } from "@/lib/types";
@@ -53,8 +52,6 @@ export default function ReviewsPage() {
 	      })
       .catch(() => {
         if (!active) return;
-        const demo = demoVehicleDetail(id);
-        if (demo) setDetail(demo);
         setOffline(true);
       })
       .finally(() => active && setLoading(false));
@@ -130,7 +127,7 @@ export default function ReviewsPage() {
       <div className="px-3.5 pt-3 md:mx-auto md:max-w-[900px] md:px-6 md:pt-5">
         {offline && (
           <p className="mb-3 rounded-full bg-white px-3 py-1.5 text-center text-[9.5px] text-ink/60">
-            Showing showroom examples — the API is offline
+            Could not reach the server. Check your connection and try again.
           </p>
         )}
 
