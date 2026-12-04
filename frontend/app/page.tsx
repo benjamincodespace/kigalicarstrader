@@ -272,7 +272,7 @@ export default function HomePage() {
       {/* Everything below the hero lines up with the Affordable Cars block: 1px
           from the left edge on desktop, so the page reads as one column. */}
       <div className="px-4 pt-1 md:px-10 md:pt-2 lg:pl-px lg:pr-12">
-        <form action="/cars" className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.35)] md:p-2 md:pl-5">
+        <form action="/cars" className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.35)] md:max-w-[720px] md:p-2 md:pl-5">
           <Search className="size-5 shrink-0 text-ink/70" strokeWidth={2.4} />
           <input
             name="q"
