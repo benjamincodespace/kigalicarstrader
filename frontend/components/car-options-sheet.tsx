@@ -252,7 +252,7 @@ export function CarOptionsSheet({
                             disabled={deleting}
                             className="h-9 flex-1 rounded-full border border-ink/20 text-[11.5px] font-bold disabled:opacity-50"
                           >
-                            {t("options.cancel")}
+                            {t("options.deleteNo")}
                           </button>
                           <button
                             type="button"

@@ -220,9 +220,7 @@ export function CarCard({
                   aria-label={t("car.deleteAria", { car: `${car.make} ${car.model}` })}
                   title={t("car.delete")}
                   onClick={openDelete}
-                  className={`absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full text-ink/70 transition hover:bg-red-500/10 hover:text-red-600 ${
-                    wide ? "bg-white/85 backdrop-blur-sm" : ""
-                  }`}
+                  className="absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full bg-white/85 text-red-600 backdrop-blur-sm transition hover:bg-red-600 hover:text-white"
                 >
                   <Trash2 className="size-4" strokeWidth={2.2} />
                 </button>
@@ -320,7 +318,7 @@ export function CarCard({
                 disabled={deleting}
                 className="h-10 flex-1 rounded-full border border-white/25 text-[11.5px] font-bold disabled:opacity-50"
               >
-                {t("car.keep")}
+                {t("car.deleteNo")}
               </button>
               <button
                 type="button"
@@ -329,7 +327,7 @@ export function CarCard({
                 className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-red-600 text-[11.5px] font-bold text-white disabled:opacity-60"
               >
                 {deleting ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" strokeWidth={2.4} />}
-                {t("car.delete")}
+                {t("car.deleteYes")}
               </button>
             </div>
           </motion.div>
