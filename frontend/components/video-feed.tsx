@@ -86,7 +86,9 @@ export function VideoFeed() {
       ref={scroller}
       className="relative h-[100dvh] w-full snap-y snap-mandatory overflow-y-auto overscroll-contain bg-black text-white no-scrollbar"
     >
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center gap-3 bg-[linear-gradient(180deg,rgba(0,0,0,0.75),transparent)] px-4 pb-8 pt-4 md:pt-20">
+      {/* Phones only: on a desktop the top nav already carries the back link
+          and the page name, and the overlay would sit on the clip. */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center gap-3 bg-[linear-gradient(180deg,rgba(0,0,0,0.75),transparent)] px-4 pb-8 pt-4 md:hidden">
         <Link
           href="/"
           aria-label={t("videos.back")}
@@ -134,15 +136,16 @@ export function VideoFeed() {
             key={video.id}
             data-video-id={video.id}
             ref={(element) => registerSlide(video.id, element)}
-            className="relative flex h-[100dvh] w-full snap-start snap-always items-center justify-center overflow-hidden bg-black"
+            className="relative flex h-[100dvh] w-full snap-start snap-always items-center justify-center gap-10 overflow-hidden bg-black"
           >
+            <div className="relative flex h-full items-center justify-center md:h-[calc(100%-8rem)]">
             {src ? (
               active ? (
                 // Instagram wraps every embed with its own 54px header and a
                 // "View more on Instagram" strip under the clip. The crop window
                 // hides both, so the clip alone is on screen — no black bars
                 // from Instagram around the video.
-                <div className="relative aspect-[4/5] h-full shrink-0 overflow-hidden bg-black">
+                <div className="relative aspect-[4/5] h-full shrink-0 overflow-hidden bg-black md:rounded-2xl md:ring-1 md:ring-white/10">
                   <iframe
                     src={src}
                     title={video.title}
@@ -176,8 +179,36 @@ export function VideoFeed() {
               </div>
             )}
 
-            {/* Caption and the original post, laid over the clip like a reel. */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-[linear-gradient(0deg,rgba(0,0,0,0.85),transparent)] px-4 pb-24 pt-16 md:pb-8">
+            </div>
+
+            {/* Desktop: a panel beside the clip, so the title and controls sit
+                next to the video instead of floating at the screen edge. */}
+            <aside className="hidden w-[300px] shrink-0 flex-col justify-center gap-3 lg:flex xl:w-[360px]">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">
+                {VIDEO_PLATFORMS[video.platform] ?? video.platform}
+              </p>
+              <h2 className="text-[22px] font-extrabold leading-snug lg:text-[26px]">{video.title}</h2>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={scrollToNext}
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[12px] font-bold text-black transition hover:bg-white/90"
+                >
+                  <Play className="size-3.5" /> {t("videos.next")}
+                </button>
+                <a
+                  href={video.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 px-4 text-[12px] font-bold text-white/80 transition hover:border-white/50 hover:text-white"
+                >
+                  <ExternalLink className="size-3.5" /> {t("videos.openOriginal")}
+                </a>
+              </div>
+            </aside>
+
+            {/* Phones: caption and the original post, laid over the clip like a reel. */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-[linear-gradient(0deg,rgba(0,0,0,0.85),transparent)] px-4 pb-24 pt-16 lg:hidden">
               <div className="flex items-end gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-[14px] font-extrabold leading-snug drop-shadow">{video.title}</p>
