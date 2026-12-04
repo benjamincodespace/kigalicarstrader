@@ -181,6 +181,17 @@ export default function SettingsPage() {
             </div>
           </div>
 
+          <div className="mt-3 divide-y divide-ink/5 border-t border-ink/5 text-[11.5px] font-semibold">
+            <Link href="/terms" className="flex items-center justify-between gap-3 py-2.5">
+              {t("settings.terms")}
+              <ChevronRight className="size-4 shrink-0 text-ink/35" />
+            </Link>
+            <Link href="/privacy" className="flex items-center justify-between gap-3 py-2.5">
+              {t("settings.privacy")}
+              <ChevronRight className="size-4 shrink-0 text-ink/35" />
+            </Link>
+          </div>
+
           <dl className="mt-3 space-y-2 border-t border-ink/5 pt-3 text-[10.5px]">
             <div className="flex items-center justify-between gap-3">
               <dt className="text-ink/50">{t("settings.aboutVersion")}</dt>
