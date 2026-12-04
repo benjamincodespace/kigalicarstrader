@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Loader2, Play } from "lucide-react";
 import { api, ApiError, isOffline } from "@/lib/api";
-import { VIDEO_PLATFORMS, videoEmbedSrc } from "@/lib/video-embed";
+import { VIDEO_PLATFORMS, videoEmbedSrc, videoTitle } from "@/lib/video-embed";
 import { useI18n } from "@/lib/i18n";
 import type { Video } from "@/lib/types";
 
@@ -19,9 +19,6 @@ export function VideoFeed() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
-  // The clip title is a quiet caption on phones: it shows when a clip comes
-  // up, then fades away so the video is left clear.
-  const [titleShown, setTitleShown] = useState(true);
   const slides = useRef(new Map<string, HTMLElement>());
   const scroller = useRef<HTMLElement | null>(null);
 
@@ -71,12 +68,6 @@ export function VideoFeed() {
     slides.current.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, [videos]);
-
-  useEffect(() => {
-    setTitleShown(true);
-    const timer = setTimeout(() => setTitleShown(false), 5000);
-    return () => clearTimeout(timer);
-  }, [activeId]);
 
   const registerSlide = useCallback((id: string, element: HTMLElement | null) => {
     if (element) slides.current.set(id, element);
@@ -135,6 +126,7 @@ export function VideoFeed() {
 
       {videos.map((video) => {
         const active = video.id === activeId;
+        const title = videoTitle(video);
         const src = videoEmbedSrc(video, { autoplay: true });
         return (
           <section
@@ -192,7 +184,7 @@ export function VideoFeed() {
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">
                 {VIDEO_PLATFORMS[video.platform] ?? video.platform}
               </p>
-              <h2 className="text-[22px] font-extrabold leading-snug lg:text-[26px]">{video.title}</h2>
+              {title && <h2 className="text-[22px] font-extrabold leading-snug lg:text-[26px]">{title}</h2>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -212,14 +204,17 @@ export function VideoFeed() {
               </div>
             </aside>
 
-            {/* Phones: one small line at the very bottom edge, then it fades. */}
-            <p
-              className={`pointer-events-none absolute inset-x-0 bottom-[4.75rem] z-10 px-6 text-center text-[10.5px] font-semibold leading-snug tracking-wide text-white/65 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] transition-opacity duration-1000 md:hidden ${
-                active && titleShown ? "opacity-100" : "opacity-0"
-              }`}
-            >
-              {video.title}
-            </p>
+            {/* Phones: the admin's own title in one small line at the bottom
+                edge. Clips the admin left unnamed show no text at all. */}
+            {title && (
+              <p
+                className={`pointer-events-none absolute inset-x-0 bottom-[4.75rem] z-10 px-6 text-center text-[10.5px] font-semibold leading-snug tracking-wide text-white/70 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] md:hidden ${
+                  active ? "opacity-100" : "opacity-0"
+                }`}
+              >
+                {title}
+              </p>
+            )}
 
           </section>
         );

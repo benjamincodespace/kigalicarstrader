@@ -59,6 +59,25 @@ export function videoEmbedSrc(
   }
 }
 
+/**
+ * Placeholder names the API writes when the admin adds a link without typing a
+ * title. They are not the admin's words, so the feed never shows them.
+ */
+const PLACEHOLDER_TITLES = new Set([
+  "instagram video",
+  "youtube video",
+  "tiktok video",
+  "facebook video",
+  "vimeo video",
+  "x video",
+]);
+
+/** The title the admin typed for a clip, or "" when there is none. */
+export function videoTitle(video: Pick<Video, "title">): string {
+  const title = video.title?.trim() ?? "";
+  return PLACEHOLDER_TITLES.has(title.toLowerCase()) ? "" : title;
+}
+
 /** TikTok and Instagram reels are tall; everything else plays 16:9. */
 export function isVerticalVideo(platform: string): boolean {
   return platform === "tiktok" || platform === "instagram";
