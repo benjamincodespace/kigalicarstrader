@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, type Variants } from "framer-motion";
 import {
@@ -9,11 +10,14 @@ import {
   Flag,
   Frown,
   Info,
+  Loader2,
   MessageSquareWarning,
   MoreHorizontal,
+  Pencil,
   Plus,
   Share2,
   ThumbsDown,
+  Trash2,
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
@@ -28,6 +32,7 @@ import {
   toggleValue,
   updateCarActions,
 } from "@/lib/car-actions";
+import { useAuth } from "@/lib/auth";
 import { useCurrency } from "@/lib/currency";
 import { useI18n } from "@/lib/i18n";
 import { recordFeedback } from "@/lib/recommender";
@@ -52,12 +57,17 @@ export function CarOptionsSheet({
   car,
   open,
   onClose,
+  onDeleted,
 }: {
   car: Vehicle;
   open: boolean;
   onClose: () => void;
+  /** Called after an administrator deletes the listing, so its card can go. */
+  onDeleted?: () => void;
 }) {
   const { t } = useI18n();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const { format, formatPrice } = useCurrency();
   const [actions, setActions] = useState<CarActions>(() => readCarActions());
   const [seller, setSeller] = useState(() => cachedSellerName(car.sellerId));
@@ -69,6 +79,9 @@ export function CarOptionsSheet({
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
   const [shared, setShared] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -81,6 +94,9 @@ export function CarOptionsSheet({
     setNote("");
     setSent(false);
     setShared(false);
+    setDeleteOpen(false);
+    setDeleting(false);
+    setDeleteError("");
 
     const cached = cachedSellerName(car.sellerId);
     setSeller(cached);
@@ -130,6 +146,20 @@ export function CarOptionsSheet({
     }
   }
 
+  /** Administrator-only: removes the listing with its Cloudinary photos and rows. */
+  async function deleteCar() {
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await api.deleteVehicle(car.id);
+      onClose();
+      onDeleted?.();
+    } catch {
+      setDeleteError(t("options.deleteFailed"));
+      setDeleting(false);
+    }
+  }
+
   const iconClass = "size-5 shrink-0 text-ink/75";
   const rowClass =
     "flex w-full items-center gap-3.5 px-5 py-3.5 text-left text-[13px] font-semibold text-ink transition active:bg-white/40";
@@ -170,6 +200,82 @@ export function CarOptionsSheet({
             <div className="h-px bg-ink/15" />
 
             <div className="max-h-[76dvh] overflow-y-auto overscroll-contain pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              {isAdmin && (
+                <>
+                  <motion.div variants={row}>
+                    <Link href={`/cars/${car.id}/edit`} onClick={onClose} className={rowClass}>
+                      <Pencil className={iconClass} strokeWidth={1.9} />
+                      <span className="flex-1">
+                        {t("options.edit")}
+                        <span className="mt-0.5 block text-[11px] font-medium text-ink/55">
+                          {t("options.editHint")}
+                        </span>
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-ink/70" strokeWidth={2.4} />
+                    </Link>
+                  </motion.div>
+
+                  <motion.div variants={row}>
+                    <button
+                      type="button"
+                      aria-expanded={deleteOpen}
+                      onClick={() => {
+                        setDeleteError("");
+                        setDeleteOpen((value) => !value);
+                      }}
+                      className={`${rowClass} text-red-600`}
+                    >
+                      <Trash2 className="size-5 shrink-0 text-red-600" strokeWidth={1.9} />
+                      <span className="flex-1">
+                        {t("options.delete")}
+                        <span className="mt-0.5 block text-[11px] font-medium text-ink/55">
+                          {t("options.deleteHint")}
+                        </span>
+                      </span>
+                      <ChevronRight
+                        className={`size-4 shrink-0 text-red-600/70 transition-transform ${deleteOpen ? "rotate-90" : ""}`}
+                        strokeWidth={2.4}
+                      />
+                    </button>
+                    {deleteOpen && (
+                      <div className="px-5 pb-3">
+                        <p className="text-[11.5px] leading-snug text-ink/60">{t("options.deleteConfirm")}</p>
+                        {deleteError && (
+                          <p role="alert" className="mt-1 text-[10.5px] font-medium text-red-600">
+                            {deleteError}
+                          </p>
+                        )}
+                        <div className="mt-2 flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setDeleteOpen(false)}
+                            disabled={deleting}
+                            className="h-9 flex-1 rounded-full border border-ink/20 text-[11.5px] font-bold disabled:opacity-50"
+                          >
+                            {t("options.cancel")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void deleteCar()}
+                            disabled={deleting}
+                            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-red-600 text-[11.5px] font-bold text-white disabled:opacity-60"
+                          >
+                            {deleting ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="size-3.5" strokeWidth={2.4} />
+                            )}
+                            {t("options.deleteYes")}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </motion.div>
+
+                  <div className="mx-5 h-px bg-ink/10" />
+                </>
+              )}
+
               <motion.button
                 variants={row}
                 type="button"

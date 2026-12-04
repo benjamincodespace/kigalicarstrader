@@ -266,7 +266,12 @@ export function CarCard({
         )}
       </AnimatePresence>
 
-      <CarOptionsSheet car={car} open={optionsOpen} onClose={() => setOptionsOpen(false)} />
+      <CarOptionsSheet
+        car={car}
+        open={optionsOpen}
+        onClose={() => setOptionsOpen(false)}
+        onDeleted={() => setGone(true)}
+      />
 
       {confirmDelete && (
         <div
