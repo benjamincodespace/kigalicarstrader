@@ -332,7 +332,7 @@ export default function HomePage() {
 
       {(showcase.length > 0 || loading) && (
       <section className="mt-6 md:mt-10">
-          <div className="flex items-end justify-between px-4 md:px-10 lg:px-12">
+          <div className="flex items-end justify-between px-4 md:px-10 lg:pl-px lg:pr-12">
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[23px]">
               <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
               {t("home.affordable")}
@@ -353,7 +353,7 @@ export default function HomePage() {
             onPointerLeave={(e) => {
               if (e.pointerType === "mouse") setPaused(false);
             }}
-            className="mt-3 flex overflow-hidden rounded-2xl bg-white text-ink max-md:gap-0 max-md:p-0 md:mx-10 md:mt-4 md:min-h-[240px] md:rounded-2xl lg:mx-12 lg:min-h-[300px]"
+            className="mt-3 flex overflow-hidden rounded-2xl bg-white text-ink max-md:gap-0 max-md:p-0 md:mx-10 md:mt-4 md:min-h-[240px] md:rounded-2xl lg:ml-px lg:mr-12 lg:min-h-[300px]"
           >
             {/* On phones the photo runs edge to edge in the card, so it fills
                 the full height beside the details; desktop keeps the fixed box. */}
