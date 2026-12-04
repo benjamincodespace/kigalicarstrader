@@ -110,6 +110,10 @@ ADMIN_SUPER_KEY=
 # Gemini key for the Add-a-car AI auto-fill (server-side only; empty disables it)
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.5-flash-lite
+# Vercel monitoring for /admin/vercel-monitor (server-side only; empty disables it)
+VERCEL_API_TOKEN=
+VERCEL_PROJECT_ID=
+VERCEL_TEAM_ID=
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=

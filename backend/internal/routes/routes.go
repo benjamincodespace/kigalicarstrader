@@ -125,6 +125,15 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	admin.POST("/users", h.AdminCreateUser)
 	admin.PUT("/site-settings", h.UpdateSiteSettings)
 	admin.GET("/contact-events", h.ContactEvents)
+
+	// Vercel monitoring: live data from the Vercel REST API, never stored.
+	admin.GET("/vercel/overview", h.VercelOverview)
+	admin.GET("/vercel/deployments", h.VercelDeployments)
+	admin.GET("/vercel/deployments/:id", h.VercelDeployment)
+	admin.GET("/vercel/deployments/:id/logs", h.VercelBuildLogs)
+	admin.GET("/vercel/runtime-logs", h.VercelRuntimeLogs)
+	admin.GET("/vercel/analytics", h.VercelAnalytics)
+	admin.GET("/vercel/observability", h.VercelObservability)
 	// Reads a pasted advert into the Add-a-car fields with Gemini. Five calls a
 	// minute is enough for real use and keeps the free quota safe.
 	admin.POST(

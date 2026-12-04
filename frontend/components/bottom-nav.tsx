@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Activity,
   BarChart3,
   CarFront,
   ChevronRight,
@@ -47,6 +48,7 @@ const adminDestinations = [
   { href: "/admin/messages", label: "Messages & contact", hint: "Phone, WhatsApp and social links", icon: MessageCircle },
   { href: "/sell", label: "Add a car", hint: "Publish a new listing", icon: CirclePlus },
   { href: "/analytics", label: "Analytics", hint: "Views and enquiries", icon: BarChart3 },
+  { href: "/admin/vercel-monitor", label: "Vercel monitor", hint: "Deployments, logs and analytics", icon: Activity },
   { href: "/settings", label: "Settings", hint: "Language, currency, notifications", icon: Settings },
   { href: "/account", label: "Account", hint: "Your profile", icon: User },
 ];
