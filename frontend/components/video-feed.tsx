@@ -86,20 +86,16 @@ export function VideoFeed() {
       ref={scroller}
       className="relative h-[100dvh] w-full snap-y snap-mandatory overflow-y-auto overscroll-contain bg-black text-white no-scrollbar"
     >
-      {/* Phones only: on a desktop the top nav already carries the back link
-          and the page name, and the overlay would sit on the clip. */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center gap-3 bg-[linear-gradient(180deg,rgba(0,0,0,0.75),transparent)] px-4 pb-8 pt-4 md:hidden">
+      {/* Phones only. Just a back arrow: no title, caption or buttons are
+          painted over the clip, so the reel shows nothing but the video. */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center px-4 pt-4 md:hidden">
         <Link
           href="/"
           aria-label={t("videos.back")}
-          className="pointer-events-auto grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md"
+          className="pointer-events-auto grid size-9 place-items-center rounded-full bg-black/35 text-white backdrop-blur-md"
         >
           <ArrowLeft className="size-5" />
         </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-[17px] font-extrabold leading-tight drop-shadow">{t("videos.title")}</h1>
-          <p className="text-[10.5px] text-white/60">{t("videos.subtitle")}</p>
-        </div>
       </header>
 
       {loading && (
@@ -207,34 +203,6 @@ export function VideoFeed() {
               </div>
             </aside>
 
-            {/* Phones: caption and the original post, laid over the clip like a reel. */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-[linear-gradient(0deg,rgba(0,0,0,0.85),transparent)] px-4 pb-24 pt-16 lg:hidden">
-              <div className="flex items-end gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 text-[14px] font-extrabold leading-snug drop-shadow">{video.title}</p>
-                  <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/55">
-                    {VIDEO_PLATFORMS[video.platform] ?? video.platform}
-                  </p>
-                </div>
-                <a
-                  href={video.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={t("videos.openOriginal")}
-                  className="pointer-events-auto mb-1 grid size-10 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur-md"
-                >
-                  <ExternalLink className="size-4" />
-                </a>
-              </div>
-              {/* The last clip loops back to the first, like a feed. */}
-              <button
-                type="button"
-                onClick={scrollToNext}
-                className="pointer-events-auto mt-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-white/15 px-3 text-[10.5px] font-bold backdrop-blur-md"
-              >
-                <Play className="size-3" /> {t("videos.next")}
-              </button>
-            </div>
           </section>
         );
       })}
