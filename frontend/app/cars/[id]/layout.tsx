@@ -9,6 +9,7 @@ import {
   currencyRwf,
   fetchSiteContact,
   getVehicle,
+  jsonLdString,
   publicImageUrl,
   vehicleDescription,
   vehicleJsonLd,
@@ -138,7 +139,7 @@ export default async function VehicleLayout({ children, params }: Props) {
       )}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbs) }}
       />
       {children}
     </>

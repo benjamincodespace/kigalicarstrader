@@ -35,6 +35,11 @@ type Config struct {
 	// environment; when it is empty, /auth/register is disabled.
 	AdminSuperKey string
 
+	// AllowResetToken returns the password-reset token in the API response so the
+	// flow can be exercised without an email provider. It is honoured for local
+	// development only: production never returns the token, whatever it says.
+	AllowResetToken bool
+
 	CloudinaryCloudName string
 	CloudinaryAPIKey    string
 	CloudinaryAPISecret string
@@ -75,6 +80,7 @@ func Load() (*Config, error) {
 		JWTTTL:              envHours("JWT_TTL_HOURS", 24*7*time.Hour),
 		WSTicketTTL:         envDuration("WS_TICKET_TTL_SECONDS", 60*time.Second),
 		AdminSuperKey:       strings.TrimSpace(os.Getenv("ADMIN_SUPER_KEY")),
+		AllowResetToken:     envBool("ALLOW_RESET_TOKEN_IN_RESPONSE", false),
 		CloudinaryCloudName: strings.TrimSpace(os.Getenv("CLOUDINARY_CLOUD_NAME")),
 		CloudinaryAPIKey:    strings.TrimSpace(os.Getenv("CLOUDINARY_API_KEY")),
 		CloudinaryAPISecret: strings.TrimSpace(os.Getenv("CLOUDINARY_API_SECRET")),
@@ -114,6 +120,18 @@ func (c *Config) CloudinaryEnabled() bool {
 // IsProduction reports whether strict cookie/security settings apply.
 func (c *Config) IsProduction() bool {
 	return strings.EqualFold(c.Env, "production")
+}
+
+// envBool reads a switch: true/1/yes/on turn it on, false/0/no/off turn it off,
+// and anything else keeps the fallback.
+func envBool(key string, fallback bool) bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv(key))) {
+	case "1", "true", "yes", "on":
+		return true
+	case "0", "false", "no", "off":
+		return false
+	}
+	return fallback
 }
 
 func env(key, fallback string) string {

@@ -367,7 +367,25 @@ export const getSeller = cache(async (id: string): Promise<PublicUser | null> =>
   return apiGet<PublicUser>(`/users/${encodeURIComponent(id)}`);
 });
 
+/**
+ * Serialises structured data for a `<script type="application/ld+json">` tag.
+ *
+ * `<`, `>` and `&` are escaped because the browser's HTML parser ends a script
+ * element at `</script>`: a listing description or a seller name containing that
+ * sequence would otherwise close the tag and let the rest run as markup. The
+ * two line separators are escaped as well, since they end a script line in some
+ * engines. The escaping is invisible to JSON parsers and to search crawlers.
+ */
+export function jsonLdString(data: unknown): string {
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 export function jsonLdScript(data: Record<string, unknown> | null) {
   if (!data) return null;
-  return { __html: JSON.stringify(data) };
+  return { __html: jsonLdString(data) };
 }

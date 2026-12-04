@@ -22,6 +22,7 @@ import {
   SITE_URL,
   absoluteUrl,
   fetchSiteContact,
+  jsonLdString,
   type SiteContact,
 } from "@/lib/seo";
 
@@ -231,7 +232,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <meta name="contact" content={contact.phoneDisplay} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteGraph(contact)) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdString(siteGraph(contact)) }}
         />
       </head>
       <body>

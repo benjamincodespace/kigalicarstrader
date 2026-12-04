@@ -6,6 +6,7 @@ import {
   SITE_NAME,
   absoluteUrl,
   fetchSiteContact,
+  jsonLdString,
 } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -58,7 +59,7 @@ export default function SellLayout({ children }: { children: React.ReactNode }) 
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdString(serviceJsonLd) }}
       />
       {children}
     </>
