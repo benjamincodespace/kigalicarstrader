@@ -9,7 +9,6 @@ import {
   CarFront,
   Handshake,
   Headphones,
-  Heart,
   MapPin,
   Search,
   ShieldCheck,
@@ -33,7 +32,6 @@ const categories: { key: MessageKey; icon: typeof CarFront; href: string }[] = [
   { key: "home.newCars", icon: CarFront, href: "/cars?condition=new" },
   { key: "home.usedCars", icon: ShieldCheck, href: "/cars?condition=used" },
   { key: "home.moreFilters", icon: SlidersHorizontal, href: "/cars?filters=1" },
-  { key: "home.favorites", icon: Heart, href: "/favorites" },
 ];
 
 // Small first batch so the home page paints quickly, then one batch per scroll.
@@ -283,7 +281,7 @@ export default function HomePage() {
         </form>
 
         {/* Quick categories are a phone affordance; tablet and desktop drop them. */}
-        <div className="mt-3 grid grid-cols-4 gap-1.5 md:hidden">
+        <div className="mt-3 grid grid-cols-3 gap-1.5 md:hidden">
           {categories.map((c) => {
             const Icon = c.icon;
             return (

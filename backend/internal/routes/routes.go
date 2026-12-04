@@ -126,6 +126,11 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	admin.PUT("/site-settings", h.UpdateSiteSettings)
 	admin.GET("/contact-events", h.ContactEvents)
 
+	// Video links (YouTube, TikTok, Instagram…). Only the URL is stored.
+	admin.GET("/videos", h.AdminVideos)
+	admin.POST("/videos", h.CreateVideo)
+	admin.DELETE("/videos/:id", h.DeleteVideo)
+
 	// Vercel monitoring: live data from the Vercel REST API, never stored.
 	admin.GET("/vercel/overview", h.VercelOverview)
 	admin.GET("/vercel/deployments", h.VercelDeployments)

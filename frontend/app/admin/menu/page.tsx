@@ -12,6 +12,7 @@ import {
   Phone,
   Settings,
   User,
+  Video,
 } from "lucide-react";
 import { privatePageMetadata } from "@/lib/seo";
 
@@ -28,6 +29,7 @@ const destinations = [
   { href: "/admin/messages", label: "Messages & contact", hint: "Phone, WhatsApp and social links", icon: MessageCircle },
   { href: "/admin/calls", label: "Calls & chats", hint: "Every call and WhatsApp tap", icon: Phone },
   { href: "/sell", label: "Add a car", hint: "Publish a new listing", icon: CirclePlus },
+  { href: "/admin/videos", label: "Videos", hint: "YouTube, TikTok and Instagram links", icon: Video },
   { href: "/analytics", label: "Analytics", hint: "Views and enquiries", icon: BarChart3 },
   { href: "/admin/vercel-monitor", label: "Vercel monitor", hint: "Deployments, logs and analytics", icon: Activity },
   { href: "/settings", label: "Settings", hint: "Language, currency, notifications", icon: Settings },
