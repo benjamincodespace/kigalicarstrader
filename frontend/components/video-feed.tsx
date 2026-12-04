@@ -19,6 +19,9 @@ export function VideoFeed() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
+  // The clip title is a quiet caption on phones: it shows when a clip comes
+  // up, then fades away so the video is left clear.
+  const [titleShown, setTitleShown] = useState(true);
   const slides = useRef(new Map<string, HTMLElement>());
   const scroller = useRef<HTMLElement | null>(null);
 
@@ -68,6 +71,12 @@ export function VideoFeed() {
     slides.current.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, [videos]);
+
+  useEffect(() => {
+    setTitleShown(true);
+    const timer = setTimeout(() => setTitleShown(false), 5000);
+    return () => clearTimeout(timer);
+  }, [activeId]);
 
   const registerSlide = useCallback((id: string, element: HTMLElement | null) => {
     if (element) slides.current.set(id, element);
@@ -202,6 +211,15 @@ export function VideoFeed() {
                 </a>
               </div>
             </aside>
+
+            {/* Phones: one small line at the very bottom edge, then it fades. */}
+            <p
+              className={`pointer-events-none absolute inset-x-0 bottom-[4.75rem] z-10 px-6 text-center text-[10.5px] font-semibold leading-snug tracking-wide text-white/65 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] transition-opacity duration-1000 md:hidden ${
+                active && titleShown ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              {video.title}
+            </p>
 
           </section>
         );
