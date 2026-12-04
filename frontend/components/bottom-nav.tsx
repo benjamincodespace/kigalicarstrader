@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
   CarFront,
   CirclePlus,
-  Clapperboard,
   Handshake,
   Home,
   LayoutDashboard,
@@ -15,7 +14,6 @@ import {
   Phone,
   Send,
   Settings,
-  type LucideIcon,
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { CurrencySelect } from "@/components/currency-select";
@@ -23,12 +21,15 @@ import { useAuth } from "@/lib/auth";
 import { useContactActivity } from "@/lib/contact-activity";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 
+/** Any stroke icon drawn with `currentColor`, lucide or local. */
+type NavIcon = ComponentType<{ className?: string; strokeWidth?: number }>;
+
 type NavItem = {
   href: string;
   labelKey: MessageKey;
-  icon: LucideIcon;
+  icon: NavIcon;
   /** Used instead of `icon` in the desktop top bar. */
-  desktopIcon?: LucideIcon;
+  desktopIcon?: NavIcon;
   center?: boolean;
 };
 
@@ -175,8 +176,9 @@ export function BottomNav() {
             : shortsTab
               ? pathname.startsWith("/videos")
               : active(item.href);
-          const Icon = adminCalls ? Phone : shortsTab ? Clapperboard : item.icon;
-          const DesktopIcon = item.desktopIcon;
+          // Shorts borrows the Instagram-style reels glyph on both layouts.
+          const Icon = adminCalls ? Phone : shortsTab ? ReelsIcon : item.icon;
+          const DesktopIcon = shortsTab ? ReelsIcon : item.desktopIcon;
           const className = `relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition md:flex-row md:justify-center md:gap-2 md:rounded-full md:px-3 md:py-2 md:text-[10.5px] ${
                 item.center ? "-mt-5 md:mt-0" : ""
               } ${
@@ -272,6 +274,34 @@ export function BottomNav() {
       </motion.nav>
 
     </div>
+  );
+}
+
+/**
+ * Reels glyph: a rounded clapperboard frame with the play triangle, matching the
+ * short-video tab on Instagram. Drawn locally so it sits on the same 24px grid
+ * and stroke weight as the lucide icons around it.
+ */
+function ReelsIcon({ className, strokeWidth = 2 }: { className?: string; strokeWidth?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect x="2.75" y="2.75" width="18.5" height="18.5" rx="5.5" />
+      <path d="M2.75 8.75h18.5" />
+      <path d="M8.2 2.95 6.1 8.75" />
+      <path d="M14.2 2.95 12.1 8.75" />
+      <path d="M20.1 2.95 18 8.75" />
+      <path d="M10.2 12.5 15.2 15.5 10.2 18.5Z" />
+    </svg>
   );
 }
 
