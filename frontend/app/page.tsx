@@ -8,6 +8,7 @@ import {
   ArrowRight,
   CarFront,
   Handshake,
+  CirclePlus,
   Headphones,
   MapPin,
   Search,
@@ -17,6 +18,7 @@ import {
 import { CarCard } from "@/components/car-card";
 import { FavoriteButton } from "@/components/favorite-button";
 import { MoreFiltersPanel } from "@/components/more-filters";
+import { SellContactSheet } from "@/components/sell-contact-sheet";
 import { CarCardSkeleton, FeaturedSkeleton } from "@/components/car-skeleton";
 import { cachedFeed, feedKey, prefetchSoon, prefetchVehicle, put } from "@/lib/prefetch";
 import { Logo } from "@/components/logo";
@@ -58,6 +60,8 @@ export default function HomePage() {
   const [offline, setOffline] = useState(false);
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [sellOpen, setSellOpen] = useState(false);
+  const isAdmin = user?.role === "admin";
   const [heroIdx, setHeroIdx] = useState(0);
   const reduceMotion = useReducedMotion();
 
@@ -281,7 +285,7 @@ export default function HomePage() {
         </form>
 
         {/* Quick categories are a phone affordance; tablet and desktop drop them. */}
-        <div className="mt-3 grid grid-cols-3 gap-1.5 md:hidden">
+        <div className="mt-3 grid grid-cols-4 gap-1.5 md:hidden">
           {categories.map((c) => {
             const Icon = c.icon;
             return (
@@ -297,6 +301,26 @@ export default function HomePage() {
               </Link>
             );
           })}
+          {/* Buyers have no listings of their own: the tile reaches the team
+              instead of opening the sell form. */}
+          {isAdmin ? (
+            <Link
+              href="/sell"
+              className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white px-1 py-2 text-ink transition active:scale-[0.98]"
+            >
+              <CirclePlus className="size-5" strokeWidth={1.9} />
+              <span className="text-center text-[9px] font-bold leading-tight">{t("home.sellCar")}</span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSellOpen(true)}
+              className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white px-1 py-2 text-ink transition active:scale-[0.98]"
+            >
+              <CirclePlus className="size-5" strokeWidth={1.9} />
+              <span className="text-center text-[9px] font-bold leading-tight">{t("home.sellCar")}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -472,13 +496,25 @@ export default function HomePage() {
               <p className="text-[14px] font-extrabold leading-tight md:text-[16px]">{t("home.sellTitle")}</p>
               <p className="mt-0.5 truncate text-[10.5px] text-white/65 md:text-[12px]">{t("home.sellSubtitle")}</p>
             </div>
-            <Link href="/sell" className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[10.5px] font-bold text-ink md:h-9 md:px-4 md:text-[11.5px]">
-              {t("home.postCar")} <ArrowRight className="size-3" />
-            </Link>
+            {isAdmin ? (
+              <Link href="/sell" className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[10.5px] font-bold text-ink md:h-9 md:px-4 md:text-[11.5px]">
+                {t("home.postCar")} <ArrowRight className="size-3" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSellOpen(true)}
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[10.5px] font-bold text-ink md:h-9 md:px-4 md:text-[11.5px]"
+              >
+                {t("home.postCar")} <ArrowRight className="size-3" />
+              </button>
+            )}
           </div>
         </section>
         </section>
       </div>
+
+      <SellContactSheet open={sellOpen} onClose={() => setSellOpen(false)} />
     </main>
   );
 }
