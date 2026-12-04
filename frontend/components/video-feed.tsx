@@ -88,7 +88,7 @@ export function VideoFeed() {
                     allowFullScreen
                     className="absolute inset-0 h-full w-full"
                   />
-                ) : (
+                ) : video.platform === "x" ? (
                   <a
                     href={video.url}
                     target="_blank"
@@ -100,6 +100,14 @@ export function VideoFeed() {
                       {t("videos.openOn", { platform: VIDEO_PLATFORMS[video.platform] ?? "site" })}
                     </span>
                   </a>
+                ) : (
+                  // Short links are resolved to their post, so a clip without a
+                  // player belongs to a private or removed post: never send the
+                  // buyer off the site for TikTok, Instagram or the rest.
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-white/70">
+                    <Play className="size-8" />
+                    <span className="text-[11px] font-semibold leading-snug">{t("videos.unavailable")}</span>
+                  </div>
                 )}
               </div>
               <div className="flex items-center gap-2 px-3 py-2.5">
