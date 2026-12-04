@@ -826,29 +826,16 @@ type I18nContextValue = {
 
 const I18nContext = createContext<I18nContextValue | null>(null);
 
-/** French and Kiswahili browsers start in their own language; everyone else gets English. */
-function detectBrowserLanguage(): LanguageCode {
-  if (typeof navigator === "undefined") return "en";
-  const tags = navigator.languages?.length ? navigator.languages : [navigator.language || ""];
-  for (const tag of tags) {
-    const base = tag.toLowerCase().split("-")[0];
-    if (base === "fr") return "fr";
-    if (base === "sw") return "sw";
-  }
-  return "en";
-}
-
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  // English is the server and first-render default; the saved choice or the
-  // browser language is applied after mount so hydration stays consistent.
+  // English is the server and first-render default. Only a language the user
+  // picked themselves is applied after mount, so a browser or in-app browser
+  // that happens to prefer French never changes the app on its own.
   const [language, setLanguageState] = useState<LanguageCode>("en");
 
   useEffect(() => {
     const saved = window.localStorage.getItem(LANGUAGE_KEY);
     if (saved && LANGUAGES.some((l) => l.code === saved)) {
       setLanguageState(saved as LanguageCode);
-    } else {
-      setLanguageState(detectBrowserLanguage());
     }
   }, []);
 
