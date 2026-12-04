@@ -55,6 +55,15 @@ const adminDestinations = [
   { href: "/account", label: "Account", hint: "Your profile", icon: User },
 ];
 
+// Desktop-only shortcuts to the admin pages that matter most. They sit in the
+// top bar with icons and labels on hover; mobile keeps the single gear menu.
+const adminBarLinks = [
+  { href: "/admin", label: "Admin dashboard", icon: LayoutDashboard },
+  { href: "/admin/calls", label: "Calls & chats", icon: Phone },
+  { href: "/admin/vercel-monitor", label: "Vercel monitor", icon: Activity },
+  { href: "/admin/messages", label: "Messages & contact", icon: MessageCircle },
+];
+
 // How long the page has to stand still before the bar slides back in.
 const REST_DELAY = 300;
 // Ignore the tiny scroll jitter a trackpad produces mid-gesture.
@@ -156,7 +165,8 @@ export function BottomNav() {
           dark ? "border-white/15 bg-ink/65" : "border-white/50 bg-white/60"
         }`}
       >
-        <div className="grid grid-cols-5 md:mx-auto md:max-w-[560px] md:gap-2">
+        <div className="md:mx-auto md:flex md:max-w-[900px] md:items-center md:gap-2">
+          <div className="grid grid-cols-5 md:flex md:min-w-0 md:flex-1 md:items-center md:justify-center md:gap-1">
         {items.map((item) => {
           const isActive = active(item.href);
           const Icon = item.icon;
@@ -211,9 +221,35 @@ export function BottomNav() {
             </Link>
           );
         })}
-        </div>
-        <div className="absolute right-4 top-1/2 hidden -translate-y-1/2 md:block">
-          <CurrencySelect dark={dark} />
+          </div>
+          {desktop && user?.role === "admin" && (
+            <div className="hidden shrink-0 items-center gap-0.5 border-l border-ink/10 pl-2 lg:flex">
+              {adminBarLinks.map((link) => {
+                const Icon = link.icon;
+                const isActive = link.href === "/admin" ? pathname === "/admin" : pathname.startsWith(link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-label={link.label}
+                    title={link.label}
+                    className={`grid size-8 place-items-center rounded-full transition ${
+                      dark
+                        ? "text-white/70 hover:bg-white/15"
+                        : isActive
+                          ? "bg-ink/10 text-ink"
+                          : "text-ink/55 hover:bg-black/[0.05]"
+                    }`}
+                  >
+                    <Icon className="size-[17px]" strokeWidth={2} />
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+          <div className="hidden shrink-0 md:block">
+            <CurrencySelect dark={dark} />
+          </div>
         </div>
       </motion.nav>
 
