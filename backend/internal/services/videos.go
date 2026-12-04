@@ -50,8 +50,9 @@ func (s *Service) ListVideos(ctx context.Context) ([]models.Video, error) {
 }
 
 // CreateVideo keeps only the link: nothing is downloaded or re-hosted, so the
-// video stays on YouTube, TikTok, Instagram and so on.
-func (s *Service) CreateVideo(ctx context.Context, title, rawURL string, adminID primitive.ObjectID) (*models.Video, error) {
+// video stays on YouTube, TikTok, Instagram and so on. An optional playback URL
+// points at a direct video file the browser can play and auto-advance from.
+func (s *Service) CreateVideo(ctx context.Context, title, rawURL, playbackURL string, adminID primitive.ObjectID) (*models.Video, error) {
 	link, platform, err := cleanVideoLink(rawURL)
 	if err != nil {
 		return nil, err
@@ -70,7 +71,20 @@ func (s *Service) CreateVideo(ctx context.Context, title, rawURL string, adminID
 	if title == "" {
 		title = platformLabels[platform]
 	}
-	video := &models.Video{Title: title, URL: link, Platform: platform, AddedBy: adminID}
+	// The playback URL is optional. When present it must be a real http(s) link
+	// to a video file; nothing is downloaded, only the link is stored.
+	playbackURL = strings.TrimSpace(playbackURL)
+	if playbackURL != "" {
+		if !strings.Contains(playbackURL, "://") {
+			playbackURL = "https://" + playbackURL
+		}
+		parsed, err := url.Parse(playbackURL)
+		if err != nil || parsed.Host == "" || (parsed.Scheme != "https" && parsed.Scheme != "http") {
+			return nil, ErrInvalid
+		}
+		playbackURL = parsed.String()
+	}
+	video := &models.Video{Title: title, URL: link, PlaybackURL: playbackURL, Platform: platform, AddedBy: adminID}
 	return s.Store.CreateVideo(ctx, video)
 }
 

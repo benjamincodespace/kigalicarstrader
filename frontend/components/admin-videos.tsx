@@ -14,6 +14,7 @@ export function AdminVideos() {
   const [listLoading, setListLoading] = useState(true);
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState("");
+  const [playbackUrl, setPlaybackUrl] = useState("");
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
   const [removing, setRemoving] = useState("");
@@ -43,10 +44,11 @@ export function AdminVideos() {
     setAdding(true);
     setError("");
     try {
-      const { data } = await api.addVideo(link, title.trim());
+      const { data } = await api.addVideo(link, title.trim(), playbackUrl.trim());
       setVideos((prev) => [data, ...prev]);
       setUrl("");
       setTitle("");
+      setPlaybackUrl("");
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -103,6 +105,10 @@ export function AdminVideos() {
             Paste an Instagram reel or post link. Only Instagram is accepted — only the link is saved and the video
             plays on Instagram&apos;s own player inside the app.
           </p>
+          <p className="mt-1 text-[10.5px] leading-snug text-ink/55">
+            Optional: a direct video link (e.g. a Cloudinary .mp4 URL). When present the clip plays in the app&apos;s own
+            player, so it auto-plays muted and jumps to the next clip when it finishes.
+          </p>
 
           <form
             onSubmit={(e) => {
@@ -124,6 +130,14 @@ export function AdminVideos() {
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Title (optional)"
               maxLength={120}
+              className="h-11 w-full rounded-xl bg-[#F5F5F6] px-3 text-[12px] outline-none placeholder:text-ink/35"
+            />
+            <input
+              value={playbackUrl}
+              onChange={(e) => setPlaybackUrl(e.target.value)}
+              placeholder="Direct video link (optional, for auto-play / auto-next)"
+              inputMode="url"
+              autoComplete="off"
               className="h-11 w-full rounded-xl bg-[#F5F5F6] px-3 text-[12px] outline-none placeholder:text-ink/35"
             />
             <button
@@ -193,6 +207,11 @@ export function AdminVideos() {
                       <p className="mt-0.5 truncate text-[10px] text-ink/45">
                         {VIDEO_PLATFORMS[video.platform] ?? video.platform} · {video.url}
                       </p>
+                      {video.playbackUrl ? (
+                        <p className="mt-0.5 truncate text-[10px] font-semibold text-emerald-600">
+                          Auto-play link set
+                        </p>
+                      ) : null}
                     </div>
                     <a
                       href={video.url}

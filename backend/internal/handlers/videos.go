@@ -21,14 +21,15 @@ func (h *Handler) Videos(c *gin.Context) {
 // Only the link is stored, never the video file.
 func (h *Handler) CreateVideo(c *gin.Context) {
 	var in struct {
-		Title string `json:"title"`
-		URL   string `json:"url"`
+		Title       string `json:"title"`
+		URL         string `json:"url"`
+		PlaybackURL string `json:"playbackUrl"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
 		utils.InvalidInput(c, "Paste a video link")
 		return
 	}
-	video, err := h.Svc.CreateVideo(c.Request.Context(), in.Title, in.URL, currentUser(c))
+	video, err := h.Svc.CreateVideo(c.Request.Context(), in.Title, in.URL, in.PlaybackURL, currentUser(c))
 	if err != nil {
 		fail(c, err)
 		return

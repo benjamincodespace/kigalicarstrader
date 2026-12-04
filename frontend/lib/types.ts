@@ -37,6 +37,7 @@ export interface Video {
   id: string;
   title: string;
   url: string;
+  playbackUrl?: string;
   platform: "youtube" | "tiktok" | "instagram" | "facebook" | "x" | "vimeo" | string;
   createdAt: string;
 }
