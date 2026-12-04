@@ -27,6 +27,14 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
+    /* Scrollbars are hidden everywhere; scrolling itself still works. */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  ::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
   }
   body {
     background: oklch(0.92 0.002 265);

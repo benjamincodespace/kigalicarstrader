@@ -1,0 +1,454 @@
+package services
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"hash/fnv"
+	"io"
+	"log"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+	"unicode"
+	"unicode/utf8"
+)
+
+// ListingDraft is what the AI reads out of a pasted car advert. Zero values mean
+// "not mentioned", so the admin can still fill the rest by hand.
+type ListingDraft struct {
+	Make         string `json:"make"`
+	Model        string `json:"model"`
+	Year         int    `json:"year"`
+	Condition    string `json:"condition"`
+	Fuel         string `json:"fuel"`
+	Transmission string `json:"transmission"`
+	MileageKm    int    `json:"mileageKm"`
+	PriceRwf     int64  `json:"priceRwf"`
+	Location     string `json:"location"`
+	Description  string `json:"description"`
+}
+
+const listingPrompt = `You convert a car advert (often written in Kinyarwanda, English or French) into JSON for a car marketplace in Kigali, Rwanda.
+Reply with JSON only, no markdown, using exactly these keys:
+{"make":"","model":"","year":0,"condition":"used","fuel":"","transmission":"","mileageKm":0,"priceRwf":0,"location":"Kigali","description":""}
+
+Rules:
+- make: the brand alone (e.g. "Toyota"). model: the model alone (e.g. "Prius", "RAV4", "Honda Civic" written as make "Honda", model "Civic").
+- year: 4-digit year, or 0 when the text has none.
+- condition: "new" only when the text says brand new / zero km / nshya; otherwise "used".
+- fuel: one of "Petrol", "Diesel", "Hybrid", "Electric", or "" when unknown.
+- transmission: "Automatic", "Manual", or "" when unknown.
+- mileageKm: number of kilometres, 0 when unknown.
+- priceRwf: the asking price in Rwandan francs as an integer. "10,5M" or "10.5M" means 10500000. "5M" means 5000000. Ignore currency symbols in other currencies and 0 when no price is given.
+- location: where the car is, default "Kigali".
+- description: at most 240 characters of plain English. Use only facts present in the text; if the text gives no description of the car, write one short factual sentence (make, model, year, fuel, transmission, condition). Never invent mileage, features, price or documents that were not mentioned.`
+
+// GeminiError is a reply Google refused, kept small enough to show the admin:
+// the model and status explain a wrong GEMINI_MODEL without exposing the key.
+type GeminiError struct {
+	Status int
+	Model  string
+	Detail string
+}
+
+func (e *GeminiError) Error() string {
+	return fmt.Sprintf("gemini %s (%d): %s", e.Model, e.Status, e.Detail)
+}
+
+// Unavailable reports a wrong or retired model name. That is worth trying on the
+// next known model, but never worth sending twice to the same one.
+func (e *GeminiError) Unavailable() bool {
+	if e.Status == http.StatusNotFound {
+		return true
+	}
+	if e.Status != http.StatusBadRequest {
+		return false
+	}
+	detail := strings.ToLower(e.Detail)
+	mentionsModel := strings.Contains(detail, "model")
+	return mentionsModel && (strings.Contains(detail, "not found") ||
+		strings.Contains(detail, "not supported") ||
+		strings.Contains(detail, "unsupported") ||
+		strings.Contains(detail, "does not exist"))
+}
+
+// requestTimeout stays below the limit of the proxy in front of the API (Vercel
+// cuts a slow rewrite), so a slow model becomes a JSON error the form can
+// explain instead of a dropped connection the browser cannot read.
+const requestTimeout = 12 * time.Second
+
+// modelCandidates is the configured model first, then current fast models as a
+// safety net for a retired or mistyped GEMINI_MODEL.
+func (s *Service) modelCandidates() []string {
+	models := []string{strings.TrimSpace(s.Cfg.GeminiModel), "gemini-3.5-flash-lite", "gemini-2.5-flash"}
+	seen := make(map[string]bool, len(models))
+	out := make([]string, 0, len(models))
+	for _, model := range models {
+		if model == "" || seen[model] {
+			continue
+		}
+		seen[model] = true
+		out = append(out, model)
+	}
+	return out
+}
+
+// ParseListingDraft asks Gemini to read an advert into the Add-a-car fields.
+func (s *Service) ParseListingDraft(ctx context.Context, text string) (*ListingDraft, error) {
+	if s.Cfg.GeminiAPIKey == "" {
+		return nil, ErrDisabled
+	}
+	text = strings.TrimSpace(text)
+	// Reject junk here, before a single Gemini request is spent on it.
+	if !looksLikeCarAdvert(text) {
+		return nil, ErrNotAdvert
+	}
+	// Longer text only costs quota and rarely adds a usable field.
+	if utf8.RuneCountInString(text) > 2000 {
+		text = string([]rune(text)[:2000])
+	}
+
+	// Pasting the same advert twice must not spend quota twice.
+	key := draftCacheKey(text)
+	if draft, ok := cachedDraft(key); ok {
+		return draft, nil
+	}
+
+	var lastErr error
+	for _, model := range s.modelCandidates() {
+		draft, err := s.generateDraft(ctx, model, text)
+		if err == nil {
+			storeDraft(key, draft)
+			return draft, nil
+		}
+		lastErr = err
+		var gerr *GeminiError
+		if !errors.As(err, &gerr) || !gerr.Unavailable() {
+			break
+		}
+		log.Printf("ai: model %s is unavailable, trying the next one: %v", model, err)
+	}
+	if errors.Is(lastErr, context.DeadlineExceeded) || errors.Is(lastErr, ErrTimeout) {
+		return nil, ErrTimeout
+	}
+	return nil, lastErr
+}
+
+// generateDraft is one Gemini call. It never retries: a failed attempt returns
+// the error so the handler can explain it instead of quietly spending again.
+func (s *Service) generateDraft(ctx context.Context, model, text string) (*ListingDraft, error) {
+	payload := map[string]any{
+		"contents": []map[string]any{
+			{
+				"role": "user",
+				"parts": []map[string]string{
+					{"text": listingPrompt + "\n\nAdvert:\n" + text},
+				},
+			},
+		},
+		"generationConfig": map[string]any{
+			"temperature":      0.2,
+			"responseMimeType": "application/json",
+			"maxOutputTokens":  600,
+		},
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
+	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent", model)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	// The key travels in a header, so it never appears in a URL or access log.
+	req.Header.Set("x-goog-api-key", s.Cfg.GeminiAPIKey)
+
+	client := &http.Client{Timeout: requestTimeout}
+	res, err := client.Do(req)
+	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) {
+			return nil, ErrTimeout
+		}
+		return nil, err
+	}
+	defer res.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	if res.StatusCode >= 300 {
+		log.Printf("ai: gemini %s answered %s: %s", model, res.Status, truncateForLog(string(raw)))
+		return nil, &GeminiError{Status: res.StatusCode, Model: model, Detail: googleDetail(raw)}
+	}
+
+	var reply struct {
+		Candidates []struct {
+			Content struct {
+				Parts []struct {
+					Text string `json:"text"`
+				} `json:"parts"`
+			} `json:"content"`
+		} `json:"candidates"`
+	}
+	if err := json.Unmarshal(raw, &reply); err != nil {
+		return nil, err
+	}
+	if len(reply.Candidates) == 0 || len(reply.Candidates[0].Content.Parts) == 0 {
+		return nil, ErrInvalid
+	}
+
+	var draft ListingDraft
+	if err := json.Unmarshal([]byte(stripJSONFence(reply.Candidates[0].Content.Parts[0].Text)), &draft); err != nil {
+		return nil, ErrInvalid
+	}
+	clean := cleanDraft(draft)
+	// Nothing usable came back: treat the text as "not a car advert" instead of
+	// nudging the admin to send it again and spend more quota.
+	if clean.Make == "" && clean.Model == "" && clean.Year == 0 && clean.PriceRwf == 0 {
+		return nil, ErrNotAdvert
+	}
+	return clean, nil
+}
+
+// googleDetail pulls Google's own message out of an error reply so the admin
+// sees why the call failed (bad key, quota, wrong model) instead of "failed".
+func googleDetail(raw []byte) string {
+	var payload struct {
+		Error struct {
+			Message string `json:"message"`
+			Status  string `json:"status"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(raw, &payload); err == nil && strings.TrimSpace(payload.Error.Message) != "" {
+		return truncateRunes(strings.TrimSpace(payload.Error.Message), 180)
+	}
+	return "unexpected reply from Gemini"
+}
+
+func truncateRunes(text string, limit int) string {
+	if utf8.RuneCountInString(text) <= limit {
+		return text
+	}
+	return string([]rune(text)[:limit])
+}
+
+func truncateForLog(text string) string {
+	return truncateRunes(strings.ReplaceAll(text, "\n", " "), 400)
+}
+
+// The draft cache keeps a repeated paste from costing a second Gemini request.
+// It is small, short lived and in-process, which is all this needs: a spammer
+// still hits the rate limit, and the cache only helps the honest repeat.
+const (
+	draftCacheTTL = 10 * time.Minute
+	draftCacheMax = 200
+)
+
+type draftCacheEntry struct {
+	draft ListingDraft
+	at    time.Time
+}
+
+var draftCache = struct {
+	sync.Mutex
+	items map[string]draftCacheEntry
+}{items: make(map[string]draftCacheEntry)}
+
+func draftCacheKey(text string) string {
+	normalised := strings.ToLower(strings.Join(strings.Fields(text), " "))
+	hash := fnv.New64a()
+	_, _ = hash.Write([]byte(normalised))
+	return strconv.FormatUint(hash.Sum64(), 16)
+}
+
+func cachedDraft(key string) (*ListingDraft, bool) {
+	draftCache.Lock()
+	defer draftCache.Unlock()
+	entry, ok := draftCache.items[key]
+	if !ok || time.Since(entry.at) > draftCacheTTL {
+		return nil, false
+	}
+	draft := entry.draft
+	return &draft, true
+}
+
+func storeDraft(key string, draft *ListingDraft) {
+	draftCache.Lock()
+	defer draftCache.Unlock()
+	if len(draftCache.items) >= draftCacheMax {
+		for k, entry := range draftCache.items {
+			if time.Since(entry.at) > draftCacheTTL {
+				delete(draftCache.items, k)
+			}
+		}
+		if len(draftCache.items) >= draftCacheMax {
+			draftCache.items = make(map[string]draftCacheEntry)
+		}
+	}
+	draftCache.items[key] = draftCacheEntry{draft: *draft, at: time.Now()}
+}
+
+// stripJSONFence removes a ```json wrapper some models add despite the request.
+func stripJSONFence(text string) string {
+	text = strings.TrimSpace(text)
+	text = strings.TrimPrefix(text, "```json")
+	text = strings.TrimPrefix(text, "```")
+	text = strings.TrimSuffix(text, "```")
+	return strings.TrimSpace(text)
+}
+
+// cleanDraft keeps only values the marketplace accepts, so a strange model reply
+// can never publish nonsense.
+func cleanDraft(d ListingDraft) *ListingDraft {
+	out := &ListingDraft{
+		Make:         strings.TrimSpace(d.Make),
+		Model:        strings.TrimSpace(d.Model),
+		Year:         d.Year,
+		Condition:    strings.ToLower(strings.TrimSpace(d.Condition)),
+		Fuel:         canonicalVehicleValue(d.Fuel, []string{"Petrol", "Diesel", "Hybrid", "Electric"}),
+		Transmission: canonicalVehicleValue(d.Transmission, []string{"Automatic", "Manual"}),
+		MileageKm:    d.MileageKm,
+		PriceRwf:     d.PriceRwf,
+		Location:     strings.TrimSpace(d.Location),
+		Description:  strings.TrimSpace(d.Description),
+	}
+	if len([]rune(out.Make)) > 40 {
+		out.Make = string([]rune(out.Make)[:40])
+	}
+	if len([]rune(out.Model)) > 60 {
+		out.Model = string([]rune(out.Model)[:60])
+	}
+	if out.Year != 0 && (out.Year < 1950 || out.Year > 2100) {
+		out.Year = 0
+	}
+	if out.Condition != "new" && out.Condition != "used" {
+		out.Condition = "used"
+	}
+	if out.MileageKm < 0 || out.MileageKm > 2_000_000 {
+		out.MileageKm = 0
+	}
+	if out.PriceRwf < 0 || out.PriceRwf > 10_000_000_000 {
+		out.PriceRwf = 0
+	}
+	if out.Location == "" || len([]rune(out.Location)) > 60 {
+		out.Location = "Kigali"
+	}
+	if utf8.RuneCountInString(out.Description) > 280 {
+		out.Description = string([]rune(out.Description)[:280])
+	}
+	if out.Description == "" {
+		out.Description = fallbackDescription(out)
+	}
+	return out
+}
+
+// canonicalVehicleValue matches a reply value case-insensitively to the list the
+// marketplace stores, or returns "".
+func canonicalVehicleValue(value string, allowed []string) string {
+	value = strings.TrimSpace(value)
+	for _, option := range allowed {
+		if strings.EqualFold(value, option) {
+			return option
+		}
+	}
+	return ""
+}
+
+// fallbackDescription writes the short description the admin asked for when the
+// advert text carries none.
+func fallbackDescription(d *ListingDraft) string {
+	bits := make([]string, 0, 6)
+	if d.Year > 0 {
+		bits = append(bits, fmt.Sprint(d.Year))
+	}
+	if d.Make != "" || d.Model != "" {
+		bits = append(bits, strings.TrimSpace(d.Make+" "+d.Model))
+	}
+	if d.Fuel != "" {
+		bits = append(bits, d.Fuel)
+	}
+	if d.Transmission != "" {
+		bits = append(bits, d.Transmission)
+	}
+	if d.Condition == "new" {
+		bits = append(bits, "brand new")
+	}
+	if len(bits) == 0 {
+		return "Car for sale in Kigali. Contact the team for details."
+	}
+	return strings.Join(bits, " · ") + ". Available now in Kigali."
+}
+
+// advertKeywords are the words a car advert almost always contains, in the
+// languages sellers use here. They are checked locally so junk never reaches
+// Gemini.
+var advertKeywords = []string{
+	"toyota", "nissan", "suzuki", "volkswagen", "vw", "mitsubishi", "kia", "byd", "honda",
+	"hyundai", "mazda", "mercedes", "bmw", "land rover", "range rover", "foton", "changan",
+	"leapmotor", "ford", "peugeot", "renault", "isuzu", "subaru", "daihatsu", "lexus",
+	"audi", "jeep", "chevrolet", "opel", "fiat", "volvo", "car", "auto", "vehicle",
+	"imodoka", "modoka", "ikinyabiziga", "mutuka", "gari", "voiture", "moteur", "mashini",
+	"brand", "model", "year", "fuel", "price", "transmission", "mileage", "hybrid",
+	"petrol", "diesel", "automatic", "manual", "km", "cc",
+}
+
+// looksLikeCarAdvert is a cheap local gate: enough letters to be prose, plus a
+// car brand/keyword or a 4-digit year. It cannot be perfect, but it stops links,
+// code, emoji-only messages and other junk from using the API.
+func looksLikeCarAdvert(text string) bool {
+	runes := []rune(strings.TrimSpace(text))
+	if len(runes) < 15 || len(runes) > 4000 {
+		return len(runes) > 4000 // let the caller trim a long, real advert
+	}
+	letters, digits := 0, 0
+	for _, r := range runes {
+		switch {
+		case unicode.IsLetter(r):
+			letters++
+		case unicode.IsDigit(r):
+			digits++
+		}
+	}
+	if letters < 8 {
+		return false
+	}
+
+	lower := strings.ToLower(text)
+	// A bare URL is not an advert.
+	if strings.Contains(lower, "http://") || strings.Contains(lower, "https://") {
+		if letters < 40 {
+			return false
+		}
+	}
+	for _, keyword := range advertKeywords {
+		if strings.Contains(lower, keyword) {
+			return true
+		}
+	}
+	return digits > 0 && hasYear(lower)
+}
+
+// hasYear reports whether the text contains a likely model year (19xx/20xx).
+func hasYear(text string) bool {
+	for i := 0; i+3 < len(text); i++ {
+		if (text[i] == '1' && text[i+1] == '9') || (text[i] == '2' && text[i+1] == '0') {
+			c := 0
+			for j := i; j < i+4 && j < len(text); j++ {
+				if text[j] >= '0' && text[j] <= '9' {
+					c++
+				}
+			}
+			if c == 4 {
+				return true
+			}
+		}
+	}
+	return false
+}

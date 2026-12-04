@@ -12,6 +12,7 @@ interface AuthState {
   refresh: () => Promise<void>;
   signIn: (phone: string, password: string) => Promise<PublicUser>;
   signUp: (name: string, phone: string, password: string) => Promise<PublicUser>;
+  registerAdmin: (name: string, phone: string, password: string, superKey: string) => Promise<PublicUser>;
   signOut: () => Promise<void>;
   unread: { notifications: number };
   refreshUnread: () => Promise<void>;
@@ -133,6 +134,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return data.user;
   }, [refreshUnread]);
 
+  const registerAdmin = useCallback(
+    async (name: string, phone: string, password: string, superKey: string) => {
+      const { data } = await api.registerAdmin({ name, phone, password, superKey });
+      if (data.token) setSessionToken(data.token);
+      cacheUser(data.user);
+      setUser(data.user);
+      void refreshUnread();
+      return data.user;
+    },
+    [refreshUnread],
+  );
+
   const signOut = useCallback(async () => {
     await api.logout().catch(() => undefined);
     clearSessionToken();
@@ -141,8 +154,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, refresh, signIn, signUp, signOut, unread, refreshUnread }),
-    [user, loading, refresh, signIn, signUp, signOut, unread, refreshUnread],
+    () => ({ user, loading, refresh, signIn, signUp, registerAdmin, signOut, unread, refreshUnread }),
+    [user, loading, refresh, signIn, signUp, registerAdmin, signOut, unread, refreshUnread],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

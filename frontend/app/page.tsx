@@ -49,7 +49,7 @@ const trust: { key: MessageKey; icon: typeof ShieldCheck }[] = [
 
 export default function HomePage() {
   const { user } = useAuth();
-  const { format } = useCurrency();
+  const { formatPrice } = useCurrency();
   const { t } = useI18n();
   const router = useRouter();
   // Coming back from a car page renders the feed from memory instead of
@@ -334,12 +334,12 @@ export default function HomePage() {
             onPointerLeave={(e) => {
               if (e.pointerType === "mouse") setPaused(false);
             }}
-            className="mt-3 flex overflow-hidden rounded-2xl bg-white text-ink max-md:gap-0 max-md:p-0 md:mx-10 md:mt-4 md:gap-6 md:rounded-2xl md:p-5 lg:mx-12 lg:gap-8 lg:p-6"
+            className="mt-3 flex overflow-hidden rounded-2xl bg-white text-ink max-md:gap-0 max-md:p-0 md:mx-10 md:mt-4 md:min-h-[240px] md:rounded-2xl lg:mx-12 lg:min-h-[300px]"
           >
             {/* On phones the photo runs edge to edge in the card, so it fills
                 the full height beside the details; desktop keeps the fixed box. */}
             <div className="relative w-[52%] shrink-0 overflow-hidden bg-muted md:w-[48%] lg:w-[46%]">
-              <div className="absolute inset-0 overflow-hidden bg-muted md:relative md:inset-auto md:h-[230px] lg:h-[300px]">
+              <div className="absolute inset-0 overflow-hidden bg-muted">
                 <AnimatePresence initial={false}>
                   <motion.img
                     key={current.id}
@@ -353,7 +353,7 @@ export default function HomePage() {
                   />
                 </AnimatePresence>
               </div>
-              <div className="mt-1 flex items-center justify-center gap-1.5 max-md:absolute max-md:inset-x-0 max-md:bottom-2 max-md:z-10 max-md:mt-0">
+              <div className="absolute inset-x-0 bottom-2 z-10 flex items-center justify-center gap-1.5 md:bottom-3">
                 {showcase.map((car, i) => (
                   <button
                     key={car.id}
@@ -366,13 +366,13 @@ export default function HomePage() {
                       setSlide(i);
                     }}
                     className={`h-1.5 rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.45)] transition-all duration-500 ${
-                      i === slide % showcase.length ? "w-4 bg-ink max-md:bg-white" : "w-1.5 bg-ink/25 max-md:bg-white/55"
+                      i === slide % showcase.length ? "w-4 bg-white" : "w-1.5 bg-white/55"
                     }`}
                   />
                 ))}
               </div>
             </div>
-            <div className="flex min-w-0 flex-1 flex-col py-0.5 max-md:py-3 max-md:pl-3 max-md:pr-3">
+            <div className="flex min-w-0 flex-1 flex-col py-0.5 max-md:py-3 max-md:pl-3 max-md:pr-3 md:py-5 md:pl-6 md:pr-5 lg:py-6 lg:pl-8 lg:pr-6">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={current.id}
@@ -396,7 +396,7 @@ export default function HomePage() {
                     {[current.year, current.transmission, current.fuel].filter(Boolean).join(" • ")}
                   </p>
                   <p className="mt-2 text-[15.5px] font-extrabold tracking-[-0.02em] md:text-[18px] lg:text-[22px]">
-                    {format(current.priceRwf)}
+                    {formatPrice(current.priceRwf)}
                   </p>
                   <span className="mt-auto inline-flex h-8 items-center justify-center gap-1 rounded-full bg-ink text-[11px] font-semibold text-white md:h-10 md:text-[12px] lg:h-11 lg:self-start lg:px-6 lg:text-[12.5px]">
                     {t("home.viewDetails")} <ArrowRight className="size-3.5 md:size-4" />
@@ -411,7 +411,7 @@ export default function HomePage() {
       </section>
       )}
 
-      <div className="mt-7 md:mt-10 md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:px-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:px-12 2xl:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="mt-7 md:mt-10 md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:pl-0 md:pr-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:pl-0 lg:pr-12 2xl:grid-cols-[320px_minmax(0,1fr)]">
         {/* Frosted filter card pinned beside the feed on desktop and tablets;
             phones keep the bottom sheet. */}
         <aside className="hidden md:block">

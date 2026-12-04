@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"strings"
 	"time"
@@ -103,6 +104,28 @@ func (s *Service) CreateAccount(ctx context.Context, name, phone, password, role
 		return nil, err
 	}
 	return u, nil
+}
+
+// RegisterAdmin is the only public account-creation path. It requires the
+// ADMIN_SUPER_KEY held in the API environment, so a visitor cannot create an
+// administrator account on their own.
+func (s *Service) RegisterAdmin(ctx context.Context, name, phone, password, superKey string) (*Session, error) {
+	if s.Cfg.AdminSuperKey == "" {
+		return nil, ErrDisabled
+	}
+	if subtle.ConstantTimeCompare([]byte(strings.TrimSpace(superKey)), []byte(s.Cfg.AdminSuperKey)) != 1 {
+		return nil, ErrSuperKey
+	}
+
+	u, err := s.CreateAccount(ctx, name, phone, password, models.RoleAdmin)
+	if err != nil {
+		return nil, err
+	}
+	token, err := utils.SignToken(s.Cfg.JWTSecret, u.ID.Hex(), u.Role, utils.ScopeSession, s.Cfg.JWTTTL)
+	if err != nil {
+		return nil, err
+	}
+	return &Session{User: u.ToPublic(true), Token: token}, nil
 }
 
 func (s *Service) LogIn(ctx context.Context, phone, password string) (*Session, error) {

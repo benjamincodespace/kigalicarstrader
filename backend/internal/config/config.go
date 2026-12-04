@@ -31,9 +31,24 @@ type Config struct {
 	JWTTTL      time.Duration
 	WSTicketTTL time.Duration
 
+	// AdminSuperKey gates administrator registration. It exists only in the API
+	// environment; when it is empty, /auth/register is disabled.
+	AdminSuperKey string
+
 	CloudinaryCloudName string
 	CloudinaryAPIKey    string
 	CloudinaryAPISecret string
+
+	// Gemini reads a pasted car advert into the Add-a-car fields. The key never
+	// leaves the API; an empty key disables the helper.
+	GeminiAPIKey string
+	GeminiModel  string
+
+	// Vercel monitoring reads the live project through the Vercel REST API. The
+	// token stays in the API process; an empty token disables the monitor.
+	VercelToken     string
+	VercelProjectID string
+	VercelTeamID    string
 
 	FrontendURLs []string
 
@@ -59,9 +74,15 @@ func Load() (*Config, error) {
 		JWTSecret:           strings.TrimSpace(os.Getenv("JWT_SECRET")),
 		JWTTTL:              envHours("JWT_TTL_HOURS", 24*7*time.Hour),
 		WSTicketTTL:         envDuration("WS_TICKET_TTL_SECONDS", 60*time.Second),
+		AdminSuperKey:       strings.TrimSpace(os.Getenv("ADMIN_SUPER_KEY")),
 		CloudinaryCloudName: strings.TrimSpace(os.Getenv("CLOUDINARY_CLOUD_NAME")),
 		CloudinaryAPIKey:    strings.TrimSpace(os.Getenv("CLOUDINARY_API_KEY")),
 		CloudinaryAPISecret: strings.TrimSpace(os.Getenv("CLOUDINARY_API_SECRET")),
+		GeminiAPIKey:        strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
+		GeminiModel:         env("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+		VercelToken:         strings.TrimSpace(os.Getenv("VERCEL_API_TOKEN")),
+		VercelProjectID:     strings.TrimSpace(os.Getenv("VERCEL_PROJECT_ID")),
+		VercelTeamID:        strings.TrimSpace(os.Getenv("VERCEL_TEAM_ID")),
 		FrontendURLs:        splitList(env("FRONTEND_URL", "http://localhost:3000")),
 		TrustedProxies:      splitList(env("TRUSTED_PROXIES", "127.0.0.1,::1")),
 		MaxUploadBytes:      5 << 20, // 5 MiB per image, enforced by the signature policy
@@ -78,6 +99,11 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("missing or invalid configuration: %s", strings.Join(missing, ", "))
 	}
 	return cfg, nil
+}
+
+// VercelEnabled reports whether the monitoring page can reach Vercel.
+func (c *Config) VercelEnabled() bool {
+	return c.VercelToken != "" && c.VercelProjectID != ""
 }
 
 // CloudinaryEnabled reports whether image uploads can be signed.

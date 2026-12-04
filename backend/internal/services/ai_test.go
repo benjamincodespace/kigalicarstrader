@@ -1,0 +1,159 @@
+package services
+
+import (
+	"context"
+	"testing"
+
+	"github.com/kigalicarstrader/backend/internal/config"
+)
+
+func TestCleanDraftKeepsOnlyValidValues(t *testing.T) {
+	got := cleanDraft(ListingDraft{
+		Make:         " Toyota ",
+		Model:        "Prius",
+		Year:         2011,
+		Condition:    "USED",
+		Fuel:         "hybrid",
+		Transmission: "automatic",
+		MileageKm:    -5,
+		PriceRwf:     10_500_000,
+		Location:     "",
+	})
+
+	if got.Make != "Toyota" || got.Model != "Prius" {
+		t.Fatalf("make/model not cleaned: %+v", got)
+	}
+	if got.Fuel != "Hybrid" || got.Transmission != "Automatic" {
+		t.Fatalf("fuel/transmission not canonical: %+v", got)
+	}
+	if got.Condition != "used" {
+		t.Fatalf("condition = %q, want used", got.Condition)
+	}
+	if got.MileageKm != 0 {
+		t.Fatalf("negative mileage should reset, got %d", got.MileageKm)
+	}
+	if got.Location != "Kigali" {
+		t.Fatalf("location = %q, want Kigali", got.Location)
+	}
+	if got.Description == "" {
+		t.Fatal("a short description must be generated when the advert has none")
+	}
+}
+
+func TestCleanDraftDropsUnknownFields(t *testing.T) {
+	got := cleanDraft(ListingDraft{
+		Make:         "Toyota",
+		Model:        "RAV4",
+		Year:         1900,
+		Condition:    "something",
+		Fuel:         "Steam",
+		Transmission: "CVT-ish",
+		PriceRwf:     -1,
+	})
+
+	if got.Year != 0 {
+		t.Fatalf("out-of-range year should clear, got %d", got.Year)
+	}
+	if got.Condition != "used" {
+		t.Fatalf("unknown condition should default to used, got %q", got.Condition)
+	}
+	if got.Fuel != "" || got.Transmission != "" {
+		t.Fatalf("unknown fuel/transmission should be empty, got %+v", got)
+	}
+	if got.PriceRwf != 0 {
+		t.Fatalf("negative price should clear, got %d", got.PriceRwf)
+	}
+}
+
+func TestLooksLikeCarAdvert(t *testing.T) {
+	accept := []string{
+		"❌❌❌  Prius shya !!!❌❌❌\nBrand : Toyota Prius\nYear : 2011\nFuel : Hybrid\nTransmission : Automatic\nPrice: 10,5M",
+		"Imodoka nziza cyane igurishwa vuba, ariko ni ngombwa kugura",
+		"Prado 2011 muri Kigali igurishwa",
+	}
+	for _, text := range accept {
+		if !looksLikeCarAdvert(text) {
+			t.Fatalf("rejected a real advert: %q", text)
+		}
+	}
+
+	reject := []string{
+		"hello",
+		"https://example.com/some/link",
+		"1234 5678 9012 3456",
+		"🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥",
+		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa https://example.com",
+	}
+	for _, text := range reject {
+		if looksLikeCarAdvert(text) {
+			t.Fatalf("accepted junk: %q", text)
+		}
+	}
+}
+
+// Junk is refused before any Gemini call, so the configured key is never used.
+func TestParseListingDraftRejectsJunkWithoutCallingGemini(t *testing.T) {
+	svc := &Service{Cfg: &config.Config{GeminiAPIKey: "unused-key", GeminiModel: "gemini-2.5-flash"}}
+	if _, err := svc.ParseListingDraft(context.Background(), "hello there friend, how are you today"); err != ErrNotAdvert {
+		t.Fatalf("err = %v, want ErrNotAdvert", err)
+	}
+}
+
+func TestParseListingDraftDisabledWithoutKey(t *testing.T) {
+	svc := &Service{Cfg: &config.Config{}}
+	if _, err := svc.ParseListingDraft(context.Background(), "Toyota RAV4 2020 price 20M"); err != ErrDisabled {
+		t.Fatalf("err = %v, want ErrDisabled", err)
+	}
+}
+
+func TestDraftCacheReturnsStoredDraft(t *testing.T) {
+	key := draftCacheKey("Toyota RAV4 2020   Price 20M")
+	if _, ok := cachedDraft(key); ok {
+		t.Fatal("cache should start empty for this key")
+	}
+	storeDraft(key, &ListingDraft{Make: "Toyota", Model: "RAV4", Year: 2020})
+	got, ok := cachedDraft(key)
+	if !ok || got.Make != "Toyota" || got.Year != 2020 {
+		t.Fatalf("cached draft = %+v, ok = %v", got, ok)
+	}
+	// Whitespace and case do not matter: the same advert is the same key.
+	if draftCacheKey("toyota rav4 2020 price 20m") != key {
+		t.Fatal("normalised text should share a cache key")
+	}
+}
+
+func TestModelCandidatesSkipsDuplicateConfiguredModel(t *testing.T) {
+	svc := &Service{Cfg: &config.Config{GeminiModel: "gemini-3.5-flash-lite"}}
+	models := svc.modelCandidates()
+	if len(models) != 2 || models[0] != "gemini-3.5-flash-lite" || models[1] != "gemini-2.5-flash" {
+		t.Fatalf("models = %v", models)
+	}
+}
+
+func TestGeminiErrorUnavailable(t *testing.T) {
+	cases := []struct {
+		err  *GeminiError
+		want bool
+	}{
+		{&GeminiError{Status: 404, Detail: "model not found"}, true},
+		{&GeminiError{Status: 400, Detail: "The model models/gemini-x is not found for API version v1beta"}, true},
+		{&GeminiError{Status: 400, Detail: "API key not valid. Please pass a valid API key."}, false},
+		{&GeminiError{Status: 429, Detail: "quota exceeded"}, false},
+		{&GeminiError{Status: 500, Detail: "internal"}, false},
+	}
+	for _, tc := range cases {
+		if got := tc.err.Unavailable(); got != tc.want {
+			t.Fatalf("%+v Unavailable() = %v, want %v", tc.err, got, tc.want)
+		}
+	}
+}
+
+func TestGoogleDetail(t *testing.T) {
+	raw := []byte(`{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}`)
+	if got := googleDetail(raw); got != "API key not valid. Please pass a valid API key." {
+		t.Fatalf("detail = %q", got)
+	}
+	if got := googleDetail([]byte("<html>bad gateway</html>")); got == "" {
+		t.Fatal("expected a generic detail for a non-JSON reply")
+	}
+}

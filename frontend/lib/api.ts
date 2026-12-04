@@ -3,11 +3,22 @@ import type {
   AdminDashboardStats,
   AnalyticsOverview,
   CommentItem,
+  ContactEvent,
+  ContactStats,
+  VercelAnalytics,
+  VercelBuildLog,
+  VercelDeployment,
+  VercelDeploymentList,
+  VercelObservability,
+  VercelOverview,
+  VercelRuntimeLogs,
   Meta,
   NotificationItem,
   NotificationPreferences,
   PublicUser,
   SavedSearch,
+  SiteSettings,
+  ListingDraft,
   RatingSummary,
   CommentPage,
   DislikedVehicle,
@@ -81,6 +92,8 @@ export const api = {
   // auth
   signup: (input: { name: string; phone: string; password: string }) =>
     request<{ user: PublicUser; token: string }>("/auth/signup", { method: "POST", body: JSON.stringify(input) }),
+  registerAdmin: (input: { name: string; phone: string; password: string; superKey: string }) =>
+    request<{ user: PublicUser; token: string }>("/auth/register", { method: "POST", body: JSON.stringify(input) }),
   login: (input: { phone: string; password: string }) =>
     request<{ user: PublicUser; token: string }>("/auth/login", { method: "POST", body: JSON.stringify(input) }),
   logout: () => request<{ message: string }>("/auth/logout", { method: "POST" }),
@@ -108,9 +121,6 @@ export const api = {
   markSold: (id: string, sold: boolean) =>
     request<Vehicle>(`/vehicles/${id}/sold`, { method: "PATCH", body: JSON.stringify({ sold }) }),
   myVehicles: () => request<Vehicle[]>("/users/me/vehicles"),
-  recordContact: (id: string, channel: "call" | "whatsapp") =>
-    request<{ recorded: boolean }>(`/vehicles/${id}/contact`, { method: "POST", body: JSON.stringify({ channel }) }),
-
   // favorites
   favorites: () => request<Vehicle[]>("/favorites"),
   addFavorite: (vehicleId: string) => request<{ favorite: boolean }>(`/favorites/${vehicleId}`, { method: "POST" }),
@@ -146,6 +156,53 @@ export const api = {
   createSavedSearch: (name: string, params: Record<string, string>) =>
     request<SavedSearch>("/users/me/saved-searches", { method: "POST", body: JSON.stringify({ name, params }) }),
   deleteSavedSearch: (id: string) => request<void>(`/users/me/saved-searches/${id}`, { method: "DELETE" }),
+
+  // Any call or WhatsApp tap on the site, recorded for the admin tracker. A
+  // beacon survives the navigation to the dialler or WhatsApp, so the tap is
+  // not lost.
+  trackContact: (channel: "call" | "whatsapp", path: string, vehicleId?: string) => {
+    const body = JSON.stringify({ channel, path, vehicleId });
+    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+      navigator.sendBeacon("/api/v1/contact-events", new Blob([body], { type: "application/json" }));
+      return Promise.resolve({ data: { recorded: true } });
+    }
+    return request<{ recorded: boolean }>("/contact-events", { method: "POST", body });
+  },
+  contactEvents: (limit = 100) =>
+    request<{ items: ContactEvent[]; stats: ContactStats }>(`/admin/contact-events?limit=${limit}`),
+
+  // Vercel monitoring (admin only). Every call is a live read of the Vercel
+  // REST API through the Go backend; a manual refresh passes fresh=1.
+  vercelOverview: (fresh = false) =>
+    request<VercelOverview>(`/admin/vercel/overview${fresh ? "?fresh=1" : ""}`),
+  vercelDeployments: (params: Record<string, string | number | undefined> = {}, fresh = false) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== "") qs.set(key, String(value));
+    });
+    if (fresh) qs.set("fresh", "1");
+    return request<VercelDeploymentList>(`/admin/vercel/deployments${qs.size ? `?${qs}` : ""}`);
+  },
+  vercelDeployment: (id: string, fresh = false) =>
+    request<VercelDeployment>(`/admin/vercel/deployments/${encodeURIComponent(id)}${fresh ? "?fresh=1" : ""}`),
+  vercelBuildLogs: (id: string, fresh = false) =>
+    request<VercelBuildLog>(`/admin/vercel/deployments/${encodeURIComponent(id)}/logs${fresh ? "?fresh=1" : ""}`),
+  vercelRuntimeLogs: (deploymentId: string, fresh = false) =>
+    request<VercelRuntimeLogs>(
+      `/admin/vercel/runtime-logs?deploymentId=${encodeURIComponent(deploymentId)}${fresh ? "&fresh=1" : ""}`,
+    ),
+  vercelAnalytics: (days = 7, fresh = false) =>
+    request<VercelAnalytics>(`/admin/vercel/analytics?days=${days}${fresh ? "&fresh=1" : ""}`),
+  vercelObservability: (fresh = false) =>
+    request<VercelObservability>(`/admin/vercel/observability${fresh ? "?fresh=1" : ""}`),
+
+  // Reads a pasted advert into the Add-a-car fields (Gemini runs server-side).
+  parseListing: (text: string) =>
+    request<ListingDraft>("/admin/ai/listing", { method: "POST", body: JSON.stringify({ text }) }),
+
+  siteSettings: () => request<SiteSettings>("/site/settings"),
+  updateSiteSettings: (settings: SiteSettings) =>
+    request<SiteSettings>("/admin/site-settings", { method: "PUT", body: JSON.stringify(settings) }),
 
   adminDashboard: () => request<AdminDashboardStats>("/admin/dashboard"),
   adminVehicles: (pageSize = 12) => request<Vehicle[]>(`/admin/vehicles?pageSize=${pageSize}`),

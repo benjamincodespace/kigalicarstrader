@@ -11,6 +11,7 @@ import {
   Loader2,
   MessageCircle,
   Phone,
+  Sparkles,
   Send,
   ShieldCheck,
   Tag,
@@ -21,10 +22,29 @@ import { GlassSelect } from "@/components/glass-select";
 import { api, ApiError, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCurrency } from "@/lib/currency";
-import { waLink } from "@/lib/format";
+import { displayPhone, useSiteSettings } from "@/lib/site-settings";
 import type { VehicleImage } from "@/lib/types";
 
-const MAKES = ["Toyota", "Mercedes-Benz", "BMW", "Honda", "Nissan", "Land Rover", "Hyundai", "Volkswagen", "Mazda", "Suzuki"];
+// Suggested brands; the picker is searchable and accepts a brand it does not
+// list, so a new make never blocks a listing.
+const MAKES = [
+  "Volkswagen",
+  "Toyota",
+  "Suzuki",
+  "Nissan",
+  "Mitsubishi",
+  "Leapmotor",
+  "Kia",
+  "Foton",
+  "Changan",
+  "BYD",
+  "Mercedes-Benz",
+  "BMW",
+  "Honda",
+  "Hyundai",
+  "Land Rover",
+  "Mazda",
+];
 const FUELS = ["Petrol", "Diesel", "Hybrid", "Electric"];
 
 // Keeps only the digits, so "5,500,000" or "RWF 5 500 000" all parse the same.
@@ -34,7 +54,8 @@ function priceValue(text: string) {
 
 export default function SellPage() {
   const { user, loading } = useAuth();
-  const { currency, toRwf } = useCurrency();
+  const { currency, rate, toRwf } = useCurrency();
+  const { telHref, whatsapp, primary } = useSiteSettings();
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -43,6 +64,10 @@ export default function SellPage() {
   const [uploadError, setUploadError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [aiText, setAiText] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiNote, setAiNote] = useState("");
+  const [aiFailed, setAiFailed] = useState(false);
   const [form, setForm] = useState({
     make: "",
     model: "",
@@ -79,15 +104,56 @@ export default function SellPage() {
     }
   }
 
+  // Only the brand and model are essential. The year, price and every other
+  // detail can be left empty; a listing without a price shows "Price on request".
   function validate(): string {
     if (!form.make.trim()) return "Choose the car brand.";
     if (!form.model.trim()) return "Enter the car model.";
-    const year = Number(form.year.trim());
-    if (!Number.isInteger(year) || year < 1950 || year > 2100) return "Enter a valid year between 1950 and 2100.";
-    if (form.price.trim() === "") return `Enter the asking price in ${currency}.`;
-    if (priceValue(form.price) <= 0) return "Enter a price greater than zero.";
+    if (form.year.trim() !== "") {
+      const year = Number(form.year.trim());
+      if (!Number.isInteger(year) || year < 1950 || year > 2100) return "Enter a valid year between 1950 and 2100.";
+    }
+    if (form.price.trim() !== "" && priceValue(form.price) <= 0) {
+      return `Enter a price in ${currency}, or leave it empty.`;
+    }
     if (form.description.length > 2000) return "The description must be 2000 characters or fewer.";
     return "";
+  }
+
+  // Gemini reads the pasted advert and fills every field it can. Anything it
+  // cannot find is left as it was, so the admin only corrects what is wrong.
+  async function autoFill() {
+    setAiBusy(true);
+    setAiNote("");
+    setAiFailed(false);
+    try {
+      const { data } = await api.parseListing(aiText);
+      setForm((prev) => ({
+        ...prev,
+        make: data.make || prev.make,
+        model: data.model || prev.model,
+        year: data.year ? String(data.year) : prev.year,
+        fuel: data.fuel || prev.fuel,
+        transmission: data.transmission || prev.transmission,
+        mileage: data.mileageKm ? String(data.mileageKm) : prev.mileage,
+        price: data.priceRwf ? String(Math.round(data.priceRwf * rate)) : prev.price,
+        condition: data.condition === "new" ? "new" : "used",
+        location: data.location || prev.location,
+        description: data.description || prev.description,
+      }));
+      setAiNote("Fields filled — check them, then publish.");
+    } catch (err) {
+      setAiFailed(true);
+      if (err instanceof ApiError) {
+        setAiNote(err.message);
+      } else {
+        // fetch itself failed: offline, or the API dropped the connection.
+        console.error("AI auto-fill request failed", err);
+        setAiNote("Could not reach the server. Check your connection and try again — the API may still be waking up.");
+      }
+    } finally {
+      setAiBusy(false);
+    }
   }
 
   async function publish() {
@@ -102,8 +168,8 @@ export default function SellPage() {
       const { data } = await api.createVehicle({
         make: form.make.trim(),
         model: form.model.trim(),
-        year: Number(form.year.trim()),
-        priceRwf: Math.round(toRwf(priceValue(form.price))),
+        year: form.year.trim() ? Number(form.year.trim()) : 0,
+        priceRwf: form.price.trim() ? Math.round(toRwf(priceValue(form.price))) : 0,
         condition: form.condition,
         fuel: form.fuel || undefined,
         transmission: form.transmission,
@@ -137,20 +203,20 @@ export default function SellPage() {
           Our team will guide you through selling your car safely, confidently, and at the best possible price.
         </p>
         <a
-          href="tel:+250780439778"
+          href={telHref}
           className="mt-5 flex h-11 w-full max-w-[260px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-white"
         >
           <Phone className="size-4" strokeWidth={2.4} /> Call
         </a>
         <a
-          href={waLink("+250780439778", "Hi Kigali Car's Trade! I want to sell my car.")}
+          href={whatsapp("Hi Kigali Car's Trade! I want to sell my car.")}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-2 flex h-11 w-full max-w-[260px] items-center justify-center gap-2 rounded-full border border-ink px-6 text-sm font-bold"
         >
           <MessageCircle className="size-4" strokeWidth={2.4} /> Chat on WhatsApp
         </a>
-        <p className="mt-2 text-[11px] text-ink/50">0780 439 778</p>
+        <p className="mt-2 text-[11px] text-ink/50">{displayPhone(primary.phone)}</p>
       </main>
     );
   }
@@ -181,8 +247,47 @@ export default function SellPage() {
         </div>
       </section>
 
-      <div className="px-4 pt-4 md:mx-auto md:max-w-[860px] md:px-6 md:pt-6">
-        <div className="rounded-2xl bg-white p-4 text-ink sm:p-5">
+      <div className="px-4 pt-2 md:mx-auto md:max-w-[860px] md:px-6 md:pt-6">
+        {/* Paste the advert: the API asks Gemini for the fields. */}
+        <div className="-mx-4 border-y border-[#1a73e8]/25 bg-[linear-gradient(135deg,#eef5ff_0%,#ffffff_65%)] px-4 py-3 text-ink md:mx-0 md:rounded-2xl md:border md:px-3 md:py-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="size-4 text-[#1a73e8]" />
+            <div>
+              <h2 className="text-[13px] font-extrabold leading-none">Auto-fill with AI</h2>
+              <p className="mt-1 text-[9.5px] text-ink/55">
+                Paste the advert (Kinyarwanda, English or French) and the form fills itself.
+              </p>
+            </div>
+          </div>
+          <textarea
+            value={aiText}
+            onChange={(e) => setAiText(e.target.value)}
+            rows={4}
+            maxLength={4000}
+            placeholder={"❌❌❌ Prius shya !!!❌❌❌\nBrand : Toyota Prius\nYear : 2011\nFuel : Hybrid\nTransmission : Automatic\nPrice: 10,5M"}
+            className="mt-2 w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug text-ink caret-ink outline-none placeholder:text-ink/35"
+          />
+          <button
+            type="button"
+            onClick={() => void autoFill()}
+            disabled={aiBusy || aiText.trim().length < 8}
+            className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#1a73e8] text-[11.5px] font-bold text-white disabled:opacity-50"
+          >
+            {aiBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+            {aiBusy ? "Reading the advert…" : "Fill the form with AI"}
+          </button>
+          {aiNote && (
+            <p className={`mt-2 text-center text-[10px] font-medium ${aiFailed ? "text-red-600" : "text-emerald-700"}`}>
+              {aiNote}
+            </p>
+          )}
+          {!aiNote && (
+            <p className="mt-1.5 text-center text-[9px] text-ink/45">
+              Up to 5 tries a minute. Text that is not a car advert is refused instead of guessing.
+            </p>
+          )}
+        </div>
+        <div className="-mx-4 mt-3 rounded-none bg-white p-4 text-ink md:mx-0 md:rounded-2xl md:p-5">
           {/* Step 1: Add Photos */}
           <div className="flex items-center gap-2">
             <ImagePlus className="size-5" strokeWidth={2.2} />
@@ -241,8 +346,10 @@ export default function SellPage() {
                 placeholder="Select Brand"
                 ariaLabel="Brand"
                 options={MAKES.map((m) => ({ value: m, label: m }))}
+                searchable
+                allowCreate
                 className="min-w-0 flex-1 text-[11.5px] font-medium"
-                menuClassName="min-w-[170px]"
+                menuClassName="min-w-[220px]"
               />
             </label>
 
@@ -263,7 +370,7 @@ export default function SellPage() {
                 value={form.year}
                 onChange={(e) => setForm({ ...form, year: e.target.value.replace(/[^\d]/g, "") })}
                 inputMode="numeric"
-                placeholder="Year (e.g. 2020) *"
+                placeholder="Year (optional)"
                 className="min-w-0 flex-1 bg-transparent text-[11.5px] font-medium outline-none placeholder:text-ink/45"
                 aria-label="Year"
               />
@@ -301,7 +408,7 @@ export default function SellPage() {
                 onChange={(e) => setForm({ ...form, price: e.target.value.replace(/[^\d]/g, "") })}
                 inputMode="numeric"
                 required
-                placeholder={`Price (${currency}) *`}
+                placeholder={`Price (${currency}) — optional`}
                 className="min-w-0 flex-1 bg-transparent text-[11.5px] font-medium outline-none placeholder:text-ink/45"
                 aria-label={`Price in ${currency}`}
               />

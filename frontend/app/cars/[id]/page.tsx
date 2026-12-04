@@ -40,7 +40,7 @@ import { PhotoStory } from "@/components/photo-story";
 import { api, ApiError, isOffline } from "@/lib/api";
 import { demoVehicleDetail } from "@/lib/demo";
 import { cachedVehicle, putVehicle } from "@/lib/prefetch";
-import { isLocallyFavorite, removeLocalFavorite, saveLocalFavorite } from "@/lib/local-favorites";
+import { hydrateFavorites, isLocallyFavorite, removeFavorite, saveFavorite } from "@/lib/device-favorites";
 import { recordFeedback } from "@/lib/recommender";
 import { useAuth } from "@/lib/auth";
 import { formatKm, timeAgo, waLink } from "@/lib/format";
@@ -61,7 +61,7 @@ export default function VehiclePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
-  const { format } = useCurrency();
+  const { formatPrice } = useCurrency();
   // A car the buyer hovered or tapped a moment ago is already in memory: paint
   // it on the first render and let the request below only refresh it.
   const [detail, setDetail] = useState<VehicleDetail | null>(() => cachedVehicle(id));
@@ -119,6 +119,20 @@ export default function VehiclePage() {
     };
   }, [id]);
 
+  // The saved cars are fetched once per page load; apply them to the heart as
+  // soon as they land without touching the API's own isFavorite answer.
+  useEffect(() => {
+    let active = true;
+    hydrateFavorites()
+      .then(() => {
+        if (active) setLiked((prev) => prev || isLocallyFavorite(id));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
   function flash(message: string, ok = false) {
     setNotice(message);
     setNoticeOk(ok);
@@ -151,6 +165,8 @@ export default function VehiclePage() {
 
   const { vehicle, seller, rating } = detail;
   const name = `${vehicle.make} ${vehicle.model}`;
+  // The year is optional on a listing.
+  const yearPrefix = vehicle.year > 0 ? `${vehicle.year} ` : "";
   const images = vehicle.images;
   const isOwner = user?.id === seller.id;
   const isAdmin = user?.role === "admin";
@@ -186,12 +202,15 @@ export default function VehiclePage() {
           }
         : prev,
     );
-    if (next) saveLocalFavorite(vehicle);
-    else removeLocalFavorite(vehicle.id);
+    const saving = next ? saveFavorite(vehicle) : removeFavorite(vehicle.id);
+    void saving.catch(() => {
+      setLiked(!next);
+      flash("Could not update your favourites. Try again.", false);
+    });
     recordFeedback(vehicle, next ? 1 : 0, next ? 2 : 1);
 
     if (!user) {
-      flash(next ? "Saved on this device" : "Removed from favourites", true);
+      flash(next ? "Saved to your favourites" : "Removed from favourites", true);
       return;
     }
     try {
@@ -206,10 +225,8 @@ export default function VehiclePage() {
   async function share() {
     const outcome = await sharePage({
       path: `/cars/${vehicle.id}`,
-      title: `${vehicle.year} ${vehicle.make} ${vehicle.model} · ${format(vehicle.priceRwf)}`,
-      text: `Check out this ${vehicle.year} ${vehicle.make} ${vehicle.model} on Kigali Car's Trade — ${format(
-        vehicle.priceRwf,
-      )}.`,
+      title: `${yearPrefix}${name} · ${formatPrice(vehicle.priceRwf)}`,
+      text: `Check out this ${yearPrefix}${name} on Kigali Car's Trade — ${formatPrice(vehicle.priceRwf)}.`,
       image: images[0]?.url,
     });
     if (outcome === "copied") flash("Link copied to clipboard", true);
@@ -269,10 +286,10 @@ export default function VehiclePage() {
     }
   }
 
-  const message = `Hello, I'm interested in your ${vehicle.year} ${name} on Kigali Car's Trade.`;
+  const message = `Hello, I'm interested in your ${yearPrefix}${name} on Kigali Car's Trade.`;
 
   return (
-    <main className="app-column relative bg-white pb-28 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:px-8 lg:pb-12 lg:pt-6">
+    <main className="app-column relative bg-white pb-28 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:pl-0 lg:pr-8 lg:pb-12 lg:pt-6">
       <div className="lg:sticky lg:top-6 lg:overflow-hidden lg:rounded-3xl">
       <div className="relative bg-ink">
         {images[idx] ? (
@@ -345,32 +362,24 @@ export default function VehiclePage() {
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] font-medium text-ink/70 lg:mt-3 lg:text-[12.5px]">
-          <span className="inline-flex items-center gap-1">
-            <Calendar className="size-3.5" /> {vehicle.year}
-          </span>
-          {vehicle.fuel && (
-            <>
-              <span className="h-3 w-px bg-ink/20" />
-              <span className="inline-flex items-center gap-1">
-                <Fuel className="size-3.5" /> {vehicle.fuel}
+          {[
+            vehicle.year > 0 ? { key: "year", node: <><Calendar className="size-3.5" /> {vehicle.year}</> } : null,
+            vehicle.fuel ? { key: "fuel", node: <><Fuel className="size-3.5" /> {vehicle.fuel}</> } : null,
+            vehicle.transmission
+              ? { key: "transmission", node: <><Settings2 className="size-3.5" /> {vehicle.transmission}</> }
+              : null,
+            { key: "location", node: <><MapPin className="size-3.5" /> {vehicle.location ?? "Kigali"}</> },
+          ]
+            .filter((item): item is NonNullable<typeof item> => item !== null)
+            .map((item, index) => (
+              <span key={item.key} className="inline-flex items-center gap-3">
+                {index > 0 && <span className="h-3 w-px bg-ink/20" />}
+                <span className="inline-flex items-center gap-1">{item.node}</span>
               </span>
-            </>
-          )}
-          {vehicle.transmission && (
-            <>
-              <span className="h-3 w-px bg-ink/20" />
-              <span className="inline-flex items-center gap-1">
-                <Settings2 className="size-3.5" /> {vehicle.transmission}
-              </span>
-            </>
-          )}
-          <span className="h-3 w-px bg-ink/20" />
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="size-3.5" /> {vehicle.location ?? "Kigali"}
-          </span>
+            ))}
         </div>
 
-        <p className="mt-2.5 text-[26px] font-extrabold tracking-[-0.03em] lg:text-[31px]">{format(vehicle.priceRwf)}</p>
+        <p className="mt-2.5 text-[26px] font-extrabold tracking-[-0.03em] lg:text-[31px]">{formatPrice(vehicle.priceRwf)}</p>
         {sold && (
           <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[9.5px] font-bold text-white">
             Sold
@@ -383,7 +392,6 @@ export default function VehiclePage() {
               href={waLink(seller.phone, message)}
               target="_blank"
               rel="noreferrer"
-              onClick={() => void api.recordContact(vehicle.id, "whatsapp").catch(() => undefined)}
               className="flex h-11 items-center justify-center gap-2 rounded-full bg-ink text-[12.5px] font-bold text-white"
             >
               <MessageCircle className="size-4" strokeWidth={2.2} /> Chat on WhatsApp
@@ -399,7 +407,6 @@ export default function VehiclePage() {
           {seller.phone ? (
             <a
               href={`tel:${seller.phone}`}
-              onClick={() => void api.recordContact(vehicle.id, "call").catch(() => undefined)}
               className="flex h-11 items-center justify-center gap-2 rounded-full border border-ink text-[12.5px] font-bold"
             >
               <Phone className="size-4" strokeWidth={2.2} /> Call Now
@@ -574,7 +581,6 @@ export default function VehiclePage() {
               href={waLink(seller.phone, message)}
               target="_blank"
               rel="noreferrer"
-              onClick={() => void api.recordContact(vehicle.id, "whatsapp").catch(() => undefined)}
               className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-bold text-white"
             >
               <MessageCircle className="size-5" strokeWidth={2.2} /> Contact Seller

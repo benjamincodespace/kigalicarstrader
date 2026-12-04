@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Download, Plus, Share, Smartphone, X } from "lucide-react";
 
@@ -34,6 +35,10 @@ function isIos(): boolean {
  * exist, so it shows the Share → Add to Home Screen steps instead.
  */
 export function PwaInstall() {
+  const pathname = usePathname();
+  // Administrators install their own app (/admin/kigalicartrader), so the
+  // buyer install sheet never appears in the admin area.
+  const adminArea = pathname?.startsWith("/admin") ?? false;
   const [open, setOpen] = useState(false);
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
   const [ios, setIos] = useState(false);
@@ -44,7 +49,7 @@ export function PwaInstall() {
       navigator.serviceWorker.register("/sw.js").catch(() => undefined);
     }
 
-    if (isStandalone()) return;
+    if (isStandalone() || adminArea) return;
     setIos(isIos());
 
     try {
@@ -71,7 +76,7 @@ export function PwaInstall() {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };
-  }, []);
+  }, [adminArea]);
 
   function remember() {
     try {

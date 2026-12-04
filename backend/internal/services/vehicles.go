@@ -38,10 +38,12 @@ func (in *VehicleInput) validate() error {
 	if in.Make == "" || in.Model == "" {
 		return ErrInvalid
 	}
-	if in.Year < 1950 || in.Year > 2100 {
+	// Year and price are optional: 0 means "not specified" and puts
+	// "Price on request" on the listing.
+	if in.Year != 0 && (in.Year < 1950 || in.Year > 2100) {
 		return ErrInvalid
 	}
-	if in.PriceRwf <= 0 {
+	if in.PriceRwf < 0 {
 		return ErrInvalid
 	}
 	if in.Condition != "new" && in.Condition != "used" {
@@ -216,8 +218,12 @@ func (s *Service) DeleteVehicle(ctx context.Context, id, sellerID primitive.Obje
 		}
 		return err
 	}
+	// Photos live in Cloudinary as well: remove each asset so a deleted listing
+	// leaves nothing behind in either store.
 	for _, img := range v.Images {
-		_ = s.Cloud.Delete(ctx, img.PublicID)
+		if err := s.Cloud.Delete(ctx, img.PublicID); err != nil {
+			log.Printf("cloudinary delete %s (vehicle %s): %v", img.PublicID, id.Hex(), err)
+		}
 	}
 	// The listing is already gone; clean the rows that referenced it without
 	// failing the request, but leave a trace when that cleanup breaks.

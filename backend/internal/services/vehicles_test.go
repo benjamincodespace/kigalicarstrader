@@ -50,3 +50,35 @@ func TestVehicleInputRejectsUnsafeImage(t *testing.T) {
 		t.Fatalf("validate() = %v, want ErrInvalid", err)
 	}
 }
+
+// A listing may be published without a year or a price: both are optional and
+// the marketplace shows "Price on request" for the latter.
+func TestVehicleInputOptionalYearAndPrice(t *testing.T) {
+	base := func() VehicleInput {
+		return VehicleInput{Make: "Toyota", Model: "RAV4", Year: 0, PriceRwf: 0, Condition: "used"}
+	}
+
+	minimal := base()
+	if err := minimal.validate(); err != nil {
+		t.Fatalf("year and price should be optional, got %v", err)
+	}
+
+	priced := base()
+	priced.Year = 2021
+	priced.PriceRwf = 12_000_000
+	if err := priced.validate(); err != nil {
+		t.Fatalf("complete listing rejected: %v", err)
+	}
+
+	badYear := base()
+	badYear.Year = 1900
+	if err := badYear.validate(); err != ErrInvalid {
+		t.Fatalf("out-of-range year should be invalid, got %v", err)
+	}
+
+	negative := base()
+	negative.PriceRwf = -1
+	if err := negative.validate(); err != ErrInvalid {
+		t.Fatalf("negative price should be invalid, got %v", err)
+	}
+}

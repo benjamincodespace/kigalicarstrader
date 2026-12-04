@@ -13,7 +13,7 @@ import type { DislikedVehicle } from "@/lib/types";
 
 export default function DislikesPage() {
   const { user, loading } = useAuth();
-  const { format } = useCurrency();
+  const { formatPrice } = useCurrency();
   const [rows, setRows] = useState<DislikedVehicle[]>([]);
   const [offline, setOffline] = useState(false);
   const [loadingRows, setLoadingRows] = useState(true);
@@ -147,7 +147,7 @@ export default function DislikesPage() {
                         <p className="mt-0.5 truncate text-[10px] text-ink/55">
                           {[row.vehicle.year, row.vehicle.fuel, row.vehicle.transmission].filter(Boolean).join(" · ")}
                         </p>
-                        <p className="mt-0.5 text-[12px] font-extrabold">{format(row.vehicle.priceRwf)}</p>
+                        <p className="mt-0.5 text-[12px] font-extrabold">{formatPrice(row.vehicle.priceRwf)}</p>
                         <p className="mt-auto truncate text-[10px] italic text-ink/50">
                           &ldquo;{row.reason || "No reason given"}&rdquo;
                         </p>

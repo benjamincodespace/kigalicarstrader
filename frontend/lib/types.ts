@@ -205,3 +205,157 @@ export interface UploadParams {
   maxBytes: number;
   allowedFormats: string[];
 }
+
+export interface ContactNumber {
+  label: string;
+  phone: string;
+}
+
+export interface SocialLinks {
+  facebook: string;
+  instagram: string;
+  tiktok: string;
+  x: string;
+  telegram: string;
+}
+
+export interface VercelUnavailable {
+  available: boolean;
+  reason?: string;
+}
+
+export interface VercelDeployment {
+  id: string;
+  url: string;
+  name: string;
+  state: string;
+  environment: string;
+  branch?: string;
+  commitSha?: string;
+  commitMessage?: string;
+  commitAuthor?: string;
+  creator?: string;
+  source?: string;
+  createdAt: number;
+  readyAt?: number;
+}
+
+export interface VercelOverview {
+  project: string;
+  projectId: string;
+  framework?: string;
+  window: number;
+  hasMore: boolean;
+  total: number;
+  ready: number;
+  failed: number;
+  building: number;
+  canceled: number;
+  successRate: number;
+  latest?: VercelDeployment;
+  fetchedAt: string;
+}
+
+export interface VercelDeploymentList {
+  items: VercelDeployment[];
+  next?: number;
+  hasMore: boolean;
+  fetchedAt: string;
+}
+
+export interface VercelBuildLogEntry {
+  type: string;
+  created: number;
+  text: string;
+  level: "error" | "warning" | "info" | string;
+}
+
+export interface VercelBuildLog {
+  deploymentId: string;
+  entries: VercelBuildLogEntry[];
+  errors: number;
+  warnings: number;
+  exitCode?: number;
+  truncated: boolean;
+  fetchedAt: string;
+}
+
+export interface VercelRuntimeLogEntry {
+  level: string;
+  message: string;
+  source?: string;
+  domain?: string;
+  method?: string;
+  path?: string;
+  status?: number;
+  timestamp: number;
+}
+
+export interface VercelRuntimeLogs extends VercelUnavailable {
+  deploymentId: string;
+  entries: VercelRuntimeLogEntry[];
+  fetchedAt: string;
+}
+
+export interface VercelAnalyticsPoint {
+  key: string;
+  pageviews: number;
+  visitors: number;
+}
+
+export interface VercelAnalytics extends VercelUnavailable {
+  since: number;
+  until: number;
+  pageviews: number;
+  visitors: number;
+  daily: VercelAnalyticsPoint[];
+  topPages: VercelAnalyticsPoint[];
+  referrers: VercelAnalyticsPoint[];
+  countries: VercelAnalyticsPoint[];
+  devices: VercelAnalyticsPoint[];
+  speedInsights: VercelUnavailable;
+  fetchedAt: string;
+}
+
+export interface VercelObservability extends VercelUnavailable {
+  scope: string;
+  notes: string[];
+  fetchedAt: string;
+}
+
+export interface ContactEvent {
+  id: string;
+  channel: "call" | "whatsapp";
+  vehicleId?: string;
+  path?: string;
+  createdAt: string;
+}
+
+export interface ContactStats {
+  total: number;
+  calls: number;
+  whatsapp: number;
+  callsToday: number;
+  whatsappToday: number;
+}
+
+export interface ListingDraft {
+  make: string;
+  model: string;
+  year: number;
+  condition: "new" | "used";
+  fuel: string;
+  transmission: string;
+  mileageKm: number;
+  priceRwf: number;
+  location: string;
+  description: string;
+}
+
+export interface SiteSettings {
+  contacts: ContactNumber[];
+  /** Number the chat buttons open; empty means the first contact number. */
+  whatsapp?: string;
+  socials: SocialLinks;
+  updatedAt?: string;
+}

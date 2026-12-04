@@ -23,7 +23,8 @@ import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { demoAnalytics, demoVehicles } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
-import { formatCompact, waLink } from "@/lib/format";
+import { formatCompact } from "@/lib/format";
+import { displayPhone, useSiteSettings } from "@/lib/site-settings";
 import { useCurrency } from "@/lib/currency";
 import { prefetchVehicle } from "@/lib/prefetch";
 import type { AnalyticsStats, Vehicle } from "@/lib/types";
@@ -31,6 +32,7 @@ import type { AnalyticsStats, Vehicle } from "@/lib/types";
 export default function AccountPage() {
   const { user, loading, signOut, unread } = useAuth();
   const { format } = useCurrency();
+  const { telHref, whatsapp, primary } = useSiteSettings();
   const [cars, setCars] = useState<Vehicle[]>([]);
   const [stats, setStats] = useState<AnalyticsStats>(demoAnalytics.stats);
   const [offline, setOffline] = useState(false);
@@ -61,20 +63,20 @@ export default function AccountPage() {
           Our team will guide you through selling your car safely, confidently, and at the best possible price.
         </p>
         <a
-          href="tel:+250780439778"
+          href={telHref}
           className="mt-5 flex h-11 w-full max-w-[260px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-white"
         >
           <Phone className="size-4" strokeWidth={2.4} /> Call
         </a>
         <a
-          href={waLink("+250780439778", "Hi Kigali Car's Trade! I want to sell my car.")}
+          href={whatsapp("Hi Kigali Car's Trade! I want to sell my car.")}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-2 flex h-11 w-full max-w-[260px] items-center justify-center gap-2 rounded-full border border-ink px-6 text-sm font-bold"
         >
           <MessageCircle className="size-4" strokeWidth={2.4} /> Chat on WhatsApp
         </a>
-        <p className="mt-2 text-[11px] text-ink/50">0780 439 778</p>
+        <p className="mt-2 text-[11px] text-ink/50">{displayPhone(primary.phone)}</p>
 
       </main>
     );

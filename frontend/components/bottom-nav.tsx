@@ -3,11 +3,27 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CarFront, CirclePlus, Handshake, Home, Send, Settings, type LucideIcon } from "lucide-react";
+import {
+  Activity,
+  BarChart3,
+  CarFront,
+  ChevronRight,
+  CirclePlus,
+  Handshake,
+  Home,
+  LayoutDashboard,
+  MessageCircle,
+  Phone,
+  Send,
+  Settings,
+  User,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { CurrencySelect } from "@/components/currency-select";
-import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 
 type NavItem = {
   href: string;
@@ -26,6 +42,28 @@ const items: NavItem[] = [
   { href: "/settings", labelKey: "nav.settings", icon: Settings },
 ];
 
+// Tapping the settings icon as an administrator opens this list instead of going
+// straight to one page: every admin destination is one tap away.
+const adminDestinations = [
+  { href: "/admin", label: "Admin dashboard", hint: "Listings, reports and people", icon: LayoutDashboard },
+  { href: "/admin/messages", label: "Messages & contact", hint: "Phone, WhatsApp and social links", icon: MessageCircle },
+  { href: "/admin/calls", label: "Calls & chats", hint: "Every call and WhatsApp tap", icon: Phone },
+  { href: "/sell", label: "Add a car", hint: "Publish a new listing", icon: CirclePlus },
+  { href: "/analytics", label: "Analytics", hint: "Views and enquiries", icon: BarChart3 },
+  { href: "/admin/vercel-monitor", label: "Vercel monitor", hint: "Deployments, logs and analytics", icon: Activity },
+  { href: "/settings", label: "Settings", hint: "Language, currency, notifications", icon: Settings },
+  { href: "/account", label: "Account", hint: "Your profile", icon: User },
+];
+
+// Desktop-only shortcuts to the admin pages that matter most. They sit in the
+// top bar with icons and labels on hover; mobile keeps the single gear menu.
+const adminBarLinks = [
+  { href: "/admin", label: "Admin dashboard", icon: LayoutDashboard },
+  { href: "/admin/calls", label: "Calls & chats", icon: Phone },
+  { href: "/admin/vercel-monitor", label: "Vercel monitor", icon: Activity },
+  { href: "/admin/messages", label: "Messages & contact", icon: MessageCircle },
+];
+
 // How long the page has to stand still before the bar slides back in.
 const REST_DELAY = 300;
 // Ignore the tiny scroll jitter a trackpad produces mid-gesture.
@@ -38,7 +76,7 @@ export function BottomNav() {
   const reduceMotion = useReducedMotion();
   const { t } = useI18n();
   const { user } = useAuth();
-  const isAdmin = user?.role === "admin";
+  const [goMenu, setGoMenu] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [desktop, setDesktop] = useState(false);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -88,6 +126,7 @@ export function BottomNav() {
 
   useEffect(() => {
     setHidden(false);
+    setGoMenu(false);
   }, [pathname]);
 
   const hiddenRoute =
@@ -126,22 +165,20 @@ export function BottomNav() {
           dark ? "border-white/15 bg-ink/65" : "border-white/50 bg-white/60"
         }`}
       >
-        <div className="grid grid-cols-5 md:mx-auto md:max-w-[560px] md:gap-2">
+        <div className="md:mx-auto md:flex md:max-w-[900px] md:items-center md:gap-2">
+          <div className="grid grid-cols-5 md:flex md:min-w-0 md:flex-1 md:items-center md:justify-center md:gap-1">
         {items.map((item) => {
-          const adminTab = isAdmin && item.href === "/settings";
           const isActive = active(item.href);
           const Icon = item.icon;
           const DesktopIcon = item.desktopIcon;
-          return (
-            <Link
-              key={item.href}
-              href={adminTab ? "/admin" : item.href}
-              className={`relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition md:flex-row md:justify-center md:gap-2 md:rounded-full md:px-3 md:py-2 md:text-[10.5px] ${
+          const opensMenu = item.href === "/settings" && user?.role === "admin";
+          const className = `relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold transition md:flex-row md:justify-center md:gap-2 md:rounded-full md:px-3 md:py-2 md:text-[10.5px] ${
                 item.center ? "-mt-5 md:mt-0" : ""
               } ${
                 dark ? (isActive ? "text-white" : "text-white/60") : isActive ? "text-ink" : "text-ink/60"
-              }`}
-            >
+              }`;
+          const body = (
+            <>
               <span className="relative">
                 {item.center ? (
                   <span
@@ -154,31 +191,123 @@ export function BottomNav() {
                       <DesktopIcon className="hidden md:block md:size-[15px]" strokeWidth={2} />
                     )}
                   </span>
-                ) : adminTab ? (
+                ) : opensMenu ? (
                   <Avatar name={user?.name ?? ""} src={user?.avatarUrl} active={isActive} dark={dark} />
                 ) : (
                   <Icon className="size-[21px] md:size-[20px]" strokeWidth={isActive ? 2.4 : 1.9} />
                 )}
               </span>
-              <span>{adminTab ? t("nav.admin") : t(item.labelKey)}</span>
+              <span>{opensMenu ? t("nav.admin") : t(item.labelKey)}</span>
               <span
                 className={`absolute bottom-1.5 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-full md:bottom-0 ${
                   isActive ? (dark ? "bg-white" : "bg-ink") : "bg-transparent"
                 }`}
               />
+            </>
+          );
+          return opensMenu ? (
+            <button
+              key={item.href}
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={goMenu}
+              aria-label="Open the menu"
+              onClick={() => setGoMenu(true)}
+              className={className}
+            >
+              {body}
+            </button>
+          ) : (
+            <Link key={item.href} href={item.href} className={className}>
+              {body}
             </Link>
           );
         })}
-        </div>
-        <div className="absolute right-4 top-1/2 hidden -translate-y-1/2 md:block">
-          <CurrencySelect dark={dark} />
+          </div>
+          {desktop && user?.role === "admin" && (
+            <div className="hidden shrink-0 items-center gap-0.5 border-l border-ink/10 pl-2 lg:flex">
+              {adminBarLinks.map((link) => {
+                const Icon = link.icon;
+                const isActive = link.href === "/admin" ? pathname === "/admin" : pathname.startsWith(link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-label={link.label}
+                    title={link.label}
+                    className={`grid size-8 place-items-center rounded-full transition ${
+                      dark
+                        ? "text-white/70 hover:bg-white/15"
+                        : isActive
+                          ? "bg-ink/10 text-ink"
+                          : "text-ink/55 hover:bg-black/[0.05]"
+                    }`}
+                  >
+                    <Icon className="size-[17px]" strokeWidth={2} />
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+          <div className="hidden shrink-0 md:block">
+            <CurrencySelect dark={dark} />
+          </div>
         </div>
       </motion.nav>
+
+      {goMenu && (
+        <div className="pointer-events-auto fixed inset-0 z-[70] flex items-end justify-center px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:items-center md:pb-0">
+          <button
+            type="button"
+            aria-label="Close the menu"
+            onClick={() => setGoMenu(false)}
+            className="absolute inset-0 bg-ink/45 backdrop-blur-[2px]"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Go to"
+            className="relative max-h-[78dvh] w-full max-w-[420px] overflow-y-auto rounded-3xl bg-white p-2 text-ink shadow-[0_24px_70px_rgba(0,0,0,0.35)]"
+          >
+            <div className="flex items-center justify-between px-2 pb-1 pt-1.5">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-ink/45">Go to</p>
+              <button
+                type="button"
+                onClick={() => setGoMenu(false)}
+                aria-label="Close"
+                className="grid size-7 place-items-center rounded-full bg-black/[0.05] text-ink/60"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            {adminDestinations.map((destination) => {
+              const Icon = destination.icon;
+              return (
+                <Link
+                  key={destination.href}
+                  href={destination.href}
+                  onClick={() => setGoMenu(false)}
+                  className="mt-1 flex items-center gap-3 rounded-2xl px-2 py-2.5 active:bg-black/[0.05]"
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#F1F2F4]">
+                    <Icon className="size-4" strokeWidth={2} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[12px] font-extrabold leading-tight">{destination.label}</span>
+                    <span className="block text-[9.5px] text-ink/50">{destination.hint}</span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-ink/35" />
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-/** The admin sees their own photo in the tab, with their initial as a fallback. */
+/** Administrators see their own photo in the tab, with their initial as a fallback. */
 function Avatar({
   name,
   src,

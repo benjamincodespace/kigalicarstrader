@@ -63,6 +63,10 @@ go run ./cmd/seed         # optional demo data
 `JWT_SECRET` must be at least 32 characters. Without Cloudinary credentials the server
 still runs; only the upload-signature endpoint answers `503`.
 
+Administrator accounts are created at `/signup`, which asks for the super key set as
+`ADMIN_SUPER_KEY` in this backend environment. Leave it empty and registration answers
+`503` — visitors can never create an account.
+
 ### 3. Frontend
 
 ```bash
@@ -101,6 +105,16 @@ MONGODB_URI=
 MONGODB_DATABASE=kigalicarstrader
 JWT_SECRET=
 JWT_TTL_HOURS=168
+# Super key required to register a new administrator. Empty keeps /signup closed.
+ADMIN_SUPER_KEY=
+# Gemini key for the Add-a-car AI auto-fill (server-side only; empty disables it)
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
+# Vercel monitoring for /admin/vercel-monitor (server-side only; empty disables it).
+# A personal account uses the token + project id only; VERCEL_TEAM_ID stays empty.
+VERCEL_API_TOKEN=
+VERCEL_PROJECT_ID=
+VERCEL_TEAM_ID=
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=

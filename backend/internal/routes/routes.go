@@ -29,6 +29,8 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	authGroup := api.Group("/auth")
 	authGroup.Use(middleware.RateLimit(20, time.Minute))
 	authGroup.POST("/signup", h.Signup)
+	// Administrator registration, gated by ADMIN_SUPER_KEY in the API env.
+	authGroup.POST("/register", h.Register)
 	authGroup.POST("/login", h.Login)
 	authGroup.POST("/logout", h.Logout)
 	authGroup.POST("/forgot-password", h.ForgotPassword)
@@ -42,6 +44,12 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	me.GET("/users/me/vehicles", h.MyVehicles)
 	me.GET("/auth/ws-ticket", h.WSTicket)
 	me.GET("/unread", h.UnreadCounts)
+
+	// Contact numbers and social profiles the administrator maintains.
+	api.GET("/site/settings", h.SiteSettings)
+
+	// Every call and WhatsApp tap anywhere on the site, for the admin tracker.
+	api.POST("/contact-events", optional, middleware.RateLimit(60, time.Minute), h.RecordSiteContact)
 
 	api.GET("/users/:id", optional, h.PublicUser)
 	api.GET("/users/:id/reviews", h.ListReviews)
@@ -115,6 +123,24 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	admin.PATCH("/reports/:id", h.AdminResolveReport)
 	admin.PATCH("/users/:id/verify", h.AdminSetUserVerified)
 	admin.POST("/users", h.AdminCreateUser)
+	admin.PUT("/site-settings", h.UpdateSiteSettings)
+	admin.GET("/contact-events", h.ContactEvents)
+
+	// Vercel monitoring: live data from the Vercel REST API, never stored.
+	admin.GET("/vercel/overview", h.VercelOverview)
+	admin.GET("/vercel/deployments", h.VercelDeployments)
+	admin.GET("/vercel/deployments/:id", h.VercelDeployment)
+	admin.GET("/vercel/deployments/:id/logs", h.VercelBuildLogs)
+	admin.GET("/vercel/runtime-logs", h.VercelRuntimeLogs)
+	admin.GET("/vercel/analytics", h.VercelAnalytics)
+	admin.GET("/vercel/observability", h.VercelObservability)
+	// Reads a pasted advert into the Add-a-car fields with Gemini. Five calls a
+	// minute is enough for real use and keeps the free quota safe.
+	admin.POST(
+		"/ai/listing",
+		middleware.RateLimitWith(5, time.Minute, "ai_rate_limited", "Too many AI requests. Wait a minute and try again, or fill the form by hand."),
+		h.ParseListingDraft,
+	)
 
 	r.NoRoute(func(c *gin.Context) {
 		utils.Fail(c, http.StatusNotFound, "not_found", "Endpoint not found")

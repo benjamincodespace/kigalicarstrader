@@ -62,7 +62,7 @@ function TrendChart({ points }: { points: { date: string; count: number }[] }) {
 
 export default function AnalyticsPage() {
   const { user, loading } = useAuth();
-  const { format } = useCurrency();
+  const { format, formatPrice } = useCurrency();
   const [range, setRange] = useState(30);
   const [data, setData] = useState<AnalyticsOverview>(demoAnalytics);
   const [offline, setOffline] = useState(false);
@@ -185,7 +185,7 @@ export default function AnalyticsPage() {
                   {data.topVehicle.make} {data.topVehicle.model}
                 </p>
                 <p className="text-[9.5px] text-ink/50">
-                  {formatCompact(data.topVehicle.views)} views · {format(data.topVehicle.priceRwf)}
+                  {formatCompact(data.topVehicle.views)} views · {formatPrice(data.topVehicle.priceRwf)}
                 </p>
               </div>
               <Link

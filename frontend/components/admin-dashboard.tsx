@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
+  Activity,
   ArrowLeft,
   BadgeCheck,
   Car,
   Check,
+  ChevronRight,
+  Download,
   Flag,
   Loader2,
   LogIn,
@@ -20,15 +23,18 @@ import {
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { timeAgo, waLink } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import { useCurrency } from "@/lib/currency";
 import { confirmGlass } from "@/lib/glass-dialog";
-import type { AdminDashboardStats, PublicUser, ReportItem, Vehicle } from "@/lib/types";
+import { useSiteSettings } from "@/lib/site-settings";
+import type { AdminDashboardStats, ContactStats, PublicUser, ReportItem, Vehicle } from "@/lib/types";
 
 export function AdminDashboard() {
   const { user, loading, signIn, signOut } = useAuth();
-  const { format } = useCurrency();
+  const { formatPrice } = useCurrency();
+  const { telHref, whatsapp } = useSiteSettings();
   const [dashboard, setDashboard] = useState<AdminDashboardStats | null>(null);
+  const [contactStats, setContactStats] = useState<ContactStats | null>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [people, setPeople] = useState<PublicUser[]>([]);
@@ -53,6 +59,7 @@ export function AdminDashboard() {
       .catch(() => undefined);
     api.adminReports("open").then(({ data }) => setReports(data)).catch(() => undefined);
     api.adminUsers().then(({ data }) => setPeople(data)).catch(() => undefined);
+    api.contactEvents(1).then(({ data }) => setContactStats(data.stats)).catch(() => undefined);
   }, [user]);
 
   async function resolveReport(report: ReportItem, status: "resolved" | "dismissed") {
@@ -115,6 +122,26 @@ export function AdminDashboard() {
       setVehicles((prev) => prev.map((v) => (v.id === id ? { ...v, status: status as Vehicle["status"] } : v)));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not update the listing");
+    }
+  }
+
+  // Deleting a listing also removes its MongoDB rows and its Cloudinary photos,
+  // so the admin gets one confirmation that spells that out.
+  async function deleteListing(vehicle: Vehicle) {
+    const ok = await confirmGlass({
+      title: `Delete ${vehicle.make} ${vehicle.model}?`,
+      confirmLabel: "Delete car",
+    });
+    if (!ok) return;
+    setBusy(vehicle.id);
+    setError("");
+    try {
+      await api.deleteVehicle(vehicle.id);
+      setVehicles((prev) => prev.filter((v) => v.id !== vehicle.id));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not delete the listing");
+    } finally {
+      setBusy("");
     }
   }
 
@@ -209,13 +236,13 @@ export function AdminDashboard() {
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <a
-              href="tel:+250780439778"
+              href={telHref}
               className="flex h-9 items-center justify-center gap-1.5 rounded-full border border-ink/20 text-[10.5px] font-bold"
             >
               <Phone className="size-3.5" /> Call
             </a>
             <a
-              href={waLink("+250780439778", "Hi Kigali Car's Trade! I need admin access.")}
+              href={whatsapp("Hi Kigali Car's Trade! I need admin access.")}
               target="_blank"
               rel="noopener noreferrer"
               className="flex h-9 items-center justify-center gap-1.5 rounded-full border border-ink/20 text-[10.5px] font-bold"
@@ -240,7 +267,9 @@ export function AdminDashboard() {
           <ArrowLeft className="size-5" />
         </Link>
         <h1 className="flex-1 text-center text-[16px] font-extrabold">Admin Dashboard</h1>
-        <span className="text-[9px] text-white/50">v1</span>
+        <Link href="/admin/vercel-monitor" aria-label="Open the Vercel monitor" className="grid size-8 place-items-center">
+          <Activity className="size-5" />
+        </Link>
       </header>
 
       <div className="px-3.5 pt-4 md:mx-auto md:max-w-[920px] md:px-6 md:pt-6">
@@ -271,6 +300,46 @@ export function AdminDashboard() {
           <Car className="size-4" /> Add a car
         </Link>
 
+        <Link
+          href="/admin/kigalicartrader"
+          className="mt-2 flex h-10 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white text-[11.5px] font-bold"
+        >
+          <Download className="size-4" /> Install the admin app
+        </Link>
+
+        <Link href="/admin/calls" className="mt-2 flex items-center gap-3 rounded-2xl bg-white p-3.5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#1a73e8] text-white">
+            <Phone className="size-5" strokeWidth={2.2} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12px] font-extrabold">Calls &amp; chats</span>
+            <span className="block text-[9.5px] text-ink/50">
+              {contactStats
+                ? `${contactStats.callsToday} call${contactStats.callsToday === 1 ? "" : "s"} · ${contactStats.whatsappToday} WhatsApp today · ${contactStats.total} in total`
+                : "Every Call and WhatsApp tap, with the time it happened"}
+            </span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-ink/40" />
+        </Link>
+
+        <Link href="/admin/vercel-monitor" className="mt-2 flex items-center gap-3 rounded-2xl bg-white p-3.5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-black text-white">
+            <Activity className="size-5" strokeWidth={2.2} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12px] font-extrabold">Vercel monitor</span>
+            <span className="block text-[9.5px] text-ink/50">Deployments, build logs and analytics, live from Vercel</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-ink/40" />
+        </Link>
+
+        <Link
+          href="/admin/messages"
+          className="mt-2 flex items-center justify-center gap-1.5 text-[10.5px] font-semibold text-ink/55"
+        >
+          <MessageCircle className="size-3.5" /> Edit phone &amp; WhatsApp details
+        </Link>
+
         <p className="mb-2 mt-4 text-[12px] font-extrabold">Moderate Listings</p>
         <div className="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0">
           {vehicles.map((v) => (
@@ -282,7 +351,7 @@ export function AdminDashboard() {
                   {v.make} {v.model}
                 </p>
                 <p className="text-[9px] text-ink/50">
-                  {format(v.priceRwf)} · {v.status}
+                  {formatPrice(v.priceRwf)} · {v.status}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1">
@@ -297,6 +366,14 @@ export function AdminDashboard() {
                   className="rounded-full border border-ink/20 px-2.5 py-1 text-[9px] font-bold"
                 >
                   Hide
+                </button>
+                <button
+                  onClick={() => void deleteListing(v)}
+                  disabled={busy === v.id}
+                  aria-label={`Delete ${v.make} ${v.model}`}
+                  className="grid size-6 place-items-center rounded-full border border-red-200 text-red-600 disabled:opacity-50"
+                >
+                  {busy === v.id ? <Loader2 className="size-3 animate-spin" /> : <Trash2 className="size-3" />}
                 </button>
               </div>
             </div>
@@ -323,7 +400,7 @@ export function AdminDashboard() {
               )}
               {report.vehicle && (
                 <p className="mt-1 text-[11px] font-semibold">
-                  {report.vehicle.year} {report.vehicle.make} {report.vehicle.model} · {format(report.vehicle.priceRwf)}
+                  {[report.vehicle.year > 0 ? report.vehicle.year : null, report.vehicle.make, report.vehicle.model].filter(Boolean).join(" ")} · {formatPrice(report.vehicle.priceRwf)}
                 </p>
               )}
               <p className="mt-1 text-[9.5px] text-ink/50">Reason: {report.reason}</p>
