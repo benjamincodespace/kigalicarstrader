@@ -36,6 +36,17 @@ const categories: { key: MessageKey; icon: typeof CarFront; href: string }[] = [
   { key: "home.moreFilters", icon: SlidersHorizontal, href: "/cars?filters=1" },
 ];
 
+// The home quick actions. A minimum tile height and a label that wraps keep the
+// row equal in every language, including the longer French, Kinyarwanda and
+// Swahili names, on small Android phones and iPhones. min-w-0 stops a long word
+// from widening its grid column, and the clamp keeps the label inside the tile
+// from 320px up to 460px.
+const quickTile =
+  "flex min-h-[80px] min-w-0 touch-manipulation flex-col items-center justify-center gap-1.5 rounded-xl bg-white px-0.5 py-2 text-ink transition active:scale-[0.98] min-[360px]:px-1";
+const quickTileIcon = "size-6 shrink-0 min-[380px]:size-[26px]";
+const quickTileLabel =
+  "w-full break-words text-center text-[clamp(10px,2.9vw,11.5px)] font-bold leading-[1.15]";
+
 // Small first batch so the home page paints quickly, then one batch per scroll.
 const PAGE_SIZE = 4;
 
@@ -287,40 +298,27 @@ export default function HomePage() {
         </form>
 
         {/* Quick categories are a phone affordance; tablet and desktop drop them. */}
-        <div className="mt-3 grid grid-cols-4 gap-1.5 md:hidden">
+        <div className="mt-3 grid grid-cols-4 items-stretch gap-2 md:hidden">
           {categories.map((c) => {
             const Icon = c.icon;
             return (
-              <Link
-                key={c.key}
-                href={c.href}
-                className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white px-1 py-2 text-ink transition active:scale-[0.98]"
-              >
-                <Icon className="size-5" strokeWidth={1.9} />
-                <span className="text-center text-[9px] font-bold leading-tight">
-                  {t(c.key)}
-                </span>
+              <Link key={c.key} href={c.href} className={quickTile}>
+                <Icon className={quickTileIcon} strokeWidth={1.9} />
+                <span className={quickTileLabel}>{t(c.key)}</span>
               </Link>
             );
           })}
           {/* Buyers have no listings of their own: the tile reaches the team
               instead of opening the sell form. */}
           {isAdmin ? (
-            <Link
-              href="/sell"
-              className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white px-1 py-2 text-ink transition active:scale-[0.98]"
-            >
-              <CirclePlus className="size-5" strokeWidth={1.9} />
-              <span className="text-center text-[9px] font-bold leading-tight">{t("home.sellCar")}</span>
+            <Link href="/sell" className={quickTile}>
+              <CirclePlus className={quickTileIcon} strokeWidth={1.9} />
+              <span className={quickTileLabel}>{t("home.sellCar")}</span>
             </Link>
           ) : (
-            <button
-              type="button"
-              onClick={() => setSellOpen(true)}
-              className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white px-1 py-2 text-ink transition active:scale-[0.98]"
-            >
-              <CirclePlus className="size-5" strokeWidth={1.9} />
-              <span className="text-center text-[9px] font-bold leading-tight">{t("home.sellCar")}</span>
+            <button type="button" onClick={() => setSellOpen(true)} className={quickTile}>
+              <CirclePlus className={quickTileIcon} strokeWidth={1.9} />
+              <span className={quickTileLabel}>{t("home.sellCar")}</span>
             </button>
           )}
         </div>
