@@ -163,6 +163,54 @@ demand rather than cached for 900 seconds. After the first deploy, attach
 `kigalicarstrader.com` as the Worker's custom domain and add the new origin to
 the B2 CORS rule.
 
+### Image uploads (Backblaze B2)
+
+Photos never pass through the API: the Go service signs a 15-minute PUT URL and
+the browser uploads straight to B2. Only the API needs these variables — the
+frontend and the Worker need none of them.
+
+```env
+B2_KEY_ID=           # Application Key ID, not the master key ID
+B2_APPLICATION_KEY=  # the key's applicationKey secret
+B2_BUCKET=           # bucket name (not the bucket ID)
+B2_REGION=           # e.g. us-west-004 or eu-central-003
+B2_PUBLIC_URL=       # optional; leave empty to use the bucket's S3 address
+```
+
+The key needs `listFiles, readFiles, writeFiles, deleteFiles` and should be
+scoped to the one bucket. A wrong `B2_REGION` does not raise an error the API can
+report: the host `<bucket>.s3.<region>.backblazeb2.com` simply never resolves,
+and the browser is the one that fails.
+
+`B2_PUBLIC_URL` is the base visitors load images from. Empty falls back to
+`https://<bucket>.s3.<region>.backblazeb2.com`, which only answers for a public
+bucket; set it to the bucket's public URL or a CDN in front of it otherwise.
+Without either, uploads succeed and every image link returns 403.
+
+The browser PUT is cross-origin, so the bucket needs a CORS rule that allows
+`s3_put` for every origin the site is served from. The web UI only lists native
+B2 operations, so set the S3 rule with the CLI (use the bucket type it already
+has — `allPrivate` or `allPublic`):
+
+```bash
+b2 bucket update kigalicarstrader allPrivate --cors-rules '[{
+  "corsRuleName": "site-upload",
+  "allowedOrigins": ["https://kigalicarstrader.com", "http://localhost:3000"],
+  "allowedOperations": ["s3_put", "s3_get", "s3_head"],
+  "allowedHeaders": ["content-type"],
+  "exposeHeaders": ["ETag"],
+  "maxAgeSeconds": 3600
+}]'
+```
+
+Add every origin you serve from, including preview domains. A missing origin is
+invisible to the API — the request never leaves the browser — so the upload form
+reports it as a blocked/unreachable storage request rather than a key problem.
+After rotating a key, update both `B2_KEY_ID` and `B2_APPLICATION_KEY` on the
+API and restart it; the boot log prints
+`b2: storage credentials missing — image uploads will be unavailable` while any
+of the four required values is empty.
+
 ## Data retention
 
 Atlas only charges for what it keeps, so old rows are expired instead of stored

@@ -100,7 +100,7 @@ export default function SellPage() {
       setUploadError(
         err instanceof ApiError
           ? err.message
-          : "Image upload failed. Check that the B2 storage keys are configured on the API.",
+          : "Image upload failed. Please try again.",
       );
     } finally {
       setUploading(false);

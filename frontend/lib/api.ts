@@ -276,16 +276,30 @@ export async function uploadImage(file: File, params: UploadParams): Promise<{ u
     throw new ApiError(400, "invalid_type", `Only ${params.allowedFormats.join(", ").toUpperCase()} images are allowed`);
   }
   // Content-Type is part of the signature, so it must match exactly.
-  const res = await fetch(params.uploadUrl, {
-    method: params.method,
-    headers: params.headers,
-    body: file,
-  });
+  let res: Response;
+  try {
+    res = await fetch(params.uploadUrl, {
+      method: params.method,
+      headers: params.headers,
+      body: file,
+    });
+  } catch {
+    // fetch rejects with no status at all when the browser blocks the
+    // cross-origin PUT (missing CORS rule) or the network is down. That says
+    // nothing about the API's storage keys, so name the real cause.
+    throw new ApiError(
+      0,
+      "storage_unreachable",
+      "The browser could not reach B2 storage. The bucket's CORS rule must allow PUT from this site, and the device must be online — then try again.",
+    );
+  }
   if (!res.ok) {
     const message =
-      res.status === 403
-        ? "Storage refused the upload. Check the bucket's CORS rule, the key's permissions and the file size."
-        : `Image upload failed (storage answered ${res.status}).`;
+      res.status === 401
+        ? "B2 rejected the storage key (401). Check B2_KEY_ID and B2_APPLICATION_KEY on the API."
+        : res.status === 403
+          ? "B2 refused the upload (403). The signed link did not match the bucket, or the API's key lacks writeFiles; a CORS-blocked request never gets this far."
+          : `B2 refused the upload (${res.status}). Try a smaller image or check the bucket's settings.`;
     throw new ApiError(res.status, "upload_failed", message);
   }
   return { url: params.publicUrl, publicId: params.key };

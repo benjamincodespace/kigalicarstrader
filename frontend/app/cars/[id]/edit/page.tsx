@@ -106,7 +106,7 @@ export default function EditVehiclePage() {
         setImages((prev) => (prev.length >= 8 ? prev : [...prev, uploaded]));
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Image upload failed. Is B2 storage configured?");
+      setError(err instanceof ApiError ? err.message : "Image upload failed. Please try again.");
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
