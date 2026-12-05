@@ -206,6 +206,33 @@ b2 bucket update kigalicarstrader allPrivate --cors-rules '[{
 Add every origin you serve from, including preview domains. A missing origin is
 invisible to the API — the request never leaves the browser — so the upload form
 reports it as a blocked/unreachable storage request rather than a key problem.
+
+Two things trip people up here. The bucket settings page in the B2 web UI only
+offers the native operations (`b2_upload_file`, …) and has no `s3_put`, so a
+rule added there does not cover the presigned S3 PUT the site makes. And the key
+that runs `bucket update` / `put-bucket-cors` needs the `writeBuckets`
+capability on that bucket; a `writeFiles` key is refused, while the API's own
+key never needs to change bucket settings.
+
+To prove the rule is live, read it back and send the preflight a browser would
+send, replacing the region with your bucket's:
+
+```bash
+aws s3api get-bucket-cors --bucket kigalicarstrader \
+  --endpoint-url https://s3.<region>.backblazeb2.com
+
+curl -i -X OPTIONS "https://kigalicarstrader.s3.<region>.backblazeb2.com/" \
+  -H "Origin: https://kigalicarstrader.com" \
+  -H "Access-Control-Request-Method: PUT" \
+  -H "Access-Control-Request-Headers: content-type"
+```
+
+The preflight must answer 200 with `access-control-allow-origin` echoing that
+origin and `access-control-allow-methods` containing `PUT`. When it does and the
+browser still fails, the rule is not the problem: check `B2_REGION` against the
+bucket's real region and the key's capabilities, which the admin storage check
+reports from the server side.
+
 After rotating a key, update both `B2_KEY_ID` and `B2_APPLICATION_KEY` on the
 API and restart it; the boot log prints
 `b2: storage credentials missing — image uploads will be unavailable` while any
