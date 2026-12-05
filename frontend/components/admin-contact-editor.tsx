@@ -143,10 +143,12 @@ export function AdminContactEditor() {
         </span>
       </header>
 
-      <div className="px-3.5 pt-4 md:mx-auto md:max-w-[720px] md:px-6">
+      <div className="px-3.5 pt-4 md:mx-auto md:max-w-[1120px] md:px-6">
         <p className="mb-3 text-center text-[10px] text-ink/50">
           These values feed the Call, WhatsApp and social buttons across the whole marketplace.
         </p>
+
+        <div className="md:grid md:grid-cols-3 md:items-start md:gap-3">
 
         <section className="rounded-2xl bg-white p-4">
           <div className="flex items-center gap-2">
@@ -200,7 +202,7 @@ export function AdminContactEditor() {
           </button>
         </section>
 
-        <section className="mt-3 rounded-2xl bg-white p-4">
+        <section className="mt-3 rounded-2xl bg-white p-4 md:mt-0">
           <div className="flex items-center gap-2">
             <FaWhatsapp className="size-4 text-[#25D366]" />
             <div>
@@ -222,7 +224,7 @@ export function AdminContactEditor() {
           </div>
         </section>
 
-        <section className="mt-3 rounded-2xl bg-white p-4">
+        <section className="mt-3 rounded-2xl bg-white p-4 md:mt-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <FaInstagram className="size-4" />
@@ -261,6 +263,7 @@ export function AdminContactEditor() {
             })}
           </div>
         </section>
+        </div>
 
         <button
           type="button"

@@ -94,7 +94,7 @@ export function AdminStorageCheck() {
         </button>
       </header>
 
-      <div className="space-y-2.5 px-3.5 pt-3.5 md:mx-auto md:max-w-[720px] md:px-6">
+      <div className="space-y-2.5 px-3.5 pt-3.5 md:mx-auto md:max-w-[1120px] md:px-6">
         <p className="px-1 text-[10.5px] leading-snug text-ink/55">
           Covers the API side only. A browser blocked by the bucket&apos;s CORS rule never reaches the API — that
           appears as &ldquo;could not reach B2 storage&rdquo; on the upload form.

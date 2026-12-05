@@ -272,7 +272,7 @@ export function AdminDashboard() {
         </Link>
       </header>
 
-      <div className="px-3.5 pt-4 md:mx-auto md:max-w-[920px] md:px-6 md:pt-6">
+      <div className="px-3.5 pt-4 md:mx-auto md:max-w-[1120px] md:px-6 md:pt-6">
         {error && <p className="mb-2 text-center text-[10.5px] text-red-600">{error}</p>}
         <div className="grid grid-cols-3 gap-1.5 md:grid-cols-5 md:gap-3">
           {[

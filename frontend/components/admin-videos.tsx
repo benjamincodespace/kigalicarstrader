@@ -98,7 +98,7 @@ export function AdminVideos() {
         </div>
       </header>
 
-      <div className="px-3.5 pt-3 md:mx-auto md:grid md:max-w-[980px] md:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] md:items-start md:gap-5 md:px-6 md:pt-6">
+      <div className="px-3.5 pt-3 md:mx-auto md:grid md:max-w-[1120px] md:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] md:items-start md:gap-5 md:px-6 md:pt-6">
         <section className="rounded-2xl bg-white p-4 md:sticky md:top-[5.5rem]">
           <p className="text-[13px] font-extrabold">Add a video link</p>
           <p className="mt-1 text-[10.5px] leading-snug text-ink/55">
