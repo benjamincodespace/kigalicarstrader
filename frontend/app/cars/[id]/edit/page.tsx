@@ -115,12 +115,16 @@ export default function EditVehiclePage() {
     }
   }
 
+  // Photos are the only requirement; brand, model, price and the rest are
+  // optional, so image-only listings stay editable.
   function validate(): string {
-    if (!form.make.trim() || !form.model.trim()) return "Brand and model are required.";
-    const year = Number(form.year);
-    if (!Number.isInteger(year) || year < 1950 || year > 2100) return "Enter a valid year between 1950 and 2100.";
-    const price = Number(form.price.replace(/[,\s]/g, ""));
-    if (!Number.isFinite(price) || price <= 0) return "Enter a price greater than zero.";
+    if (images.length === 0) return "Keep at least one photo on the listing.";
+    if (form.year.trim() !== "") {
+      const year = Number(form.year);
+      if (!Number.isInteger(year) || year < 1950 || year > 2100) return "Enter a valid year between 1950 and 2100.";
+    }
+    const price = Number(form.price.replace(/[,\s]/g, "") || 0);
+    if (!Number.isFinite(price) || price < 0) return "Enter a price greater than zero.";
     if (form.description.length > 2000) return "The description must be 2000 characters or fewer.";
     return "";
   }

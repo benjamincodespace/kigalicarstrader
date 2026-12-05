@@ -35,7 +35,9 @@ type VehicleInput struct {
 func (in *VehicleInput) validate() error {
 	in.Make = strings.TrimSpace(in.Make)
 	in.Model = strings.TrimSpace(in.Model)
-	if in.Make == "" || in.Model == "" {
+	// Every detail is optional: a listing can be published from photos alone.
+	// A listing with no photo would show an empty card, so one image is required.
+	if len(in.Images) == 0 {
 		return ErrInvalid
 	}
 	// Year and price are optional: 0 means "not specified" and puts
