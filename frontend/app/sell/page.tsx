@@ -110,11 +110,11 @@ export default function SellPage() {
     }
   }
 
-  // Only the brand and model are essential. The year, price and every other
-  // detail can be left empty; a listing without a price shows "Price on request".
+  // A photo is the only requirement: the brand, model, year, price and every
+  // other detail can be left empty. A listing without a price shows "Price on
+  // request".
   function validate(): string {
-    if (!form.make.trim()) return "Choose the car brand.";
-    if (!form.model.trim()) return "Enter the car model.";
+    if (images.length === 0) return "Add at least one photo of the car.";
     if (form.year.trim() !== "") {
       const year = Number(form.year.trim());
       if (!Number.isInteger(year) || year < 1950 || year > 2100) return "Enter a valid year between 1950 and 2100.";
@@ -339,7 +339,7 @@ export default function SellPage() {
             <Tag className="size-5" strokeWidth={2.2} />
             <div>
               <h2 className="text-[17px] font-extrabold leading-none">Car Details</h2>
-              <p className="mt-1 text-[10.5px] text-ink/55">Just a few details about your car</p>
+              <p className="mt-1 text-[10.5px] text-ink/55">Optional — add whatever you know</p>
             </div>
           </div>
 
@@ -413,7 +413,6 @@ export default function SellPage() {
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value.replace(/[^\d]/g, "") })}
                 inputMode="numeric"
-                required
                 placeholder={`Price (${currency}) — optional`}
                 className="min-w-0 flex-1 bg-transparent text-[11.5px] font-medium outline-none placeholder:text-ink/45"
                 aria-label={`Price in ${currency}`}

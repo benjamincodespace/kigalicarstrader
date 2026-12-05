@@ -55,7 +55,10 @@ func TestVehicleInputRejectsUnsafeImage(t *testing.T) {
 // the marketplace shows "Price on request" for the latter.
 func TestVehicleInputOptionalYearAndPrice(t *testing.T) {
 	base := func() VehicleInput {
-		return VehicleInput{Make: "Toyota", Model: "RAV4", Year: 0, PriceRwf: 0, Condition: "used"}
+		return VehicleInput{
+			Make: "Toyota", Model: "RAV4", Year: 0, PriceRwf: 0, Condition: "used",
+			Images: []models.Image{{URL: "/images/rav4-white.jpg"}},
+		}
 	}
 
 	minimal := base()
@@ -80,6 +83,21 @@ func TestVehicleInputOptionalYearAndPrice(t *testing.T) {
 	negative.PriceRwf = -1
 	if err := negative.validate(); err != ErrInvalid {
 		t.Fatalf("negative price should be invalid, got %v", err)
+	}
+}
+
+// A listing can be published from photos alone: every detail is optional, but
+// one photo is required, since a listing with none shows an empty card.
+func TestVehicleInputPhotosOnly(t *testing.T) {
+	// The add-a-car screen always sends the used/new toggle, defaulting to used.
+	photosOnly := VehicleInput{Condition: "used", Images: []models.Image{{URL: "/images/rav4-white.jpg"}}}
+	if err := photosOnly.validate(); err != nil {
+		t.Fatalf("photos-only listing should validate, got %v", err)
+	}
+
+	nothing := VehicleInput{}
+	if err := nothing.validate(); err != ErrInvalid {
+		t.Fatalf("listing without a photo should be invalid, got %v", err)
 	}
 }
 
