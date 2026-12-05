@@ -165,9 +165,12 @@ the B2 CORS rule.
 
 ### Image uploads (Backblaze B2)
 
-Photos never pass through the API: the Go service signs a 15-minute PUT URL and
-the browser uploads straight to B2. Only the API needs these variables — the
-frontend and the Worker need none of them.
+Photos are uploaded through the API: the frontend asks for a slot with
+`POST /api/v1/uploads/signature` (which names the object key and checks the
+size), then posts the bytes to `POST /api/v1/uploads`, and the Go service writes
+them to B2 with its own key. The browser therefore never contacts the storage
+endpoint, so the bucket needs no CORS rule at all. Only the API needs these
+variables — the frontend and the Worker need none of them.
 
 ```env
 B2_KEY_ID=           # Application Key ID, not the master key ID
@@ -178,19 +181,21 @@ B2_PUBLIC_URL=       # optional; leave empty to use the bucket's S3 address
 ```
 
 The key needs `listFiles, readFiles, writeFiles, deleteFiles` and should be
-scoped to the one bucket. A wrong `B2_REGION` does not raise an error the API can
-report: the host `<bucket>.s3.<region>.backblazeb2.com` simply never resolves,
-and the browser is the one that fails.
+scoped to the one bucket. A wrong `B2_REGION` does not raise a clear error: the
+host `<bucket>.s3.<region>.backblazeb2.com` never answers, and the upload fails
+with a storage error while the rest of the API looks healthy.
 
 `B2_PUBLIC_URL` is the base visitors load images from. Empty falls back to
 `https://<bucket>.s3.<region>.backblazeb2.com`, which only answers for a public
 bucket; set it to the bucket's public URL or a CDN in front of it otherwise.
 Without either, uploads succeed and every image link returns 403.
 
-The browser PUT is cross-origin, so the bucket needs a CORS rule that allows
-`s3_put` for every origin the site is served from. The web UI only lists native
-B2 operations, so set the S3 rule with the CLI (use the bucket type it already
-has — `allPrivate` or `allPublic`):
+The signature response still carries a presigned PUT URL, which is only needed
+by a client that uploads straight to B2 instead of posting to `/uploads`. Such a
+client makes a cross-origin PUT, so the bucket then needs a CORS rule that
+allows `s3_put` for every origin the site is served from. The web UI only lists
+native B2 operations, so set the S3 rule with the CLI (use the bucket type it
+already has — `allPrivate` or `allPublic`):
 
 ```bash
 b2 bucket update kigalicarstrader allPrivate --cors-rules '[{
@@ -206,8 +211,9 @@ b2 bucket update kigalicarstrader allPrivate --cors-rules '[{
 `"*"` is the practical choice for a site hosted on Vercel, where every preview
 deployment has its own origin and a fixed list breaks on the next one. It is safe
 here: the presigned URL is the only thing that authorises the write, and the
-upload sends no cookies or credentials. A missing origin is invisible to the API — the request never leaves the browser — so the upload form
-reports it as a blocked/unreachable storage request rather than a key problem.
+upload sends no cookies or credentials. Because the relaying route above does not
+involve the browser in the B2 request, this rule is optional — it only matters
+for a client that PUTs to B2 itself.
 
 Two things trip people up here. The bucket settings page in the B2 web UI only
 offers the native operations (`b2_upload_file`, …) and has no `s3_put`, so a

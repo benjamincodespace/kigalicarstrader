@@ -271,43 +271,40 @@ export const api = {
     ),
 };
 
-/** Uploads one image straight to Backblaze B2 with the signed PUT URL. */
+const IMAGE_TYPES: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+};
+
+/**
+ * Uploads one image through the API, which writes it to B2 with its own
+ * credentials for the key the signature named. The browser never contacts the
+ * storage endpoint, so a bucket CORS rule can no longer block an upload.
+ */
 export async function uploadImage(file: File, params: UploadParams): Promise<{ url: string; publicId: string }> {
   if (file.size > params.maxBytes) {
     throw new ApiError(400, "file_too_large", `Each photo must be smaller than ${Math.round(params.maxBytes / (1024 * 1024))} MB`);
   }
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (!params.allowedFormats.includes(extension)) {
+  const contentType = IMAGE_TYPES[extension];
+  if (!contentType || !params.allowedFormats.includes(extension)) {
     throw new ApiError(400, "invalid_type", `Only ${params.allowedFormats.join(", ").toUpperCase()} images are allowed`);
   }
-  // Content-Type is part of the signature, so it must match exactly.
-  let res: Response;
   try {
-    res = await fetch(params.uploadUrl, {
-      method: params.method,
-      headers: params.headers,
-      body: file,
-    });
-  } catch {
-    // fetch rejects with no status at all when the browser blocks the
-    // cross-origin PUT (missing CORS rule) or the network is down. That says
-    // nothing about the API's storage keys, so name the real cause.
-    throw new ApiError(
-      0,
-      "storage_unreachable",
-      "The browser could not reach B2 storage. The bucket's CORS rule must allow PUT from this site, and the device must be online — then try again.",
+    const { data } = await request<{ key: string; publicUrl: string }>(
+      `/uploads?key=${encodeURIComponent(params.key)}`,
+      { method: "POST", headers: { "Content-Type": contentType }, body: file },
     );
+    return { url: data.publicUrl, publicId: data.key };
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    // A bare fetch failure means the device is offline or the request was cut
+    // off mid-upload; retrying is safe because a half-written object is never
+    // linked to anything.
+    throw new ApiError(0, "network", "The photo could not be uploaded. Check your connection and try again.");
   }
-  if (!res.ok) {
-    const message =
-      res.status === 401
-        ? "B2 rejected the storage key (401). Check B2_KEY_ID and B2_APPLICATION_KEY on the API."
-        : res.status === 403
-          ? "B2 refused the upload (403). The signed link did not match the bucket, or the API's key lacks writeFiles; a CORS-blocked request never gets this far."
-          : `B2 refused the upload (${res.status}). Try a smaller image or check the bucket's settings.`;
-    throw new ApiError(res.status, "upload_failed", message);
-  }
-  return { url: params.publicUrl, publicId: params.key };
 }
 
 export function isOffline(err: unknown): boolean {

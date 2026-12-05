@@ -2,8 +2,11 @@ package handlers
 
 import (
 	"fmt"
+	"io"
 	"net/http"
+	"path"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -229,6 +232,67 @@ func (h *Handler) UploadSignature(c *gin.Context) {
 		"publicUrl":      upload.PublicURL,
 		"maxBytes":       h.Cfg.MaxUploadBytes,
 		"allowedFormats": []string{"jpg", "jpeg", "png", "webp"},
+	})
+}
+
+// UploadImage stores one photo with the API's own B2 credentials, for the key
+// UploadSignature handed out. The bytes go browser -> API -> bucket, so the
+// bucket needs no CORS rule at all: a phone browser that cannot run a terminal
+// to configure the bucket can still upload. The object key, the size and the
+// declared image type are all re-checked here, and only the owner's own folder
+// (`vehicles/<user>` or `avatars/<user>`) is writable.
+func (h *Handler) UploadImage(c *gin.Context) {
+	if !h.Cfg.B2Enabled() {
+		utils.Fail(c, http.StatusServiceUnavailable, "b2_unconfigured",
+			"Image uploads are not configured on this deployment")
+		return
+	}
+	key := strings.TrimPrefix(strings.TrimSpace(c.Query("key")), "/")
+	owner := currentUser(c).Hex()
+	if !strings.HasPrefix(key, "vehicles/"+owner+"/") && !strings.HasPrefix(key, "avatars/"+owner+"/") {
+		utils.InvalidInput(c, "Unknown upload slot")
+		return
+	}
+	contentType, ok := b2.ContentType(path.Ext(key))
+	if !ok {
+		utils.InvalidInput(c, "Only JPG, PNG or WebP images are allowed")
+		return
+	}
+	max := h.Cfg.MaxUploadBytes
+	if c.Request.ContentLength > max {
+		utils.Fail(c, http.StatusRequestEntityTooLarge, "file_too_large",
+			fmt.Sprintf("Each photo must be smaller than %d MB", max>>20))
+		return
+	}
+	data, err := io.ReadAll(io.LimitReader(c.Request.Body, max+1))
+	if err != nil {
+		utils.InvalidInput(c, "The photo could not be read. Please try again.")
+		return
+	}
+	if int64(len(data)) > max {
+		utils.Fail(c, http.StatusRequestEntityTooLarge, "file_too_large",
+			fmt.Sprintf("Each photo must be smaller than %d MB", max>>20))
+		return
+	}
+	if len(data) == 0 {
+		utils.InvalidInput(c, "The photo is empty")
+		return
+	}
+	// The extension comes from the key, so check the bytes really are that
+	// image; otherwise the bucket would serve whatever was posted.
+	if got := http.DetectContentType(data); got != contentType {
+		utils.InvalidInput(c, "That file is not a JPG, PNG or WebP image")
+		return
+	}
+	if err := h.Svc.B2.Put(c.Request.Context(), key, contentType, data); err != nil {
+		utils.Fail(c, http.StatusBadGateway, "storage_unreachable",
+			"The image could not be saved to storage. Please try again.")
+		return
+	}
+	utils.Created(c, gin.H{
+		"key":       key,
+		"publicUrl": h.Svc.B2.PublicURL(key),
+		"maxBytes":  max,
 	})
 }
 

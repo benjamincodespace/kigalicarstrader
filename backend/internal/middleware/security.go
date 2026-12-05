@@ -55,13 +55,19 @@ func Security() gin.HandlerFunc {
 // Without it a slow database holds a request (and a pooled connection) until
 // the server's write timeout, so a burst of traffic piles up instead of
 // failing fast with a retryable response.
-func Timeout(d time.Duration) gin.HandlerFunc {
+func Timeout(d time.Duration, perRoute ...map[string]time.Duration) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if d <= 0 {
+		deadline := d
+		for _, overrides := range perRoute {
+			if override, ok := overrides[c.FullPath()]; ok {
+				deadline = override
+			}
+		}
+		if deadline <= 0 {
 			c.Next()
 			return
 		}
-		ctx, cancel := context.WithTimeout(c.Request.Context(), d)
+		ctx, cancel := context.WithTimeout(c.Request.Context(), deadline)
 		defer cancel()
 		c.Request = c.Request.WithContext(ctx)
 		c.Next()
