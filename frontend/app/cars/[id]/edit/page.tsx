@@ -96,14 +96,14 @@ export default function EditVehiclePage() {
     setUploading(true);
     setError("");
     try {
-      for (const file of files.slice(0, 8 - images.length)) {
+      for (const file of files.slice(0, 20 - images.length)) {
         const { data: params } = await api.uploadSignature(
           "kigalicarstrader/vehicles",
           file.name.split(".").pop() ?? "jpg",
           file.size,
         );
         const uploaded = await uploadImage(file, params);
-        setImages((prev) => (prev.length >= 8 ? prev : [...prev, uploaded]));
+        setImages((prev) => (prev.length >= 20 ? prev : [...prev, uploaded]));
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Image upload failed. Please try again.");
@@ -329,7 +329,7 @@ export default function EditVehiclePage() {
             />
           </label>
 
-          <p className={`${label} mt-4`}>Photos ({images.length}/8)</p>
+          <p className={`${label} mt-4`}>Photos ({images.length}/20)</p>
           <div className="mt-1.5 grid grid-cols-4 gap-2">
             {images.map((img) => (
               <div key={img.publicId ?? img.url} className="relative aspect-square overflow-hidden rounded-lg bg-[#F1F1F2]">
@@ -344,7 +344,7 @@ export default function EditVehiclePage() {
                 </button>
               </div>
             ))}
-            {images.length < 8 && (
+            {images.length < 20 && (
               <button
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading}
