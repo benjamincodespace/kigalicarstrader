@@ -7,6 +7,8 @@ import (
 
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
+
+	"github.com/kigalicarstrader/backend/internal/models"
 )
 
 const (
@@ -18,6 +20,14 @@ const (
 	expiredListingBatch = 100
 )
 
+// retentionStore is the slice of the repository the cleanup needs. Keeping it an
+// interface lets the pass run against a fake in tests, without MongoDB.
+type retentionStore interface {
+	ExpiredVehiclesBefore(ctx context.Context, cutoff time.Time, limit int64) ([]models.Vehicle, error)
+	DeleteVehicle(ctx context.Context, id, sellerID primitive.ObjectID) (*models.Vehicle, error)
+	DeleteVehicleDependents(ctx context.Context, vehicleID primitive.ObjectID) error
+}
+
 // ExpiredListingCutoff is the newest expiry date a listing can have and still be
 // cleaned up at now.
 func ExpiredListingCutoff(now time.Time) time.Time {
@@ -28,11 +38,17 @@ func ExpiredListingCutoff(now time.Time) time.Time {
 // than a month ago, together with their photos and the rows that point at them.
 // Sold cars stay: the seller dashboard counts them as history.
 func (s *Service) CleanExpiredListings(ctx context.Context) (int, error) {
-	cutoff := ExpiredListingCutoff(time.Now())
+	return cleanupExpiredListings(ctx, s.Store, s.enqueueUploadDelete, time.Now())
+}
+
+// cleanupExpiredListings is the cleanup body, with the store, the photo queue
+// and the clock passed in so every decision can be tested.
+func cleanupExpiredListings(ctx context.Context, store retentionStore, queuePhoto func(publicID, what string), now time.Time) (int, error) {
+	cutoff := ExpiredListingCutoff(now)
 	removed := 0
 
 	for {
-		expired, err := s.Store.ExpiredVehiclesBefore(ctx, cutoff, expiredListingBatch)
+		expired, err := store.ExpiredVehiclesBefore(ctx, cutoff, expiredListingBatch)
 		if err != nil {
 			return removed, err
 		}
@@ -42,7 +58,13 @@ func (s *Service) CleanExpiredListings(ctx context.Context) (int, error) {
 
 		removedInBatch := 0
 		for _, candidate := range expired {
-			deleted, err := s.Store.DeleteVehicle(ctx, candidate.ID, primitive.NilObjectID)
+			// The query already excludes sold cars; this keeps that promise even if
+			// the query is ever widened. A sold car is dashboard history and its
+			// photos are part of the seller's record.
+			if candidate.Status == models.StatusSold {
+				continue
+			}
+			deleted, err := store.DeleteVehicle(ctx, candidate.ID, primitive.NilObjectID)
 			if err == mongo.ErrNoDocuments {
 				// Already gone (deleted by its seller mid-pass).
 				continue
@@ -54,9 +76,9 @@ func (s *Service) CleanExpiredListings(ctx context.Context) (int, error) {
 			// Photos live in storage, not in Mongo; remove them too so a listing
 			// that leaves the site stops costing bandwidth.
 			for _, img := range deleted.Images {
-				s.enqueueUploadDelete(img.PublicID, "expired vehicle "+candidate.ID.Hex())
+				queuePhoto(img.PublicID, "expired vehicle "+candidate.ID.Hex())
 			}
-			if err := s.Store.DeleteVehicleDependents(ctx, candidate.ID); err != nil {
+			if err := store.DeleteVehicleDependents(ctx, candidate.ID); err != nil {
 				log.Printf("cleanup: dependents of expired vehicle %s: %v", candidate.ID.Hex(), err)
 			}
 			removed++
