@@ -3,7 +3,9 @@ package services
 import (
 	"context"
 	"errors"
+	"log"
 	"strings"
+	"time"
 
 	"github.com/kigalicarstrader/backend/internal/b2"
 	"github.com/kigalicarstrader/backend/internal/cloudinary"
@@ -69,7 +71,27 @@ func (s *Service) DeleteUpload(ctx context.Context, publicID string) error {
 	return s.B2.Delete(ctx, publicID)
 }
 
-// Stop drains background work during shutdown.
+// Stop drains background work during shutdown, up to the queue's deadline.
 func (s *Service) Stop() {
 	s.Queue.Stop()
+}
+
+// enqueueUploadDelete removes one stored image off the request path. Going
+// through the queue means the delete is bounded like other background work and
+// is drained on shutdown, so a restart does not leave the object behind.
+func (s *Service) enqueueUploadDelete(publicID, what string) {
+	if publicID == "" {
+		return
+	}
+	if !s.Queue.Submit(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := s.DeleteUpload(ctx, publicID); err != nil {
+			log.Printf("delete image %s (%s): %v", publicID, what, err)
+		}
+	}) {
+		// Shedding optional work is fine for a fan-out; for a photo delete it
+		// means a paid-for object survives, so at least leave a trace.
+		log.Printf("queue full: image %s (%s) was not deleted", publicID, what)
+	}
 }

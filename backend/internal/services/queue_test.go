@@ -98,3 +98,23 @@ func TestQueueRejectsWorkWhileStopping(t *testing.T) {
 	}
 	q.Stop() // a second Stop must not panic
 }
+
+// A blocked worker must not hold shutdown open past the deadline.
+func TestQueueStopGivesUpAtTheDeadline(t *testing.T) {
+	q := NewQueue(1, 4)
+	block := make(chan struct{})
+	started := make(chan struct{}, 4)
+	defer close(block)
+
+	q.Submit(func() { started <- struct{}{}; <-block })
+	<-started
+	for i := 0; i < 3; i++ {
+		q.Submit(func() {})
+	}
+
+	begin := time.Now()
+	q.StopWithin(60 * time.Millisecond)
+	if elapsed := time.Since(begin); elapsed > time.Second {
+		t.Fatalf("StopWithin took %v, want it to give up near the deadline", elapsed)
+	}
+}

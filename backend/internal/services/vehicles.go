@@ -252,18 +252,7 @@ func (s *Service) deleteDroppedImages(vehicleID primitive.ObjectID, previous *mo
 		return
 	}
 	for _, publicID := range removedImageIDs(previous.Images, next) {
-		publicID := publicID
-		if !s.Queue.Submit(func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			defer cancel()
-			if err := s.DeleteUpload(ctx, publicID); err != nil {
-				log.Printf("delete removed image %s (vehicle %s): %v", publicID, vehicleID.Hex(), err)
-			}
-		}) {
-			// Shedding optional work is fine for a fan-out; for a photo delete it
-			// means a paid-for object survives, so at least leave a trace.
-			log.Printf("queue full: removed image %s (vehicle %s) was not deleted", publicID, vehicleID.Hex())
-		}
+		s.enqueueUploadDelete(publicID, "vehicle "+vehicleID.Hex())
 	}
 }
 

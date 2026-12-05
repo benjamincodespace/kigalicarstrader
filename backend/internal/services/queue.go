@@ -3,7 +3,12 @@ package services
 import (
 	"log"
 	"sync"
+	"time"
 )
+
+// defaultDrainTimeout bounds how long shutdown waits for queued work. A big
+// backlog must never hold the process open indefinitely.
+const defaultDrainTimeout = 10 * time.Second
 
 // Queue runs background work (notification fan-outs, view counting) on a fixed
 // set of workers. Doing that work with `go func()` per request means a traffic
@@ -75,10 +80,17 @@ func (q *Queue) Submit(job func()) bool {
 	}
 }
 
-// Stop drains: nothing new is accepted, every job already queued runs, and the
-// call returns once the workers have finished. Work queued at shutdown (photo
-// deletes, for instance) therefore completes before the process exits.
+// Stop drains queued work, but gives up after defaultDrainTimeout so a backlog
+// cannot hang the API's exit.
 func (q *Queue) Stop() {
+	q.StopWithin(defaultDrainTimeout)
+}
+
+// StopWithin drains: nothing new is accepted, every job already queued runs,
+// and the call returns once the workers finish or the deadline passes. Work
+// queued at shutdown (photo deletes, for instance) normally completes first; if
+// the deadline wins, what is still queued is abandoned and reported.
+func (q *Queue) StopWithin(timeout time.Duration) {
 	if q == nil {
 		return
 	}
@@ -88,5 +100,26 @@ func (q *Queue) Stop() {
 		close(q.jobs)
 		q.mu.Unlock()
 	})
-	q.wg.Wait()
+
+	done := make(chan struct{})
+	go func() {
+		q.wg.Wait()
+		close(done)
+	}()
+	if timeout <= 0 {
+		<-done
+		return
+	}
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-done:
+	case <-timer.C:
+		q.mu.RLock()
+		left := len(q.jobs)
+		q.mu.RUnlock()
+		if left > 0 {
+			log.Printf("background queue: shutdown deadline reached, %d queued jobs abandoned", left)
+		}
+	}
 }
