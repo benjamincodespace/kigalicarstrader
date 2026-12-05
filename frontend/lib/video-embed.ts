@@ -32,7 +32,7 @@ export function videoEmbedSrc(
           : url.searchParams.get("v") ?? url.pathname.match(/\/(?:shorts|embed|live)\/([\w-]+)/)?.[1];
       if (!id) return null;
       if (!autoplay) return `https://www.youtube.com/embed/${id}`;
-      return `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${id}&rel=0`;
+      return `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0`;
     }
     if (video.platform === "tiktok") {
       const id = url.pathname.match(/\/video\/(\d+)/)?.[1];
@@ -46,7 +46,7 @@ export function videoEmbedSrc(
       const id = url.pathname.match(/(\d+)/)?.[1];
       if (!id) return null;
       return autoplay
-        ? `https://player.vimeo.com/video/${id}?autoplay=1&muted=1&loop=1`
+        ? `https://player.vimeo.com/video/${id}?autoplay=1&muted=1`
         : `https://player.vimeo.com/video/${id}`;
     }
     if (video.platform === "facebook") {
