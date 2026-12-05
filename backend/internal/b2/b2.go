@@ -7,6 +7,7 @@
 package b2
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/rand"
@@ -295,14 +296,22 @@ func (s *Service) listPage(ctx context.Context, prefix, token string) ([]Object,
 	return objects, page.NextContinuationToken, nil
 }
 
-// newSigned builds a SigV4-signed request for the server's own bucket.
+// newSigned builds a SigV4-signed request with no body for the server's own
+// bucket.
 func (s *Service) newSigned(ctx context.Context, method, uri, canonicalQuery string) (*http.Request, error) {
+	return s.signRequest(ctx, method, uri, canonicalQuery, nil)
+}
+
+// signRequest signs one request for the bucket. A nil payload keeps the
+// bodyless form used by delete and list; a payload is hashed into the
+// signature, which is what the storage diagnostic's test write needs.
+func (s *Service) signRequest(ctx context.Context, method, uri, canonicalQuery string, payload []byte) (*http.Request, error) {
 	now := time.Now().UTC()
 	amzDate := now.Format("20060102T150405Z")
 	dateStamp := now.Format("20060102")
 	scope := dateStamp + "/" + s.region + "/s3/aws4_request"
 
-	payloadHash := sha256Hex("")
+	payloadHash := sha256Hex(string(payload))
 	signedHeaders := "host;x-amz-content-sha256;x-amz-date"
 	canonicalRequest := strings.Join([]string{
 		method,
@@ -320,7 +329,11 @@ func (s *Service) newSigned(ctx context.Context, method, uri, canonicalQuery str
 	if canonicalQuery != "" {
 		target += "?" + canonicalQuery
 	}
-	req, err := http.NewRequestWithContext(ctx, method, target, nil)
+	var body io.Reader
+	if payload != nil {
+		body = bytes.NewReader(payload)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, target, body)
 	if err != nil {
 		return nil, err
 	}

@@ -9,6 +9,7 @@ import type {
   VercelBuildLog,
   VercelDeployment,
   VercelDeploymentList,
+  B2StorageCheck,
   VercelObservability,
   VercelOverview,
   VercelRuntimeLogs,
@@ -196,6 +197,10 @@ export const api = {
     request<VercelAnalytics>(`/admin/vercel/analytics?days=${days}${fresh ? "&fresh=1" : ""}`),
   vercelObservability: (fresh = false) =>
     request<VercelObservability>(`/admin/vercel/observability${fresh ? "?fresh=1" : ""}`),
+
+  // Admin storage diagnosis: which B2 variables are set, whether the signed
+  // host resolves, and what one test write to the bucket returns.
+  b2Check: () => request<B2StorageCheck>("/admin/storage/b2"),
 
   // Reads a pasted advert into the Add-a-car fields (Gemini runs server-side).
   parseListing: (text: string) =>

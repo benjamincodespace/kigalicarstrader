@@ -133,6 +133,8 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	admin.POST("/users", h.AdminCreateUser)
 	admin.PUT("/site-settings", h.UpdateSiteSettings)
 	admin.GET("/contact-events", h.ContactEvents)
+	// Storage diagnosis: variables, DNS and a real test write to B2.
+	admin.GET("/storage/b2", h.B2StorageCheck)
 
 	// Video links (YouTube, TikTok, Instagram…). Only the URL is stored.
 	admin.GET("/videos", h.Videos)

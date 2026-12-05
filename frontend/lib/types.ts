@@ -215,6 +215,37 @@ export interface UploadParams {
   allowedFormats: string[];
 }
 
+// Admin storage diagnosis. Variable values are never sent, only presence.
+export interface B2Variable {
+  name: string;
+  set: boolean;
+  hint?: string;
+}
+
+export interface B2HostCheck {
+  name: string;
+  resolves: boolean;
+  addresses?: string[];
+  error?: string;
+}
+
+export interface B2UploadCheck {
+  attempted: boolean;
+  ok: boolean;
+  status?: number;
+  detail?: string;
+  cleanedUp?: boolean;
+  millis?: number;
+}
+
+export interface B2StorageCheck {
+  configured: boolean;
+  endpoint?: string;
+  variables: B2Variable[];
+  host: B2HostCheck;
+  upload: B2UploadCheck;
+}
+
 export interface ContactNumber {
   label: string;
   phone: string;
