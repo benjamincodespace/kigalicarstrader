@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import type { PublicUser, RatingSummary, Vehicle } from "./types";
+import type { PublicUser, RatingSummary, SocialLinks, Vehicle } from "./types";
 
 /**
  * One place for everything search engines and AI crawlers read.
@@ -336,6 +336,39 @@ export const fetchSiteContact = cache(async (): Promise<SiteContact> => {
   };
 });
 
+/** The accounts the administrator saved in /admin, published as schema.org sameAs. */
+export const DEFAULT_SITE_SOCIALS: SocialLinks = {
+  facebook: "https://www.facebook.com/share/1Fgf7RJRbX/",
+  instagram: "https://www.instagram.com/kigalicarstrade",
+  tiktok: "https://vm.tiktok.com/ZS95FB3uwq3WW-QxtXC/",
+  x: "https://x.com/kigalicarstrader",
+  telegram: "https://t.me/+250732852094",
+};
+
+/** Only a real http(s) address is kept, so a typo never reaches JSON-LD. */
+function socialUrl(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) return "";
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
+export const fetchSiteSocials = cache(async (): Promise<SocialLinks> => {
+  const data = await apiGet<{ socials?: Partial<SocialLinks> }>("/site/settings");
+  const saved = data?.socials;
+  const socials = {
+    facebook: socialUrl(saved?.facebook) || DEFAULT_SITE_SOCIALS.facebook,
+    instagram: socialUrl(saved?.instagram) || DEFAULT_SITE_SOCIALS.instagram,
+    tiktok: socialUrl(saved?.tiktok) || DEFAULT_SITE_SOCIALS.tiktok,
+    x: socialUrl(saved?.x) || DEFAULT_SITE_SOCIALS.x,
+    telegram: socialUrl(saved?.telegram) || DEFAULT_SITE_SOCIALS.telegram,
+  };
+  return socials;
+});
+
 export async function fetchAllVehicles(pageSize = 500): Promise<Vehicle[]> {
   const data = await apiGet<Vehicle[]>(`/vehicles?pageSize=${pageSize}&sort=newest`);
   return Array.isArray(data) ? data.filter((v) => v?.id) : [];
@@ -367,7 +400,25 @@ export const getSeller = cache(async (id: string): Promise<PublicUser | null> =>
   return apiGet<PublicUser>(`/users/${encodeURIComponent(id)}`);
 });
 
+/**
+ * Serialises structured data for a `<script type="application/ld+json">` tag.
+ *
+ * `<`, `>` and `&` are escaped because the browser's HTML parser ends a script
+ * element at `</script>`: a listing description or a seller name containing that
+ * sequence would otherwise close the tag and let the rest run as markup. The
+ * two line separators are escaped as well, since they end a script line in some
+ * engines. The escaping is invisible to JSON parsers and to search crawlers.
+ */
+export function jsonLdString(data: unknown): string {
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 export function jsonLdScript(data: Record<string, unknown> | null) {
   if (!data) return null;
-  return { __html: JSON.stringify(data) };
+  return { __html: jsonLdString(data) };
 }

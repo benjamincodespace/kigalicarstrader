@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Car, Eye, Heart, MessageCircle, Phone, Share2 } from "lucide-react";
 import { GlassSelect } from "@/components/glass-select";
 import { api, isOffline } from "@/lib/api";
-import { demoAnalytics } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
 import { formatCompact } from "@/lib/format";
 import { useCurrency } from "@/lib/currency";
@@ -64,7 +63,7 @@ export default function AnalyticsPage() {
   const { user, loading } = useAuth();
   const { format, formatPrice } = useCurrency();
   const [range, setRange] = useState(30);
-  const [data, setData] = useState<AnalyticsOverview>(demoAnalytics);
+  const [data, setData] = useState<AnalyticsOverview | null>(null);
   const [offline, setOffline] = useState(false);
   const [shareNote, setShareNote] = useState("");
 
@@ -77,16 +76,15 @@ export default function AnalyticsPage() {
         setOffline(false);
       })
       .catch((err) => {
-        if (isOffline(err)) {
-          setData(demoAnalytics);
-          setOffline(true);
-        }
+        if (isOffline(err)) setOffline(true);
       });
   }, [user, range]);
 
-  const peak = useMemo(() => (data.trend.length ? Math.max(...data.trend.map((t) => t.count)) : 0), [data.trend]);
+  const trend = data?.trend ?? [];
+  const peak = useMemo(() => (trend.length ? Math.max(...trend.map((t) => t.count)) : 0), [trend]);
 
   async function shareSummary() {
+    if (!data) return;
     const text = `${data.stats.totalViews} views · ${data.stats.favorites} favourites · ${data.stats.comments} comments on Kigali Car's Trade.`;
     try {
       if (navigator.share) {
@@ -109,6 +107,32 @@ export default function AnalyticsPage() {
         <Link href="/" className="mt-4 rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white">
           Back to home
         </Link>
+      </main>
+    );
+  }
+
+  if (!data) {
+    return (
+      <main className="app-column bg-[#F4F4F5] pb-24">
+        <header className="flex items-center gap-3 bg-white px-4 py-4">
+          <Link href="/account" aria-label="Back" className="grid size-8 place-items-center">
+            <ArrowLeft className="size-5" />
+          </Link>
+          <h1 className="flex-1 text-center text-[16px] font-extrabold">Detailed Analytics</h1>
+        </header>
+        <div className="px-3.5 pt-3 md:mx-auto md:max-w-[920px] md:px-6 md:pt-5">
+          {offline && (
+            <p className="mb-3 rounded-full bg-white px-3 py-1.5 text-center text-[9.5px] text-ink/60">
+              Could not reach the server. Check your connection and try again.
+            </p>
+          )}
+          <div className="grid grid-cols-4 gap-1.5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-[74px] animate-pulse rounded-2xl bg-white" />
+            ))}
+          </div>
+          <div className="mt-3 h-44 animate-pulse rounded-2xl bg-white" />
+        </div>
       </main>
     );
   }
@@ -142,7 +166,7 @@ export default function AnalyticsPage() {
 
         {offline && (
           <p className="mt-3 rounded-full bg-white px-3 py-1.5 text-center text-[9.5px] text-ink/60">
-            Showing sample analytics — the API is offline
+            Could not reach the server. Check your connection and try again.
           </p>
         )}
 
@@ -171,7 +195,13 @@ export default function AnalyticsPage() {
               peak {formatCompact(peak)}
             </span>
           </div>
-          <TrendChart points={data.trend.length ? data.trend : demoAnalytics.trend} />
+          {trend.length ? (
+            <TrendChart points={trend} />
+          ) : (
+            <p className="mt-6 pb-4 text-center text-[11px] text-ink/50">
+              No views recorded in this range yet.
+            </p>
+          )}
         </div>
 
         {data.topVehicle && (

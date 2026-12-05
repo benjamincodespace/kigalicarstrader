@@ -10,7 +10,6 @@ import { GlassSelect } from "@/components/glass-select";
 import { MoreFiltersPanel } from "@/components/more-filters";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
-import { demoVehicles } from "@/lib/demo";
 import { localDislikeIDs } from "@/lib/dislikes";
 import { applyCarPreferences, CAR_ACTIONS_EVENT } from "@/lib/car-actions";
 import { cachedList, listKey, prefetchSoon, put } from "@/lib/prefetch";
@@ -181,20 +180,13 @@ function CarsView() {
           setListing((prev) => (prev.key === key ? { ...prev, loading: false } : prev));
           return;
         }
-        const filtered = demoVehicles.filter(
-          (v) =>
-            (!q || `${v.make} ${v.model}`.toLowerCase().includes(q.toLowerCase())) &&
-            (!condition || v.condition === condition) &&
-            (!fuel || v.fuel === fuel),
-        );
-        const start = (page - 1) * PAGE_SIZE;
-        const slice = filtered.slice(start, start + PAGE_SIZE);
+        // Nothing invented: the list stays empty until the API answers.
         setListing((prev) => {
           if (prev.key !== key) return prev;
           return {
             ...prev,
-            cars: page === 1 ? slice : [...prev.cars, ...slice],
-            hasMore: start + PAGE_SIZE < filtered.length,
+            cars: page === 1 ? [] : prev.cars,
+            hasMore: false,
             loading: false,
           };
         });
@@ -362,7 +354,9 @@ function CarsView() {
         </div>
       </section>
 
-      <div className="px-3.5 pt-4 md:pl-0 md:pr-6 md:pt-6 lg:pr-8">
+      {/* Matches the home page: the listing content starts 1px from the left
+          edge on desktop instead of sitting in a centred column. */}
+      <div className="px-3.5 pt-4 md:pl-8 md:pr-8 md:pt-6 lg:pl-px lg:pr-10">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -423,7 +417,7 @@ function CarsView() {
           </div>
         )}
 
-        <div className="md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:pl-0 md:pr-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:pl-0 lg:pr-10 2xl:grid-cols-[320px_minmax(0,1fr)] 2xl:pl-0 2xl:pr-12">
+        <div className="md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 2xl:grid-cols-[320px_minmax(0,1fr)]">
           {/* Desktop-only frosted filter panel, pinned beside the listings;
               phones keep the bottom sheet. */}
           <aside className="hidden md:block">
@@ -620,7 +614,7 @@ export default function CarsPage() {
   return (
     <Suspense
       fallback={
-        <main className="app-column bg-[#F4F4F5] px-3.5 pt-4 md:px-6 md:pt-6">
+        <main className="app-column bg-[#F4F4F5] px-3.5 pt-4 md:pl-8 md:pr-8 md:pt-6 lg:pl-px lg:pr-10">
           <div className="mt-3 grid grid-cols-2 gap-2.5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <CarCardSkeleton key={i} light />

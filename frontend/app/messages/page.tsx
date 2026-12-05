@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowUpRight, BadgeCheck, Bell, Menu } from "lucide-react";
+import { ArrowUpRight, BadgeCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { FaFacebookF, FaInstagram, FaTiktok, FaTelegram, FaWhatsapp, FaXTwitter } from "react-icons/fa6";
 import type { IconType } from "react-icons";
@@ -88,14 +87,9 @@ export default function MessagesPage() {
   return (
     <main className="app-column min-h-screen bg-[#F4F4F5] pb-32 md:pb-36">
       <header className="relative bg-ink pb-11 pt-4 text-white">
-        <div className="mx-auto flex w-full max-w-[880px] items-center justify-between px-4 md:px-6">
-          <Link href="/account" aria-label="Open menu" className="grid size-9 place-items-center">
-            <Menu className="size-[26px]" strokeWidth={2.4} />
-          </Link>
+        {/* Just the logo: no menu or bell buttons in this header. */}
+        <div className="mx-auto flex w-full max-w-[880px] items-center justify-center px-4 md:px-6">
           <Logo />
-          <Link href="/notifications" aria-label="Notifications" className="grid size-9 place-items-center">
-            <Bell className="size-[24px]" strokeWidth={1.9} />
-          </Link>
         </div>
         <svg
           viewBox="0 0 100 8"

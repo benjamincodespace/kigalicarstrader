@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, BadgeCheck, Car, Eye, Heart, MapPin, MessageCircle, Phone, Share2, Star, User } from "lucide-react";
 import { CarCard } from "@/components/car-card";
 import { api, ApiError, isOffline } from "@/lib/api";
-import { demoSeller, demoVehicles } from "@/lib/demo";
 import { formatCompact, waLink } from "@/lib/format";
 import { sharePage } from "@/lib/share";
 import { useAuth } from "@/lib/auth";
@@ -30,8 +29,8 @@ export default function SellerPage() {
       .then(({ data }) => active && setSeller(data))
       .catch((err) => {
         if (!active) return;
-        if (isOffline(err)) setSeller(demoSeller);
-        else if (err instanceof ApiError && err.status === 404) setNotFound(true);
+        if (err instanceof ApiError && err.status === 404) setNotFound(true);
+        else if (isOffline(err)) setOffline(true);
       });
     api
       .vehicles({ sellerId: id, pageSize: 24 })
@@ -42,10 +41,7 @@ export default function SellerPage() {
       })
       .catch((err) => {
         if (!active) return;
-        if (isOffline(err)) {
-          setCars(demoVehicles.slice(0, 6));
-          setOffline(true);
-        }
+        if (isOffline(err)) setOffline(true);
       })
       .finally(() => active && setLoading(false));
     api
@@ -86,11 +82,23 @@ export default function SellerPage() {
   }
 
   if (!seller) {
+    if (!loading) {
+      return (
+        <main className="app-column flex min-h-screen flex-col items-center justify-center bg-[#F4F4F5] p-10 text-center">
+          <User className="size-9 text-ink/30" />
+          <h1 className="mt-4 text-xl font-extrabold">This seller could not be loaded</h1>
+          <p className="mt-2 text-[12px] text-ink/60">Check your connection and try again.</p>
+          <Link href="/cars" className="mt-5 rounded-full bg-ink px-5 py-2.5 text-[12px] font-bold text-white">
+            Browse cars
+          </Link>
+        </main>
+      );
+    }
     return (
       <main className="app-column bg-[#F4F4F5]">
         <header className="h-14 bg-ink" />
         <div className="m-3.5 h-72 animate-pulse rounded-2xl bg-white" />
-        {loading && <p className="sr-only">Loading seller</p>}
+        <p className="sr-only">Loading seller</p>
       </main>
     );
   }
@@ -195,7 +203,7 @@ export default function SellerPage() {
 
         {offline && (
           <p className="mt-3 rounded-full bg-white px-3 py-1.5 text-center text-[9.5px] text-ink/60">
-            Showing sample listings — the API is offline
+            Could not reach the server. Check your connection and try again.
           </p>
         )}
 

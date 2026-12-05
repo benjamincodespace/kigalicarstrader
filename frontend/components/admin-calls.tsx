@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Loader2, MessageCircle, Phone, RefreshCw, Settings } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { markContactActivitySeen } from "@/lib/contact-activity";
 import type { ContactEvent, ContactStats } from "@/lib/types";
 
 // Every tap on a Call or WhatsApp button across the site, with the page and the
@@ -16,22 +17,34 @@ export function AdminCalls() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
-    setBusy(true);
+  // `silent` refreshes keep the list current without flashing the spinner.
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setBusy(true);
     setError("");
     try {
       const { data } = await api.contactEvents(100);
       setEvents(data.items ?? []);
       setStats(data.stats);
+      // The admin is looking at the taps, so the nav badge can clear.
+      markContactActivitySeen();
     } catch {
-      setError("Could not load the calls. Try again.");
+      if (!silent) setError("Could not load the calls. Try again.");
     } finally {
-      setBusy(false);
+      if (!silent) setBusy(false);
     }
   }, []);
 
   useEffect(() => {
     if (user?.role === "admin") void load();
+  }, [user, load]);
+
+  // Live page: a new tap shows up on its own while the admin keeps it open.
+  useEffect(() => {
+    if (user?.role !== "admin") return;
+    const id = setInterval(() => {
+      if (!document.hidden) void load(true);
+    }, 20_000);
+    return () => clearInterval(id);
   }, [user, load]);
 
   if (loading) {

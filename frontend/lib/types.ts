@@ -33,6 +33,15 @@ export interface Vehicle {
   soldAt?: string;
 }
 
+export interface Video {
+  id: string;
+  title: string;
+  url: string;
+  playbackUrl?: string;
+  platform: "youtube" | "tiktok" | "instagram" | "facebook" | "x" | "vimeo" | string;
+  createdAt: string;
+}
+
 export interface DislikedVehicle {
   vehicle: Vehicle;
   reason: string;

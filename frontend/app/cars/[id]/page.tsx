@@ -38,7 +38,6 @@ import { Logo } from "@/components/logo";
 import { CommentsSection } from "@/components/comments";
 import { PhotoStory } from "@/components/photo-story";
 import { api, ApiError, isOffline } from "@/lib/api";
-import { demoVehicleDetail } from "@/lib/demo";
 import { cachedVehicle, putVehicle } from "@/lib/prefetch";
 import { hydrateFavorites, isLocallyFavorite, removeFavorite, saveFavorite } from "@/lib/device-favorites";
 import { recordFeedback } from "@/lib/recommender";
@@ -103,12 +102,8 @@ export default function VehiclePage() {
       .catch((err) => {
         if (!active) return;
         if (isOffline(err)) {
-          const demo = demoVehicleDetail(id);
-          if (demo) {
-            setDetail(demo);
-            setLiked(demo.isFavorite || isLocallyFavorite(id));
-            setOffline(true);
-          } else setNotFound(true);
+          // Keep whatever is cached for this car; never invent a listing.
+          setOffline(true);
         } else if (err instanceof ApiError && err.status === 404) {
           setNotFound(true);
         }
@@ -496,63 +491,66 @@ export default function VehiclePage() {
         {canManage && (
           <section className="mt-4 rounded-2xl border border-ink/10 bg-[#FAFAFA] p-3">
             <p className="text-[11px] font-extrabold">Manage this listing</p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               {isOwner && (
                 <Link
                   href={`/cars/${vehicle.id}/edit`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-ink px-3 text-[10px] font-bold"
+                  className="inline-flex h-11 min-w-[140px] flex-1 items-center justify-center gap-2 rounded-full border border-ink px-4 text-[12.5px] font-bold"
                 >
-                  <Pencil className="size-3" /> Edit listing
+                  <Pencil className="size-4" /> Edit listing
                 </Link>
               )}
               {isOwner && (
                 <button
                   onClick={() => void markSold()}
                   disabled={ownerBusy === "sold"}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-ink px-3 text-[10px] font-bold disabled:opacity-50"
+                  className="inline-flex h-11 min-w-[140px] flex-1 items-center justify-center gap-2 rounded-full border border-ink px-4 text-[12.5px] font-bold disabled:opacity-50"
                 >
-                  {ownerBusy === "sold" ? <Loader2 className="size-3 animate-spin" /> : sold ? <TrendingUp className="size-3" /> : <BadgeCheck className="size-3" />}
+                  {ownerBusy === "sold" ? <Loader2 className="size-4 animate-spin" /> : sold ? <TrendingUp className="size-4" /> : <BadgeCheck className="size-4" />}
                   {sold ? "Relist" : "Mark as sold"}
                 </button>
               )}
               <button
                 onClick={() => void deleteListing()}
                 disabled={ownerBusy === "delete"}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-red-200 px-3 text-[10px] font-bold text-red-600 disabled:opacity-50"
+                className="inline-flex h-11 min-w-[140px] flex-1 items-center justify-center gap-2 rounded-full border border-red-200 px-4 text-[12.5px] font-bold text-red-600 disabled:opacity-50"
               >
-                {ownerBusy === "delete" ? <Loader2 className="size-3 animate-spin" /> : <Trash2 className="size-3" />} Delete listing
+                {ownerBusy === "delete" ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />} Delete listing
               </button>
             </div>
           </section>
         )}
 
-        <section className="mt-4">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-1.5 text-[12.5px] font-extrabold">
-              <BarChart3 className="size-3.5" /> Car Stats
-            </h2>
-            <Link href={`/cars/${vehicle.id}/reviews`} className="inline-flex items-center gap-1 text-[9.5px] font-semibold text-ink/70">
-              Reviews <ArrowRight className="size-3" />
-            </Link>
-          </div>
-          <div className="mt-2 grid grid-cols-4 gap-1.5">
-            {[
-              { icon: Eye, v: vehicle.views ?? 0, l: "Views" },
-              { icon: MessageSquare, v: vehicle.commentsCount ?? 0, l: "Comments" },
-              { icon: Heart, v: vehicle.favoritesCount ?? 0, l: "Favorites" },
-              { icon: BadgeCheck, v: sold ? "Sold" : "Active", l: "Status" },
-            ].map((s) => {
-              const Icon = s.icon;
-              return (
-                <div key={s.l} className="rounded-xl bg-[#F2F2F3] px-1 py-2 text-center">
-                  <Icon className="mx-auto size-3.5" strokeWidth={2} />
-                  <p className="mt-1 text-[12px] font-extrabold leading-none">{s.v}</p>
-                  <p className="mt-0.5 text-[8px] text-ink/55">{s.l}</p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+        {/* Buyers get the engagement strip; managers only need the actions. */}
+        {!canManage && (
+          <section className="mt-4">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-1.5 text-[12.5px] font-extrabold">
+                <BarChart3 className="size-3.5" /> Car Stats
+              </h2>
+              <Link href={`/cars/${vehicle.id}/reviews`} className="inline-flex items-center gap-1 text-[9.5px] font-semibold text-ink/70">
+                Reviews <ArrowRight className="size-3" />
+              </Link>
+            </div>
+            <div className="mt-2 grid grid-cols-4 gap-1.5">
+              {[
+                { icon: Eye, v: vehicle.views ?? 0, l: "Views" },
+                { icon: MessageSquare, v: vehicle.commentsCount ?? 0, l: "Comments" },
+                { icon: Heart, v: vehicle.favoritesCount ?? 0, l: "Favorites" },
+                { icon: BadgeCheck, v: sold ? "Sold" : "Active", l: "Status" },
+              ].map((s) => {
+                const Icon = s.icon;
+                return (
+                  <div key={s.l} className="rounded-xl bg-[#F2F2F3] px-1 py-2 text-center">
+                    <Icon className="mx-auto size-3.5" strokeWidth={2} />
+                    <p className="mt-1 text-[12px] font-extrabold leading-none">{s.v}</p>
+                    <p className="mt-0.5 text-[8px] text-ink/55">{s.l}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <CommentsSection
           vehicleId={vehicle.id}

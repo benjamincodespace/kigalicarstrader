@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -16,12 +17,26 @@ const sessionCookie = "kct_token"
 
 func (h *Handler) setSession(c *gin.Context, token string) {
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(sessionCookie, token, int(h.Cfg.JWTTTL.Seconds()), "/", "", h.Cfg.IsProduction(), true)
+	c.SetCookie(sessionCookie, token, int(h.Cfg.JWTTTL.Seconds()), "/", "", h.secureCookie(c), true)
 }
 
 func (h *Handler) clearSession(c *gin.Context) {
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(sessionCookie, "", -1, "/", "", h.Cfg.IsProduction(), true)
+	c.SetCookie(sessionCookie, "", -1, "/", "", h.secureCookie(c), true)
+}
+
+// secureCookie marks the session cookie Secure whenever the browser reached the
+// site over HTTPS — directly (TLS) or through the Next.js proxy, which forwards
+// X-Forwarded-Proto — so the flag no longer depends on APP_ENV being set right.
+// A production deploy behind a proxy that drops the header still gets it.
+func (h *Handler) secureCookie(c *gin.Context) bool {
+	if c.Request.TLS != nil {
+		return true
+	}
+	if strings.EqualFold(strings.TrimSpace(c.GetHeader("X-Forwarded-Proto")), "https") {
+		return true
+	}
+	return h.Cfg.IsProduction()
 }
 
 // Signup is closed to the public: accounts are created by an administrator

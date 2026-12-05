@@ -11,6 +11,7 @@ import {
   absoluteUrl,
   fetchAllVehicles,
   fetchSiteContact,
+  jsonLdString,
   vehicleListJsonLd,
   vehiclePath,
   vehicleTitle,
@@ -93,14 +94,14 @@ export default async function CarsLayout({ children }: { children: React.ReactNo
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(collection) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdString(collection) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbs) }}
       />
       {list && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(list) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(list) }} />
       )}
       {children}
     </>

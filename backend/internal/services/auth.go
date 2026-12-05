@@ -258,7 +258,10 @@ func (s *Service) RequestPasswordReset(ctx context.Context, phone string) (strin
 	if err := s.Store.SetPasswordReset(ctx, u.ID, hex.EncodeToString(hash[:]), time.Now().UTC().Add(30*time.Minute)); err != nil {
 		return "", err
 	}
-	if s.Cfg.IsProduction() {
+	// The token is handed back only for local development, and only when the dev
+	// flag is switched on. Production never returns it: anyone who knows an
+	// admin's phone could otherwise reset that admin's password.
+	if s.Cfg.IsProduction() || !s.Cfg.AllowResetToken {
 		return "", nil
 	}
 	return token, nil

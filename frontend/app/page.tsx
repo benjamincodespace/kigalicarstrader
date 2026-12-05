@@ -8,8 +8,8 @@ import {
   ArrowRight,
   CarFront,
   Handshake,
+  CirclePlus,
   Headphones,
-  Heart,
   MapPin,
   Search,
   ShieldCheck,
@@ -18,11 +18,11 @@ import {
 import { CarCard } from "@/components/car-card";
 import { FavoriteButton } from "@/components/favorite-button";
 import { MoreFiltersPanel } from "@/components/more-filters";
+import { SellContactSheet } from "@/components/sell-contact-sheet";
 import { CarCardSkeleton, FeaturedSkeleton } from "@/components/car-skeleton";
 import { cachedFeed, feedKey, prefetchSoon, prefetchVehicle, put } from "@/lib/prefetch";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
-import { demoVehicles } from "@/lib/demo";
 import { localDislikeIDs } from "@/lib/dislikes";
 import { applyCarPreferences, CAR_ACTIONS_EVENT } from "@/lib/car-actions";
 import { useCurrency } from "@/lib/currency";
@@ -34,7 +34,6 @@ const categories: { key: MessageKey; icon: typeof CarFront; href: string }[] = [
   { key: "home.newCars", icon: CarFront, href: "/cars?condition=new" },
   { key: "home.usedCars", icon: ShieldCheck, href: "/cars?condition=used" },
   { key: "home.moreFilters", icon: SlidersHorizontal, href: "/cars?filters=1" },
-  { key: "home.favorites", icon: Heart, href: "/favorites" },
 ];
 
 // Small first batch so the home page paints quickly, then one batch per scroll.
@@ -61,6 +60,8 @@ export default function HomePage() {
   const [offline, setOffline] = useState(false);
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [sellOpen, setSellOpen] = useState(false);
+  const isAdmin = user?.role === "admin";
   const [heroIdx, setHeroIdx] = useState(0);
   const reduceMotion = useReducedMotion();
 
@@ -109,11 +110,9 @@ export default function HomePage() {
       })
       .catch((err) => {
         if (!active || !isOffline(err)) return;
-        const pool = demoVehicles.filter((c) => c.status === "active");
-        const start = (page - 1) * PAGE_SIZE;
-        const slice = pool.slice(start, start + PAGE_SIZE);
-        setCars((prev) => (page === 1 ? slice : [...prev, ...slice]));
-        setHasMore(start + PAGE_SIZE < pool.length);
+        // Nothing invented: the feed stays empty until the API answers.
+        setCars((prev) => (page === 1 ? [] : prev));
+        setHasMore(false);
         setOffline(true);
       })
       .finally(() => {
@@ -270,8 +269,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      <div className="px-4 pt-1 md:px-10 md:pt-2 lg:px-12">
-        <form action="/cars" className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.35)] md:mx-auto md:max-w-[720px] md:p-2 md:pl-5">
+      {/* Everything below the hero lines up with the Affordable Cars block: 1px
+          from the left edge on desktop, so the page reads as one column. */}
+      <div className="px-4 pt-1 md:px-10 md:pt-2 lg:pl-px lg:pr-12">
+        <form action="/cars" className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.35)] md:max-w-[720px] md:p-2 md:pl-5">
           <Search className="size-5 shrink-0 text-ink/70" strokeWidth={2.4} />
           <input
             name="q"
@@ -302,6 +303,26 @@ export default function HomePage() {
               </Link>
             );
           })}
+          {/* Buyers have no listings of their own: the tile reaches the team
+              instead of opening the sell form. */}
+          {isAdmin ? (
+            <Link
+              href="/sell"
+              className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white px-1 py-2 text-ink transition active:scale-[0.98]"
+            >
+              <CirclePlus className="size-5" strokeWidth={1.9} />
+              <span className="text-center text-[9px] font-bold leading-tight">{t("home.sellCar")}</span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSellOpen(true)}
+              className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white px-1 py-2 text-ink transition active:scale-[0.98]"
+            >
+              <CirclePlus className="size-5" strokeWidth={1.9} />
+              <span className="text-center text-[9px] font-bold leading-tight">{t("home.sellCar")}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -313,7 +334,7 @@ export default function HomePage() {
 
       {(showcase.length > 0 || loading) && (
       <section className="mt-6 md:mt-10">
-          <div className="flex items-end justify-between px-4 md:px-10 lg:px-12">
+          <div className="flex items-end justify-between px-4 md:px-10 lg:pl-px lg:pr-12">
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[23px]">
               <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
               {t("home.affordable")}
@@ -334,7 +355,7 @@ export default function HomePage() {
             onPointerLeave={(e) => {
               if (e.pointerType === "mouse") setPaused(false);
             }}
-            className="mt-3 flex overflow-hidden rounded-2xl bg-white text-ink max-md:gap-0 max-md:p-0 md:mx-10 md:mt-4 md:min-h-[240px] md:rounded-2xl lg:mx-12 lg:min-h-[300px]"
+            className="mt-3 flex overflow-hidden rounded-2xl bg-white text-ink max-md:gap-0 max-md:p-0 md:mx-10 md:mt-4 md:min-h-[240px] md:rounded-2xl lg:ml-px lg:mr-12 lg:min-h-[300px]"
           >
             {/* On phones the photo runs edge to edge in the card, so it fills
                 the full height beside the details; desktop keeps the fixed box. */}
@@ -411,7 +432,7 @@ export default function HomePage() {
       </section>
       )}
 
-      <div className="mt-7 md:mt-10 md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:pl-0 md:pr-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:pl-0 lg:pr-12 2xl:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="mt-7 md:mt-10 md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:pl-10 md:pr-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:pl-px lg:pr-12 2xl:grid-cols-[320px_minmax(0,1fr)]">
         {/* Frosted filter card pinned beside the feed on desktop and tablets;
             phones keep the bottom sheet. */}
         <aside className="hidden md:block">
@@ -477,13 +498,25 @@ export default function HomePage() {
               <p className="text-[14px] font-extrabold leading-tight md:text-[16px]">{t("home.sellTitle")}</p>
               <p className="mt-0.5 truncate text-[10.5px] text-white/65 md:text-[12px]">{t("home.sellSubtitle")}</p>
             </div>
-            <Link href="/sell" className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[10.5px] font-bold text-ink md:h-9 md:px-4 md:text-[11.5px]">
-              {t("home.postCar")} <ArrowRight className="size-3" />
-            </Link>
+            {isAdmin ? (
+              <Link href="/sell" className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[10.5px] font-bold text-ink md:h-9 md:px-4 md:text-[11.5px]">
+                {t("home.postCar")} <ArrowRight className="size-3" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSellOpen(true)}
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[10.5px] font-bold text-ink md:h-9 md:px-4 md:text-[11.5px]"
+              >
+                {t("home.postCar")} <ArrowRight className="size-3" />
+              </button>
+            )}
           </div>
         </section>
         </section>
       </div>
+
+      <SellContactSheet open={sellOpen} onClose={() => setSellOpen(false)} />
     </main>
   );
 }

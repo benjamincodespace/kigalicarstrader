@@ -7,6 +7,7 @@ import { SiteSettingsProvider } from "@/lib/site-settings";
 import { BottomNav } from "@/components/bottom-nav";
 import { ContactTracker } from "@/components/contact-tracker";
 import { PwaInstall } from "@/components/pwa-install";
+import { SiteFooter } from "@/components/site-footer";
 import { GlassDialogHost } from "@/lib/glass-dialog";
 import {
   SEO_KEYWORDS,
@@ -22,8 +23,11 @@ import {
   SITE_URL,
   absoluteUrl,
   fetchSiteContact,
+  fetchSiteSocials,
+  jsonLdString,
   type SiteContact,
 } from "@/lib/seo";
+import type { SocialLinks } from "@/lib/types";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -106,7 +110,8 @@ export const viewport: Viewport = {
 
 // Everything a search engine or AI agent needs to identify the business,
 // the site, and how to search it — on every page.
-function siteGraph(contact: SiteContact) {
+function siteGraph(contact: SiteContact, socials: SocialLinks) {
+  const sameAs = [socials.facebook, socials.instagram, socials.tiktok, socials.x, socials.telegram].filter(Boolean);
   return {
   "@context": "https://schema.org",
   "@graph": [
@@ -121,6 +126,9 @@ function siteGraph(contact: SiteContact) {
       image: absoluteUrl(SITE_IMAGE),
       description: SITE_DESCRIPTION,
       telephone: contact.phone,
+      // The social accounts saved in the admin panel, so answer engines can
+      // confirm they all belong to the same business.
+      sameAs,
       priceRange: "RWF",
       currenciesAccepted: "RWF",
       paymentAccepted: "Cash, Bank transfer, Mobile Money",
@@ -212,7 +220,7 @@ const siteLinks = [
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // The number the admin saved, so structured data and the contact meta tag are
   // never a stale hard-coded value.
-  const contact = await fetchSiteContact();
+  const [contact, socials] = await Promise.all([fetchSiteContact(), fetchSiteSocials()]);
 
   return (
     <html lang="en" dir="ltr">
@@ -231,7 +239,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <meta name="contact" content={contact.phoneDisplay} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteGraph(contact)) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdString(siteGraph(contact, socials)) }}
         />
       </head>
       <body>
@@ -240,6 +248,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <SiteSettingsProvider>
             <CurrencyProvider>
               {children}
+              <SiteFooter />
               <BottomNav />
               <ContactTracker />
               <PwaInstall />

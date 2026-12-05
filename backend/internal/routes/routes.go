@@ -48,6 +48,9 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	// Contact numbers and social profiles the administrator maintains.
 	api.GET("/site/settings", h.SiteSettings)
 
+	// Video links the admin saved, played on their own platform.
+	api.GET("/videos", h.Videos)
+
 	// Every call and WhatsApp tap anywhere on the site, for the admin tracker.
 	api.POST("/contact-events", optional, middleware.RateLimit(60, time.Minute), h.RecordSiteContact)
 
@@ -125,6 +128,11 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	admin.POST("/users", h.AdminCreateUser)
 	admin.PUT("/site-settings", h.UpdateSiteSettings)
 	admin.GET("/contact-events", h.ContactEvents)
+
+	// Video links (YouTube, TikTok, Instagram…). Only the URL is stored.
+	admin.GET("/videos", h.Videos)
+	admin.POST("/videos", h.CreateVideo)
+	admin.DELETE("/videos/:id", h.DeleteVideo)
 
 	// Vercel monitoring: live data from the Vercel REST API, never stored.
 	admin.GET("/vercel/overview", h.VercelOverview)

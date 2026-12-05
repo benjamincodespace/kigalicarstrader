@@ -7,6 +7,7 @@ import {
   breadcrumbJsonLd,
   getSeller,
   jsonLdScript,
+  jsonLdString,
   publicImageUrl,
 } from "@/lib/seo";
 
@@ -95,7 +96,7 @@ export default async function SellerLayout({ children, params }: Props) {
       )}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbs) }}
       />
       {children}
     </>

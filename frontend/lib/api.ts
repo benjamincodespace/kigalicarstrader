@@ -27,6 +27,7 @@ import type {
   UploadParams,
   Vehicle,
   VehicleDetail,
+  Video,
 } from "./types";
 
 const BASE = "/api/v1";
@@ -199,6 +200,13 @@ export const api = {
   // Reads a pasted advert into the Add-a-car fields (Gemini runs server-side).
   parseListing: (text: string) =>
     request<ListingDraft>("/admin/ai/listing", { method: "POST", body: JSON.stringify({ text }) }),
+
+  // External video links. Buyers read them from /videos; only the URL is stored.
+  videos: () => request<Video[]>("/videos"),
+  adminVideos: () => request<Video[]>("/admin/videos"),
+  addVideo: (url: string, title = "", playbackUrl = "") =>
+    request<Video>("/admin/videos", { method: "POST", body: JSON.stringify({ url, title, playbackUrl }) }),
+  deleteVideo: (id: string) => request<{ deleted: boolean }>(`/admin/videos/${id}`, { method: "DELETE" }),
 
   siteSettings: () => request<SiteSettings>("/site/settings"),
   updateSiteSettings: (settings: SiteSettings) =>

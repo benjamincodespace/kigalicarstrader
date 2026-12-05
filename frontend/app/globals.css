@@ -54,12 +54,13 @@
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+  /* No background here: each page paints its own, so utilities like bg-ink or
+     bg-[#F4F4F5] are never overridden by this layer. */
   .app-column {
     margin-inline: auto;
     width: 100%;
     max-width: 460px;
     min-height: 100vh;
-    background: white;
   }
   .app-column-dark {
     margin-inline: auto;
