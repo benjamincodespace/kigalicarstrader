@@ -201,3 +201,51 @@ func TestGoogleDetail(t *testing.T) {
 		t.Fatal("expected a generic detail for a non-JSON reply")
 	}
 }
+
+func TestAdvertLanguage(t *testing.T) {
+	kinyarwanda := []string{
+		"Imodoka Toyota Premio 2017 ihari, 9.8M, i Kigali",
+		"Prado 2016 igurishwa vuba, hamagara",
+		"Modoka nziza cyane, ifite amafaranga make",
+	}
+	for _, text := range kinyarwanda {
+		if got := advertLanguage(text); got != "rw" {
+			t.Errorf("advertLanguage(%q) = %q, want rw", text, got)
+		}
+	}
+	others := []string{
+		"Toyota RAV4 2019, 12.5M RWF, diesel, automatic",
+		"Nissan X-Trail 2018, boîte automatique, 15 000 000 RWF",
+		"Prado 2016 20M",
+	}
+	for _, text := range others {
+		if got := advertLanguage(text); got != "en" {
+			t.Errorf("advertLanguage(%q) = %q, want en", text, got)
+		}
+	}
+}
+
+func TestKinyarwandaFallbackDescription(t *testing.T) {
+	got := cleanDraftFor(ListingDraft{Make: "Toyota", Model: "Premio", Year: 2017, Location: "Huye"}, "rw")
+	if got.Description == "" {
+		t.Fatal("a Kinyarwanda advert got no description")
+	}
+	if !strings.Contains(got.Description, "Iraboneka i Huye") {
+		t.Fatalf("description = %q, want a Kinyarwanda sentence with the location", got.Description)
+	}
+	if strings.Contains(got.Description, "Available now") {
+		t.Fatalf("description = %q, still in English", got.Description)
+	}
+
+	// With no usable fields at all the comment is still Kinyarwanda.
+	bare := cleanDraftFor(ListingDraft{Location: "Kigali"}, "rw")
+	if !strings.Contains(bare.Description, "Imodoka igurishwa i Kigali") {
+		t.Fatalf("bare description = %q, want the Kinyarwanda fallback", bare.Description)
+	}
+
+	// An English advert is unchanged.
+	english := cleanDraftFor(ListingDraft{Make: "Toyota", Model: "RAV4", Year: 2019, Location: "Huye"}, "en")
+	if !strings.Contains(english.Description, "Available now in Huye") {
+		t.Fatalf("english description = %q", english.Description)
+	}
+}

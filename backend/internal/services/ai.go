@@ -46,7 +46,7 @@ Rules:
 - mileageKm: number of kilometres, 0 when unknown.
 - priceRwf: the asking price in Rwandan francs as an integer. "10,5M" or "10.5M" means 10500000. "5M" means 5000000. Ignore currency symbols in other currencies and 0 when no price is given.
 - location: where the car is, default "Kigali".
-- description: at most 240 characters of plain English. Use only facts present in the text; if the text gives no description of the car, write one short factual sentence (make, model, year, fuel, transmission, condition). Never invent mileage, features, price or documents that were not mentioned.`
+- description: at most 240 characters, written in the same language as the advert: a Kinyarwanda advert gets a Kinyarwanda description, a French advert French, an English advert English. Never translate the advert into another language. Use only facts present in the text; if the text gives no description of the car, write one short factual sentence (make, model, year, fuel, transmission, condition). Never invent mileage, features, price or documents that were not mentioned. Always return a non-empty description.`
 
 // GeminiError is a reply Google refused, kept small enough to show the admin:
 // the model and status explain a wrong GEMINI_MODEL without exposing the key.
@@ -210,7 +210,7 @@ func (s *Service) generateDraft(ctx context.Context, model, text string) (*Listi
 	if err := json.Unmarshal([]byte(stripJSONFence(reply.Candidates[0].Content.Parts[0].Text)), &draft); err != nil {
 		return nil, ErrInvalid
 	}
-	clean := cleanDraft(draft)
+	clean := cleanDraftFor(draft, advertLanguage(text))
 	// Nothing usable came back: treat the text as "not a car advert" instead of
 	// nudging the admin to send it again and spend more quota.
 	if clean.Make == "" && clean.Model == "" && clean.Year == 0 && clean.PriceRwf == 0 {
@@ -307,8 +307,14 @@ func stripJSONFence(text string) string {
 }
 
 // cleanDraft keeps only values the marketplace accepts, so a strange model reply
-// can never publish nonsense.
+// can never publish nonsense. It writes the English fallback description.
 func cleanDraft(d ListingDraft) *ListingDraft {
+	return cleanDraftFor(d, "en")
+}
+
+// cleanDraftFor is cleanDraft with the fallback description in the advert's
+// language, so a Kinyarwanda advert never gets an English description.
+func cleanDraftFor(d ListingDraft, lang string) *ListingDraft {
 	out := &ListingDraft{
 		Make:         strings.TrimSpace(d.Make),
 		Model:        strings.TrimSpace(d.Model),
@@ -346,7 +352,7 @@ func cleanDraft(d ListingDraft) *ListingDraft {
 		out.Description = string([]rune(out.Description)[:280])
 	}
 	if out.Description == "" {
-		out.Description = fallbackDescription(out)
+		out.Description = fallbackDescriptionFor(out, lang)
 	}
 	return out
 }
@@ -363,9 +369,9 @@ func canonicalVehicleValue(value string, allowed []string) string {
 	return ""
 }
 
-// fallbackDescription writes the short description the admin asked for when the
-// advert text carries none.
-func fallbackDescription(d *ListingDraft) string {
+// fallbackDescriptionFor writes the short description in the advert's language,
+// so a Kinyarwanda advert gets a Kinyarwanda comment rather than English.
+func fallbackDescriptionFor(d *ListingDraft, lang string) string {
 	location := d.Location
 	if location == "" {
 		location = "Kigali"
@@ -386,10 +392,44 @@ func fallbackDescription(d *ListingDraft) string {
 	if d.Condition == "new" {
 		bits = append(bits, "brand new")
 	}
+	kinyarwanda := lang == "rw"
 	if len(bits) == 0 {
+		if kinyarwanda {
+			return "Imodoka igurishwa i " + location + ". Hamagara itsinda kugira ubone ibisobanuro."
+		}
 		return "Car for sale in " + location + ". Contact the team for details."
 	}
+	if kinyarwanda {
+		return strings.Join(bits, " · ") + ". Iraboneka i " + location + "."
+	}
 	return strings.Join(bits, " · ") + ". Available now in " + location + "."
+}
+
+// kinyarwandaMarkers are words that are ordinary in a Kinyarwanda car advert and
+// rare in English or French ones. They decide which language the fallback
+// description is written in, not what the model returns.
+var kinyarwandaMarkers = []string{
+	"imodoka", "modoka", "igurishwa", "kugura", "ihari", "cyane", "nziza",
+	"ifite", "ikoresha", "amafaranga", "hamagara", "ibisobanuro", "mushya",
+	"iraboneka", "kuboneka", "vuba", "kuva",
+}
+
+// advertLanguage reports "rw" for a Kinyarwanda advert and "en" otherwise.
+func advertLanguage(text string) string {
+	if containsKinyarwanda(text) {
+		return "rw"
+	}
+	return "en"
+}
+
+func containsKinyarwanda(text string) bool {
+	lower := strings.ToLower(text)
+	for _, marker := range kinyarwandaMarkers {
+		if strings.Contains(lower, marker) {
+			return true
+		}
+	}
+	return false
 }
 
 // advertKeywords are the words a car advert almost always contains, in the

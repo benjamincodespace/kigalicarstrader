@@ -38,6 +38,9 @@ type goldenAdvert struct {
 	fuel         string
 	transmission string
 	condition    string
+	// kinyarwanda marks an advert written in Kinyarwanda: the description it
+	// produces must be Kinyarwanda too.
+	kinyarwanda bool
 }
 
 var goldenAdverts = []goldenAdvert{
@@ -52,12 +55,13 @@ var goldenAdverts = []goldenAdvert{
 		transmission: "Automatic",
 	},
 	{
-		name:     "kinyarwanda",
-		text:     "Imodoka Toyota Premio 2017 ihari, 9.8M, ikoresha lisansi, i Kigali",
-		make:     "Toyota",
-		model:    "Premio",
-		year:     2017,
-		priceRwf: 9_800_000,
+		name:        "kinyarwanda",
+		text:        "Imodoka Toyota Premio 2017 ihari, 9.8M, ikoresha lisansi, i Kigali",
+		make:        "Toyota",
+		model:       "Premio",
+		year:        2017,
+		priceRwf:    9_800_000,
+		kinyarwanda: true,
 	},
 	{
 		name:         "french",
@@ -227,6 +231,24 @@ func scoreGoldenDraft(golden goldenAdvert, draft ListingDraft) (matched, scored 
 	text("condition", golden.condition, draft.Condition)
 	number("year", int64(golden.year), int64(draft.Year))
 	number("priceRwf", golden.priceRwf, draft.PriceRwf)
+
+	// The form shows the description, so an empty one looks like the AI did
+	// nothing, whatever the advert said.
+	scored++
+	if strings.TrimSpace(draft.Description) != "" {
+		matched++
+	} else {
+		misses = append(misses, "description empty")
+	}
+	// A Kinyarwanda advert must not come back with an English comment.
+	if golden.kinyarwanda {
+		scored++
+		if containsKinyarwanda(draft.Description) {
+			matched++
+		} else {
+			misses = append(misses, "description not in Kinyarwanda: "+quote(draft.Description))
+		}
+	}
 	return matched, scored, misses
 }
 
@@ -266,31 +288,41 @@ func TestScoreGoldenDraft(t *testing.T) {
 		fuel: "Diesel", transmission: "Automatic",
 	}
 
-	perfect := ListingDraft{Make: "Toyota", Model: "RAV4", Year: 2019, PriceRwf: 12_500_000, Fuel: "Diesel", Transmission: "Automatic"}
+	perfect := ListingDraft{Make: "Toyota", Model: "RAV4", Year: 2019, PriceRwf: 12_500_000, Fuel: "Diesel", Transmission: "Automatic", Description: "2019 Toyota RAV4, diesel."}
 	matched, scored, misses := scoreGoldenDraft(golden, perfect)
-	if matched != 6 || scored != 6 || len(misses) != 0 {
-		t.Fatalf("perfect draft scored %d/%d %v, want 6/6", matched, scored, misses)
+	if matched != 7 || scored != 7 || len(misses) != 0 {
+		t.Fatalf("perfect draft scored %d/%d %v, want 7/7", matched, scored, misses)
 	}
 
 	// A different spelling of the same model still counts, and so does a brand
 	// written with its suffix.
-	close := ListingDraft{Make: "Toyota Motor", Model: "rav4 ", Year: 2019, PriceRwf: 12_500_000, Fuel: "diesel", Transmission: "automatic"}
-	if matched, scored, misses := scoreGoldenDraft(golden, close); matched != 6 || scored != 6 {
-		t.Fatalf("close draft scored %d/%d %v, want 6/6", matched, scored, misses)
+	close := ListingDraft{Make: "Toyota Motor", Model: "rav4 ", Year: 2019, PriceRwf: 12_500_000, Fuel: "diesel", Transmission: "automatic", Description: "Toyota RAV4"}
+	if matched, scored, misses := scoreGoldenDraft(golden, close); matched != 7 || scored != 7 {
+		t.Fatalf("close draft scored %d/%d %v, want 7/7", matched, scored, misses)
 	}
 
 	wrong := ListingDraft{Make: "Nissan", Model: "X-Trail", Year: 2018, PriceRwf: 15_000_000, Fuel: "Petrol", Transmission: "Manual"}
 	matched, scored, misses = scoreGoldenDraft(golden, wrong)
-	if matched != 0 || scored != 6 {
-		t.Fatalf("wrong draft scored %d/%d, want 0/6", matched, scored)
+	if matched != 0 || scored != 7 {
+		t.Fatalf("wrong draft scored %d/%d, want 0/7", matched, scored)
 	}
-	if len(misses) != 6 {
-		t.Fatalf("wrong draft reported %d misses, want 6: %v", len(misses), misses)
+	if len(misses) != 7 {
+		t.Fatalf("wrong draft reported %d misses, want 7: %v", len(misses), misses)
 	}
 
-	// Fields the advert does not state are not scored.
+	// Fields the advert does not state are not scored, but a description is
+	// always scored.
 	partial := goldenAdvert{name: "partial", text: "x", make: "Toyota"}
-	if _, scored, _ := scoreGoldenDraft(partial, ListingDraft{Make: "Toyota"}); scored != 1 {
-		t.Fatalf("scored %d fields for a row that states one, want 1", scored)
+	if _, scored, _ := scoreGoldenDraft(partial, ListingDraft{Make: "Toyota", Description: "Toyota"}); scored != 2 {
+		t.Fatalf("scored %d fields for a row that states one, want 2 (make + description)", scored)
+	}
+
+	// A Kinyarwanda row must come back with a Kinyarwanda description.
+	rw := goldenAdvert{name: "rw", text: "x", kinyarwanda: true}
+	if matched, scored, _ := scoreGoldenDraft(rw, ListingDraft{Description: "Toyota Premio. Iraboneka i Kigali."}); matched != 2 || scored != 2 {
+		t.Fatalf("kinyarwanda draft scored %d/%d, want 2/2", matched, scored)
+	}
+	if matched, scored, misses := scoreGoldenDraft(rw, ListingDraft{Description: "Available now in Kigali."}); matched != 1 || scored != 2 {
+		t.Fatalf("english description scored %d/%d, want 1/2: %v", matched, scored, misses)
 	}
 }
