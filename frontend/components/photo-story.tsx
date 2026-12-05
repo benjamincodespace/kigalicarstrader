@@ -6,6 +6,30 @@ import { ChevronLeft, ChevronRight, Heart, Share2, X } from "lucide-react";
 const STEP = 4000;
 /** How far a photo has to be dragged before letting go dismisses the story. */
 const DRAG_OUT = 110;
+/** A quick flick dismisses even when the story has barely moved (px per ms). */
+const FLICK_VELOCITY = 0.6;
+/** ...but not a tiny jitter that happens to be quick. */
+const FLICK_MIN = 24;
+/** Letting go after this long a pause is never a flick. */
+const FLICK_STALE = 120;
+/** Exit animation length, and the shorter fade used for reduced motion. */
+const EXIT_MS = 300;
+const EXIT_FADE_MS = 120;
+
+/** True when the visitor asked their system for less animation. */
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  return reduced;
+}
 
 type StoryImage = { url: string };
 
@@ -20,8 +44,9 @@ type StoryImage = { url: string };
  * behind it. A phone fits landscape photos so the whole car stays visible and
  * only fills with portrait ones; the laptop frame is always filled by the photo.
  *
- * Closing — the X button, Escape, or dragging the story up or down — slides the
- * card away before the viewer unmounts, so it never blinks out.
+ * Closing — the X button, Escape, dragging the story up or down, or flicking it
+ * — slides the card away before the viewer unmounts, so it never blinks out.
+ * Visitors who ask for reduced motion get no slide or rise, only a short fade.
  */
 export function PhotoStory({
   images,
@@ -48,10 +73,21 @@ export function PhotoStory({
   const [paused, setPaused] = useState(false);
   // Portrait photos fill the screen; landscape ones are letterboxed whole.
   const [fillsWidth, setFillsWidth] = useState(false);
-  const [shown, setShown] = useState(false);
+  const reduceMotion = usePrefersReducedMotion();
+  // Reduced motion users skip the rise and simply see the story appear.
+  const [shown, setShown] = useState(reduceMotion);
   const [closing, setClosing] = useState(false);
   const [dragY, setDragY] = useState(0);
-  const dragRef = useRef<{ x: number; y: number; axis: "none" | "x" | "y" } | null>(null);
+  const reduceRef = useRef(reduceMotion);
+  reduceRef.current = reduceMotion;
+  const dragRef = useRef<{
+    x: number;
+    y: number;
+    axis: "none" | "x" | "y";
+    lastY: number;
+    lastT: number;
+    vy: number;
+  } | null>(null);
   const swipedAtRef = useRef(0);
   const closingRef = useRef(false);
   const indexRef = useRef(index);
@@ -67,7 +103,8 @@ export function PhotoStory({
     closingRef.current = true;
     setPaused(true);
     setClosing(true);
-    window.setTimeout(() => closeRef.current(indexRef.current), 300);
+    const exitMs = reduceRef.current ? EXIT_FADE_MS : EXIT_MS;
+    window.setTimeout(() => closeRef.current(indexRef.current), exitMs);
   }, []);
 
   const next = useCallback(() => {
@@ -118,27 +155,31 @@ export function PhotoStory({
 
   const dragged = Math.abs(dragY);
   const frameStyle: CSSProperties = closing
-    ? {
-        transform: "translateY(24px) scale(0.9)",
-        opacity: 0,
-        transition: "transform 300ms cubic-bezier(0.4, 0, 1, 1), opacity 220ms ease-in",
-      }
+    ? reduceMotion
+      ? { opacity: 0, transition: `opacity ${EXIT_FADE_MS}ms linear` }
+      : {
+          transform: "translateY(24px) scale(0.9)",
+          opacity: 0,
+          transition: `transform ${EXIT_MS}ms cubic-bezier(0.4, 0, 1, 1), opacity 220ms ease-in`,
+        }
     : dragY !== 0
       ? {
           transform: `translateY(${dragY}px) scale(${1 - Math.min(dragged / 4000, 0.06)})`,
           opacity: 1 - Math.min(dragged / 700, 0.55),
         }
-      : {
-          transform: shown ? "translateY(0) scale(1)" : "translateY(32px) scale(0.94)",
-          opacity: shown ? 1 : 0,
-          transition: "transform 340ms cubic-bezier(0.16, 1, 0.3, 1), opacity 240ms ease-out",
-        };
+      : reduceMotion
+        ? { opacity: 1 }
+        : {
+            transform: shown ? "translateY(0) scale(1)" : "translateY(32px) scale(0.94)",
+            opacity: shown ? 1 : 0,
+            transition: "transform 340ms cubic-bezier(0.16, 1, 0.3, 1), opacity 240ms ease-out",
+          };
 
   return (
     <>
       {/* Backdrop: the page stays visible behind the story frame on desktop. */}
       <div
-        className={`fixed inset-0 z-[60] bg-black transition-opacity duration-300 md:bg-black/90 md:backdrop-blur-sm ${
+        className={`fixed inset-0 z-[60] bg-black transition-opacity duration-300 motion-reduce:transition-none md:bg-black/90 md:backdrop-blur-sm ${
           closing ? "opacity-0" : "opacity-100"
         }`}
         aria-hidden
@@ -171,7 +212,14 @@ export function PhotoStory({
             className="absolute inset-0"
             onPointerDown={(event) => {
               setPaused(true);
-              dragRef.current = { x: event.clientX, y: event.clientY, axis: "none" };
+              dragRef.current = {
+                x: event.clientX,
+                y: event.clientY,
+                axis: "none",
+                lastY: event.clientY,
+                lastT: event.timeStamp,
+                vy: 0,
+              };
             }}
             onPointerMove={(event) => {
               const origin = dragRef.current;
@@ -180,8 +228,20 @@ export function PhotoStory({
               const dy = event.clientY - origin.y;
               if (origin.axis === "none" && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
                 origin.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+                origin.lastY = event.clientY;
+                origin.lastT = event.timeStamp;
               }
-              if (origin.axis === "y") setDragY(dy);
+              if (origin.axis === "y") {
+                setDragY(dy);
+                // Track how fast the finger moves, smoothed over a few samples.
+                const dt = event.timeStamp - origin.lastT;
+                if (dt > 0) {
+                  const instant = dt > FLICK_STALE ? 0 : (event.clientY - origin.lastY) / dt;
+                  origin.vy = 0.6 * origin.vy + 0.4 * instant;
+                  origin.lastY = event.clientY;
+                  origin.lastT = event.timeStamp;
+                }
+              }
             }}
             onPointerUp={(event) => {
               setPaused(false);
@@ -191,11 +251,16 @@ export function PhotoStory({
               const dx = event.clientX - origin.x;
               const dy = event.clientY - origin.y;
               if (origin.axis === "y") {
-                setDragY(0);
-                if (Math.abs(dy) > DRAG_OUT) {
+                // A short, fast drag counts as a flick and dismisses too.
+                const flick =
+                  Math.abs(origin.vy) > FLICK_VELOCITY &&
+                  event.timeStamp - origin.lastT < FLICK_STALE &&
+                  Math.abs(dy) > FLICK_MIN;
+                if (Math.abs(dy) > DRAG_OUT || flick) {
                   dismiss();
                   return;
                 }
+                setDragY(0);
               }
               // A deliberate sideways drag turns the page; anything smaller is a tap.
               if (origin.axis === "x" && Math.abs(dx) > 45) {
