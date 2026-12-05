@@ -181,9 +181,8 @@ export function VideoFeed() {
         </div>
       )}
 
-      {videos.map((video, index) => {
+      {videos.map((video) => {
         const active = video.id === activeId;
-        const hasPrevious = index > 0;
         const title = videoTitle(video);
         const src = videoEmbedSrc(video, { autoplay: true });
         return (
@@ -256,10 +255,9 @@ export function VideoFeed() {
               <button
                 type="button"
                 onClick={scrollToPrevious}
-                disabled={!hasPrevious}
                 aria-label={t("videos.previous")}
                 title={t("videos.previous")}
-                className="grid size-11 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-25"
+                className="grid size-11 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20"
               >
                 <ChevronUp className="size-5" strokeWidth={2.4} />
               </button>
