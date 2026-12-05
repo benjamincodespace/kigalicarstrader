@@ -5,16 +5,30 @@ import type { PublicUser, RatingSummary, SocialLinks, Vehicle } from "./types";
 /**
  * One place for everything search engines and AI crawlers read.
  *
- * The public address is not hard-coded: set NEXT_PUBLIC_SITE_URL (e.g.
- * https://kigalicarstrader.com) and every canonical URL, Open Graph image,
- * sitemap entry and JSON-LD @id follows automatically. Buying a domain later
- * is a one-variable change, no code edits.
+ * A hard-coded domain is a trap: until DNS points at the deployment, every
+ * og:image, canonical URL and share preview names a host that does not answer,
+ * so WhatsApp, Facebook and Instagram show a shared car with no photo. The
+ * address therefore follows the host actually serving the site:
+ *
+ * 1. VERCEL_PROJECT_PRODUCTION_URL — Vercel's own production domain, which is
+ *    the project's custom domain as soon as one is assigned, so a real domain
+ *    needs no code or env change.
+ * 2. NEXT_PUBLIC_SITE_URL — an explicit address for any other host.
+ * 3. The deployment's own Vercel URL (preview deployments).
+ * 4. The live production address, so local builds still produce valid links.
  */
+function withProtocol(host?: string): string {
+  const value = host?.trim().replace(/\/+$/, "");
+  if (!value) return "";
+  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
+}
+
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  process.env.RENDER_EXTERNAL_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "") ||
-  "https://kigalicarstrader.com"
+  withProtocol(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+  withProtocol(process.env.NEXT_PUBLIC_SITE_URL) ||
+  withProtocol(process.env.RENDER_EXTERNAL_URL) ||
+  withProtocol(process.env.VERCEL_URL) ||
+  "https://cars-trader.vercel.app"
 ).replace(/\/+$/, "");
 
 export const SITE_NAME = "Kigali Car's Trade";
@@ -79,9 +93,10 @@ export const SEO_KEYWORDS = [
   "car marketplace Rwanda",
 ];
 
-export function absoluteUrl(path = "/"): string {
+export function absoluteUrl(path = "/", base: string = SITE_URL): string {
   if (/^https?:\/\//i.test(path)) return path;
-  return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+  const origin = base.replace(/\/+$/, "");
+  return `${origin}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
 /**
@@ -121,11 +136,11 @@ export function privatePageMetadata({
  * Anything else (a private id, an empty string) is dropped so previews fall
  * back to the site image instead of a broken URL.
  */
-export function publicImageUrl(url?: string | null): string {
+export function publicImageUrl(url?: string | null, base: string = SITE_URL): string {
   const value = url?.trim();
   if (!value) return "";
   if (/^https?:\/\//i.test(value)) return value;
-  if (value.startsWith("/")) return absoluteUrl(value);
+  if (value.startsWith("/")) return absoluteUrl(value, base);
   return "";
 }
 

@@ -24,11 +24,20 @@ export function shareUrl(path: string): string {
 }
 
 async function fetchImageFile(url: string | null | undefined, name: string): Promise<File | null> {
-  // Only public, absolute references are shareable; a relative or storage id
-  // would leak a private path or a broken link.
-  if (!url || !/^https?:\/\//i.test(url)) return null;
+  // A stored photo is a site path (" /api/v1/media/…"); resolve it against the
+  // origin the reader is on so the share sheet can attach the actual car photo
+  // instead of a link only. Anything else that is not a public http(s) address
+  // is dropped, so a private id never travels with a shared listing.
+  const value = url?.trim();
+  if (!value) return null;
+  const absolute = /^https?:\/\//i.test(value)
+    ? value
+    : value.startsWith("/") && typeof window !== "undefined"
+      ? `${window.location.origin}${value}`
+      : "";
+  if (!absolute) return null;
   try {
-    const res = await fetch(url, { mode: "cors" });
+    const res = await fetch(absolute, { mode: "cors" });
     if (!res.ok) return null;
     const blob = await res.blob();
     if (!blob.type.startsWith("image/")) return null;
