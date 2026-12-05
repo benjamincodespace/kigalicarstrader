@@ -15,8 +15,8 @@ type StoryImage = { url: string };
  *
  * On a phone the photo is the whole screen and the chrome floats over it; on a
  * laptop the same layout sits in a centred story frame with the page dimmed
- * behind it. Landscape photos are fitted so the whole car stays visible; only
- * portrait photos fill the width.
+ * behind it. A phone fits landscape photos so the whole car stays visible and
+ * only fills with portrait ones; the laptop frame is always filled by the photo.
  */
 export function PhotoStory({
   images,
@@ -107,7 +107,7 @@ export function PhotoStory({
             src={current.url}
             alt=""
             onLoad={(event) => setFillsWidth(event.currentTarget.naturalHeight > event.currentTarget.naturalWidth)}
-            className={`h-full w-full md:object-contain ${fillsWidth ? "object-cover" : "object-contain"}`}
+            className={`h-full w-full md:object-cover ${fillsWidth ? "object-cover" : "object-contain"}`}
           />
         </div>
 
