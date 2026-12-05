@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { GlassSelect } from "@/components/glass-select";
-import { api, ApiError, uploadImage } from "@/lib/api";
+import { api, ApiError, prepareImage, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCurrency } from "@/lib/currency";
 import { displayPhone, useSiteSettings } from "@/lib/site-settings";
@@ -87,13 +87,15 @@ export default function SellPage() {
     setUploadError("");
     setUploading(true);
     try {
-      for (const file of files.slice(0, 8 - images.length)) {
+      for (const file of files.slice(0, 20 - images.length)) {
+        // Shrink the photo in the browser first, so a phone upload is quick.
+        const photo = await prepareImage(file);
         const { data: params } = await api.uploadSignature(
           "kigalicarstrader/vehicles",
-          file.name.split(".").pop() ?? "jpg",
-          file.size,
+          photo.name.split(".").pop() ?? "jpg",
+          photo.size,
         );
-        const uploaded = await uploadImage(file, params);
+        const uploaded = await uploadImage(photo, params);
         setImages((prev) => (prev.length >= 20 ? prev : [...prev, uploaded]));
       }
     } catch (err) {
