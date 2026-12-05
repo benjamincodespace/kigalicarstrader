@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "kigalicarstrader",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-05",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "kigalicarstrader"
+    }
+  ],
+  // Incremental cache for the revalidating routes (sitemap, llms.txt).
+  // Create it once with: npx wrangler r2 bucket create kigalicarstrader-inc-cache
+  "r2_buckets": [
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "kigalicarstrader-inc-cache"
+    }
+  ]
+}

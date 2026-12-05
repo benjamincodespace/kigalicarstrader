@@ -26,3 +26,8 @@ backend/api
 *.log
 .DS_Store
 npm-debug.log*
+
+# cloudflare workers (OpenNext)
+frontend/.open-next/
+frontend/.wrangler/
+frontend/.dev.vars

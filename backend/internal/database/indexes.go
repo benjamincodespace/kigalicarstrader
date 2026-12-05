@@ -53,6 +53,9 @@ func EnsureIndexes(ctx context.Context, db *mongo.Database) error {
 		{"reviews", bson.D{{Key: "reviewerId", Value: 1}, {Key: "sellerId", Value: 1}}, true, "uniq_reviewer_seller"},
 		{"vehicle_views", bson.D{{Key: "vehicleId", Value: 1}, {Key: "createdAt", Value: -1}}, false, "vehicle_created"},
 		{"contact_events", bson.D{{Key: "vehicleId", Value: 1}, {Key: "createdAt", Value: -1}}, false, "vehicle_created"},
+		// One row per saved car per browser, plus the newest-first read.
+		{"device_favorites", bson.D{{Key: "deviceId", Value: 1}, {Key: "vehicleId", Value: 1}}, true, "uniq_device_vehicle"},
+		{"device_favorites", bson.D{{Key: "deviceId", Value: 1}, {Key: "createdAt", Value: -1}}, false, "device_created"},
 	}
 
 	for _, s := range specs {

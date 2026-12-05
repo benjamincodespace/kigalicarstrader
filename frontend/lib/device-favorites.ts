@@ -3,14 +3,14 @@ import type { Vehicle } from "./types";
 /**
  * Favourites that work without an account.
  *
- * They used to live in localStorage; they now live in Postgres and are grouped
- * by the device cookie the API sets, so the same hearts follow the guest across
- * tabs and survive a cleared cache. This module is the browser's copy: one
- * request fills it, the hearts read it without waiting, and every toggle writes
- * through to /api/device-favorites.
+ * They used to live in localStorage; they now live in MongoDB behind the Go
+ * API and are grouped by the device cookie the API sets, so the same hearts
+ * follow the guest across tabs and survive a cleared cache. This module is the
+ * browser's copy: one request fills it, the hearts read it without waiting, and
+ * every toggle writes through to /api/v1/device-favorites.
  */
 
-const ENDPOINT = "/api/device-favorites";
+const ENDPOINT = "/api/v1/device-favorites";
 const LIMIT = 120;
 
 export interface FavoriteRow {
@@ -42,11 +42,16 @@ async function call(url: string, init: RequestInit = {}): Promise<Record<string,
       ...(init.headers ?? {}),
     },
   });
-  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const body = (await res.json().catch(() => ({}))) as {
+    data?: Record<string, unknown>;
+    error?: string | { message?: string };
+  };
   if (!res.ok) {
-    throw new Error(typeof body.error === "string" ? body.error : "Your favourites could not be reached right now.");
+    const message =
+      typeof body.error === "string" ? body.error : (body.error?.message ?? "Your favourites could not be reached right now.");
+    throw new Error(message);
   }
-  return body;
+  return body.data ?? {};
 }
 
 /** Loads the saved cars once per page load; a failure is retried next call. */

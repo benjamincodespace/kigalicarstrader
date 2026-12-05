@@ -134,6 +134,35 @@ TRUSTED_PROXIES=127.0.0.1,::1
 
 Never commit real secrets; `.env` files are git-ignored.
 
+## Deploying the frontend on Cloudflare Workers
+
+The Next.js app builds for Cloudflare with OpenNext (`@opennextjs/cloudflare` +
+Wrangler). The Go API, MongoDB and WebSockets stay where they are: the Worker
+proxies `/api/*` to `BACKEND_URL` and the browser connects to `NEXT_PUBLIC_WS_URL`
+directly. There is no PostgreSQL anywhere — guest favourites live in the
+`device_favorites` collection behind `/api/v1/device-favorites`.
+
+```bash
+cd frontend
+npm ci
+npx wrangler r2 bucket create kigalicarstrader-inc-cache   # once
+npx wrangler login                                          # once, on your machine
+
+# Local Worker (workerd): build first, then preview
+BACKEND_URL=https://api.kigalicarstrader.com NEXT_PUBLIC_SITE_URL=https://kigalicarstrader.com npm run cf:build
+npm run cf:preview
+
+# Deploy
+BACKEND_URL=https://api.kigalicarstrader.com NEXT_PUBLIC_SITE_URL=https://kigalicarstrader.com npm run cf:deploy
+```
+
+`BACKEND_URL` and `NEXT_PUBLIC_SITE_URL` are read while building, so set them on
+every build, not just at runtime. `wrangler.jsonc` enables `nodejs_compat`,
+static assets, the self-reference binding and the R2 incremental cache that keeps
+the 900-second ISR on `sitemap.xml`, `llms.txt` and `llms-full.txt`. After the
+first deploy, attach `kigalicarstrader.com` as the Worker's custom domain and add
+the new origin to the B2 CORS rule.
+
 ## Cleaning up orphaned photos
 
 Photos removed before the delete-on-edit fixes, or replaced avatars, can leave
