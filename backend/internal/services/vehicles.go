@@ -49,7 +49,7 @@ func (in *VehicleInput) validate() error {
 	if in.Condition != "new" && in.Condition != "used" {
 		return ErrInvalid
 	}
-	if len(in.Images) > 8 {
+	if len(in.Images) > 20 {
 		return ErrInvalid
 	}
 	for _, img := range in.Images {

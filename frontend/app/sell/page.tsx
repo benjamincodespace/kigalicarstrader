@@ -94,7 +94,7 @@ export default function SellPage() {
           file.size,
         );
         const uploaded = await uploadImage(file, params);
-        setImages((prev) => (prev.length >= 8 ? prev : [...prev, uploaded]));
+        setImages((prev) => (prev.length >= 20 ? prev : [...prev, uploaded]));
       }
     } catch (err) {
       setUploadError(
@@ -297,19 +297,19 @@ export default function SellPage() {
             <ImagePlus className="size-5" strokeWidth={2.2} />
             <div>
               <h2 className="text-[17px] font-extrabold leading-none">Add Photos</h2>
-              <p className="mt-1 text-[10.5px] text-ink/55">Upload 1–8 photos of your car</p>
+              <p className="mt-1 text-[10.5px] text-ink/55">Upload 1–20 photos of your car</p>
             </div>
           </div>
 
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={onFiles} className="hidden" />
           <button
             onClick={() => fileRef.current?.click()}
-            disabled={uploading || images.length >= 8}
+            disabled={uploading || images.length >= 20}
             className="mt-3 flex w-full flex-col items-center gap-1 rounded-xl border border-dashed border-ink/25 bg-[#FAFAFA] px-4 py-5 disabled:opacity-60"
           >
             {uploading ? <Loader2 className="size-6 animate-spin" /> : <ImagePlus className="size-6" strokeWidth={2} />}
             <span className="text-[12px] font-bold">{uploading ? "Uploading…" : "Add Photos"}</span>
-            <span className="text-[10px] text-ink/50">Tap to upload (1–8 photos, max 5 MB each)</span>
+            <span className="text-[10px] text-ink/50">Tap to upload (1–20 photos, max 10 MB each)</span>
           </button>
 
           {images.length > 0 && (
