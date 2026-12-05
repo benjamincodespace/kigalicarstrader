@@ -2,7 +2,7 @@
 
 import { type ChangeEvent, useState } from "react";
 import { Camera, Loader2 } from "lucide-react";
-import { api, ApiError, uploadImage } from "@/lib/api";
+import { api, ApiError, prepareImage, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 /**
@@ -24,12 +24,13 @@ export function AdminProfileCard() {
     setError("");
     setUploading(true);
     try {
+      const photo = await prepareImage(file);
       const { data: params } = await api.uploadSignature(
         "kigalicarstrader/avatars",
-        file.name.split(".").pop() ?? "jpg",
-        file.size,
+        photo.name.split(".").pop() ?? "jpg",
+        photo.size,
       );
-      const uploaded = await uploadImage(file, params);
+      const uploaded = await uploadImage(photo, params);
       await api.updateMe({ avatarUrl: uploaded.url, avatarPublicId: uploaded.publicId });
       await refresh();
     } catch (err) {

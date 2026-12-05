@@ -13,7 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { GlassSelect } from "@/components/glass-select";
-import { api, ApiError, uploadImage } from "@/lib/api";
+import { api, ApiError, prepareImage, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCurrency } from "@/lib/currency";
 import type { VehicleDetail, VehicleImage } from "@/lib/types";
@@ -97,12 +97,14 @@ export default function EditVehiclePage() {
     setError("");
     try {
       for (const file of files.slice(0, 20 - images.length)) {
+        // Shrink the photo in the browser first, so a phone upload is quick.
+        const photo = await prepareImage(file);
         const { data: params } = await api.uploadSignature(
           "kigalicarstrader/vehicles",
-          file.name.split(".").pop() ?? "jpg",
-          file.size,
+          photo.name.split(".").pop() ?? "jpg",
+          photo.size,
         );
-        const uploaded = await uploadImage(file, params);
+        const uploaded = await uploadImage(photo, params);
         setImages((prev) => (prev.length >= 20 ? prev : [...prev, uploaded]));
       }
     } catch (err) {

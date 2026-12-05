@@ -278,6 +278,46 @@ const IMAGE_TYPES: Record<string, string> = {
   webp: "image/webp",
 };
 
+// Photos straight off a phone are often 3–8 MB, which crawls over mobile data.
+// They are redrawn smaller in the browser before the upload signature is
+// requested, so a listing saves quickly; the API still caps a photo at 10 MB.
+const PHOTO_MAX_EDGE = 1600;
+const PHOTO_JPEG_QUALITY = 0.82;
+const PHOTO_RESIZE_OVER_BYTES = 400 * 1024;
+
+/**
+ * Shrinks a photo in the browser (longest edge 1600 px, JPEG) so it uploads
+ * faster from a phone. Anything that is already small, animated or cannot be
+ * decoded is returned untouched, and a result that is not smaller than the
+ * original is discarded.
+ */
+export async function prepareImage(file: File, maxBytes = 10 * 1024 * 1024): Promise<File> {
+  if (typeof document === "undefined" || !file.type.startsWith("image/")) return file;
+  if (file.type === "image/gif" || file.size <= PHOTO_RESIZE_OVER_BYTES) return file;
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
+  if (!bitmap) return file;
+  try {
+    const scale = Math.min(1, PHOTO_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) return file;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, 0, 0, width, height);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", PHOTO_JPEG_QUALITY),
+    );
+    if (!blob || blob.size >= file.size || blob.size > maxBytes) return file;
+    const name = `${file.name.replace(/\.[^.]+$/, "") || "photo"}.jpg`;
+    return new File([blob], name, { type: "image/jpeg", lastModified: file.lastModified });
+  } finally {
+    bitmap.close();
+  }
+}
+
 /**
  * Uploads one image through the API, which writes it to B2 with its own
  * credentials for the key the signature named. The browser never contacts the
