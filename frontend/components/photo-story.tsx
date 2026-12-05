@@ -15,6 +15,8 @@ const FLICK_STALE = 120;
 /** Exit animation length, and the shorter fade used for reduced motion. */
 const EXIT_MS = 300;
 const EXIT_FADE_MS = 120;
+/** Looping background track, streamed from Pixabay (no local audio file). */
+const STORY_TRACK = "https://cdn.pixabay.com/audio/2025/01/09/audio_717ba964c0.mp3";
 
 /** True when the visitor asked their system for less animation. */
 function usePrefersReducedMotion() {
@@ -47,6 +49,9 @@ type StoryImage = { url: string };
  * Closing — the X button, Escape, dragging the story up or down, or flicking it
  * — slides the card away before the viewer unmounts, so it never blinks out.
  * Visitors who ask for reduced motion get no slide or rise, only a short fade.
+ *
+ * A looping track from Pixabay streams while the photos are open and stops when
+ * the viewer closes.
  */
 export function PhotoStory({
   images,
@@ -90,6 +95,7 @@ export function PhotoStory({
   } | null>(null);
   const swipedAtRef = useRef(0);
   const closingRef = useRef(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const indexRef = useRef(index);
   indexRef.current = index;
   const closeRef = useRef(onClose);
@@ -103,6 +109,7 @@ export function PhotoStory({
     closingRef.current = true;
     setPaused(true);
     setClosing(true);
+    audioRef.current?.pause();
     const exitMs = reduceRef.current ? EXIT_FADE_MS : EXIT_MS;
     window.setTimeout(() => closeRef.current(indexRef.current), exitMs);
   }, []);
@@ -123,6 +130,16 @@ export function PhotoStory({
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setShown(true));
     return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  // The track starts with the story (the tap that opened it allows playback)
+  // and stops as soon as the viewer goes away.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.volume = 0.6;
+    void audio.play().catch(() => {});
+    return () => audio.pause();
   }, []);
 
   // Every photo holds for four seconds, then the next one replaces it.
@@ -177,6 +194,9 @@ export function PhotoStory({
 
   return (
     <>
+      {/* Streamed, never a downloaded file; removed with the viewer. */}
+      <audio ref={audioRef} src={STORY_TRACK} loop preload="auto" />
+
       {/* Backdrop: the page stays visible behind the story frame on desktop. */}
       <div
         className={`fixed inset-0 z-[60] bg-black transition-opacity duration-300 motion-reduce:transition-none md:bg-black/90 md:backdrop-blur-sm ${
