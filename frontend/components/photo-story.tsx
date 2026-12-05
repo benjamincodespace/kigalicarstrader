@@ -9,12 +9,14 @@ type StoryImage = { url: string };
 
 /**
  * A full screen photo viewer shaped like a WhatsApp status: segmented progress
- * bars, the seller who posted the car at the top, tap left/right to move, and
- * the next photo after four seconds (the viewer closes after the last one).
+ * bars, the seller who posted the car at the top, swipe or tap left/right to
+ * move, and the next photo after four seconds (the viewer closes after the
+ * last one).
  *
  * On a phone the photo is the whole screen and the chrome floats over it; on a
  * laptop the same layout sits in a centred story frame with the page dimmed
- * behind it.
+ * behind it. Landscape photos are fitted so the whole car stays visible; only
+ * portrait photos fill the width.
  */
 export function PhotoStory({
   images,
@@ -39,6 +41,10 @@ export function PhotoStory({
 }) {
   const [index, setIndex] = useState(() => Math.min(Math.max(start, 0), Math.max(images.length - 1, 0)));
   const [paused, setPaused] = useState(false);
+  // Portrait photos fill the screen; landscape ones are letterboxed whole.
+  const [fillsWidth, setFillsWidth] = useState(false);
+  const dragRef = useRef<{ x: number; y: number } | null>(null);
+  const swipedAtRef = useRef(0);
   const indexRef = useRef(index);
   indexRef.current = index;
   const closeRef = useRef(onClose);
@@ -96,24 +102,59 @@ export function PhotoStory({
         {/* The photo is the screen; nothing sits beside it. */}
         <div className="absolute inset-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={current.url} alt="" className="h-full w-full object-cover md:object-contain" />
+          <img
+            key={current.url}
+            src={current.url}
+            alt=""
+            onLoad={(event) => setFillsWidth(event.currentTarget.naturalHeight > event.currentTarget.naturalWidth)}
+            className={`h-full w-full md:object-contain ${fillsWidth ? "object-cover" : "object-contain"}`}
+          />
         </div>
 
-        {/* Tap targets for back and forward, floating above the photo. */}
+        {/* Swipe or tap for the next photo; the chrome above stays clickable. */}
         <div
           className="absolute inset-0"
-          onPointerDown={() => setPaused(true)}
-          onPointerUp={() => setPaused(false)}
-          onPointerCancel={() => setPaused(false)}
-          onPointerLeave={() => setPaused(false)}
+          onPointerDown={(event) => {
+            setPaused(true);
+            dragRef.current = { x: event.clientX, y: event.clientY };
+          }}
+          onPointerUp={(event) => {
+            setPaused(false);
+            const origin = dragRef.current;
+            dragRef.current = null;
+            if (!origin) return;
+            const dx = event.clientX - origin.x;
+            const dy = event.clientY - origin.y;
+            // A deliberate sideways drag turns the page; anything smaller is a tap.
+            if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+              swipedAtRef.current = Date.now();
+              if (dx < 0) next();
+              else prev();
+            }
+          }}
+          onPointerCancel={() => {
+            dragRef.current = null;
+            setPaused(false);
+          }}
+          onPointerLeave={() => {
+            dragRef.current = null;
+            setPaused(false);
+          }}
         >
           <button
-            onClick={prev}
+            onClick={() => {
+              // The drag already turned the page, so do not turn it twice.
+              if (Date.now() - swipedAtRef.current < 400) return;
+              prev();
+            }}
             aria-label="Previous photo"
             className="absolute inset-y-0 left-0 w-[32%] cursor-default focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white/60"
           />
           <button
-            onClick={next}
+            onClick={() => {
+              if (Date.now() - swipedAtRef.current < 400) return;
+              next();
+            }}
             aria-label="Next photo"
             className="absolute inset-y-0 right-0 w-[32%] cursor-default focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white/60"
           />
@@ -122,7 +163,7 @@ export function PhotoStory({
         </div>
 
         {/* Progress and seller float over the top of the photo. */}
-        <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 via-black/30 to-transparent pb-8">
+        <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 via-black/30 to-transparent pb-8">
           <div className="flex gap-1 px-3 pt-[max(10px,env(safe-area-inset-top))]">
             {images.map((img, i) => (
               <span key={`${img.url}-${i}`} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35">
@@ -141,7 +182,7 @@ export function PhotoStory({
             ))}
           </div>
 
-          <div className="flex items-center gap-3 px-3 pt-3">
+          <div className="pointer-events-auto flex items-center gap-3 px-3 pt-3">
             <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-white/20 ring-2 ring-white/30">
               {sellerAvatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
