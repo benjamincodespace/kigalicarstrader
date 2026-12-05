@@ -242,4 +242,18 @@ Not verified here:
 - Rate limiting is in-process (per instance), and `docker compose` images were not built
   in this environment.
 
+### AI auto-fill accuracy
+
+The Add-a-car auto-fill has a golden-advert eval that scores make, model, year, price,
+fuel, transmission and condition on twelve adverts written as sellers paste them
+(Kinyarwanda, French, English, terse WhatsApp forwards). It skips without a key and
+calls the live model when one is set, so a prompt or model change has a number attached:
+
+```bash
+cd backend
+GEMINI_API_KEY=... go test ./internal/services -run TestGoldenAdverts -v
+```
+
+It passes at 85% of scored fields and prints every mismatch. Each run spends Gemini quota.
+
 The Go API contract is documented in [`backend/README.md`](backend/README.md).

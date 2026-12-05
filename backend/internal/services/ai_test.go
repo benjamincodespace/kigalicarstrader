@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/kigalicarstrader/backend/internal/config"
@@ -70,6 +71,12 @@ func TestLooksLikeCarAdvert(t *testing.T) {
 		"❌❌❌  Prius shya !!!❌❌❌\nBrand : Toyota Prius\nYear : 2011\nFuel : Hybrid\nTransmission : Automatic\nPrice: 10,5M",
 		"Imodoka nziza cyane igurishwa vuba, ariko ni ngombwa kugura",
 		"Prado 2011 muri Kigali igurishwa",
+		// Short WhatsApp forwards, the way sellers actually paste a car.
+		"Prado 2016 20M",
+		"TX 2018 12M",
+		"Toyota 5M",
+		"Premio 2017 9.8M automatic",
+		"Imodoka 2019 15M",
 	}
 	for _, text := range accept {
 		if !looksLikeCarAdvert(text) {
@@ -79,6 +86,9 @@ func TestLooksLikeCarAdvert(t *testing.T) {
 
 	reject := []string{
 		"hello",
+		"2018",
+		"12 000 000",
+		"ab 1234",
 		"https://example.com/some/link",
 		"1234 5678 9012 3456",
 		"🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥",
@@ -125,8 +135,42 @@ func TestDraftCacheReturnsStoredDraft(t *testing.T) {
 func TestModelCandidatesSkipsDuplicateConfiguredModel(t *testing.T) {
 	svc := &Service{Cfg: &config.Config{GeminiModel: "gemini-3.5-flash-lite"}}
 	models := svc.modelCandidates()
-	if len(models) != 2 || models[0] != "gemini-3.5-flash-lite" || models[1] != "gemini-2.5-flash" {
+	if len(models) != 2 || models[0] != "gemini-3.5-flash-lite" || models[1] != "gemini-3.8-flash" {
 		t.Fatalf("models = %v", models)
+	}
+}
+
+func TestModelCandidatesUseADifferentFallbackFamily(t *testing.T) {
+	// gemini-2.5-flash now routes to gemini-3.5-flash-lite, so a fallback that
+	// names it would retry the backend that just failed.
+	svc := &Service{Cfg: &config.Config{GeminiModel: "gemini-3.5-flash-lite"}}
+	models := svc.modelCandidates()
+	if len(models) < 2 {
+		t.Fatalf("models = %v, want the default plus a fallback", models)
+	}
+	for _, model := range models {
+		if model == "gemini-2.5-flash" {
+			t.Fatalf("models = %v, a routed model is not a fallback", models)
+		}
+	}
+	if models[0] != "gemini-3.5-flash-lite" || models[1] == models[0] {
+		t.Fatalf("models = %v, want flash-lite first and a different model second", models)
+	}
+}
+
+func TestFallbackDescriptionUsesDetectedLocation(t *testing.T) {
+	got := cleanDraft(ListingDraft{Make: "Toyota", Model: "RAV4", Year: 2019, Location: "Huye"})
+	if !strings.Contains(got.Description, "Huye") {
+		t.Fatalf("description = %q, want the detected location", got.Description)
+	}
+	if strings.Contains(got.Description, "Kigali") {
+		t.Fatalf("description = %q, still claims Kigali", got.Description)
+	}
+
+	// A missing location still falls back to Kigali, which the form defaults to.
+	blank := cleanDraft(ListingDraft{Make: "Toyota", Model: "RAV4", Year: 2019})
+	if !strings.Contains(blank.Description, "Kigali") {
+		t.Fatalf("description = %q, want the Kigali default", blank.Description)
 	}
 }
 

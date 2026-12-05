@@ -82,10 +82,12 @@ func (e *GeminiError) Unavailable() bool {
 // explain instead of a dropped connection the browser cannot read.
 const requestTimeout = 12 * time.Second
 
-// modelCandidates is the configured model first, then current fast models as a
-// safety net for a retired or mistyped GEMINI_MODEL.
+// modelCandidates is the configured model first, then a safety net for a retired,
+// mistyped or overloaded GEMINI_MODEL. The second entry is a different model
+// family on purpose: gemini-2.5-flash now routes to gemini-3.5-flash-lite, so
+// using it here would retry the same backend that just failed.
 func (s *Service) modelCandidates() []string {
-	models := []string{strings.TrimSpace(s.Cfg.GeminiModel), "gemini-3.5-flash-lite", "gemini-2.5-flash"}
+	models := []string{strings.TrimSpace(s.Cfg.GeminiModel), "gemini-3.8-flash", "gemini-3.5-flash-lite"}
 	seen := make(map[string]bool, len(models))
 	out := make([]string, 0, len(models))
 	for _, model := range models {
@@ -364,6 +366,10 @@ func canonicalVehicleValue(value string, allowed []string) string {
 // fallbackDescription writes the short description the admin asked for when the
 // advert text carries none.
 func fallbackDescription(d *ListingDraft) string {
+	location := d.Location
+	if location == "" {
+		location = "Kigali"
+	}
 	bits := make([]string, 0, 6)
 	if d.Year > 0 {
 		bits = append(bits, fmt.Sprint(d.Year))
@@ -381,9 +387,9 @@ func fallbackDescription(d *ListingDraft) string {
 		bits = append(bits, "brand new")
 	}
 	if len(bits) == 0 {
-		return "Car for sale in Kigali. Contact the team for details."
+		return "Car for sale in " + location + ". Contact the team for details."
 	}
-	return strings.Join(bits, " · ") + ". Available now in Kigali."
+	return strings.Join(bits, " · ") + ". Available now in " + location + "."
 }
 
 // advertKeywords are the words a car advert almost always contains, in the
@@ -393,19 +399,28 @@ var advertKeywords = []string{
 	"toyota", "nissan", "suzuki", "volkswagen", "vw", "mitsubishi", "kia", "byd", "honda",
 	"hyundai", "mazda", "mercedes", "bmw", "land rover", "range rover", "foton", "changan",
 	"leapmotor", "ford", "peugeot", "renault", "isuzu", "subaru", "daihatsu", "lexus",
-	"audi", "jeep", "chevrolet", "opel", "fiat", "volvo", "car", "auto", "vehicle",
+	"audi", "jeep", "chevrolet", "opel", "fiat", "volvo", "benz", "car", "auto", "vehicle",
+	// Model names, because a WhatsApp forward often drops the brand: "Prado 2016 20M".
+	"prado", "premio", "harrier", "fielder", "probox", "vitz", "axio", "rav4", "hilux",
+	"corolla", "camry", "noah", "voxy", "passo", "raize", "aqua", "prius", "demio", "fit",
+	"land cruiser", "landcruiser", "x-trail", "c200",
 	"imodoka", "modoka", "ikinyabiziga", "mutuka", "gari", "voiture", "moteur", "mashini",
 	"brand", "model", "year", "fuel", "price", "transmission", "mileage", "hybrid",
 	"petrol", "diesel", "automatic", "manual", "km", "cc",
 }
 
-// looksLikeCarAdvert is a cheap local gate: enough letters to be prose, plus a
-// car brand/keyword or a 4-digit year. It cannot be perfect, but it stops links,
-// code, emoji-only messages and other junk from using the API.
+// looksLikeCarAdvert is a cheap local gate: some words, plus a car
+// brand/keyword or a 4-digit year. It cannot be perfect, but it stops links,
+// code, emoji-only messages and other junk from using the API. Short forwards
+// like "Prado 2016 20M" are real adverts sellers paste, so the gate must not
+// demand full sentences.
 func looksLikeCarAdvert(text string) bool {
 	runes := []rune(strings.TrimSpace(text))
-	if len(runes) < 15 || len(runes) > 4000 {
-		return len(runes) > 4000 // let the caller trim a long, real advert
+	if len(runes) < 8 {
+		return false
+	}
+	if len(runes) > 4000 {
+		return true // let the caller trim a long, real advert
 	}
 	letters, digits := 0, 0
 	for _, r := range runes {
@@ -416,7 +431,9 @@ func looksLikeCarAdvert(text string) bool {
 			digits++
 		}
 	}
-	if letters < 8 {
+	// "TX 2018 12M" has two letters but is a legitimate advert; "2018" alone has
+	// none and is not.
+	if letters < 2 {
 		return false
 	}
 
@@ -432,6 +449,8 @@ func looksLikeCarAdvert(text string) bool {
 			return true
 		}
 	}
+	// No brand or model we know, but a model year plus numbers is still an
+	// advert ("TX 2018 12M"), while prose without any figure is not.
 	return digits > 0 && hasYear(lower)
 }
 
