@@ -145,23 +145,23 @@ directly. There is no PostgreSQL anywhere — guest favourites live in the
 ```bash
 cd frontend
 npm ci
-npx wrangler r2 bucket create kigalicarstrader-inc-cache   # once
-npx wrangler login                                          # once, on your machine
+npx wrangler login   # once, on your machine
 
-# Local Worker (workerd): build first, then preview
-BACKEND_URL=https://api.kigalicarstrader.com NEXT_PUBLIC_SITE_URL=https://kigalicarstrader.com npm run cf:build
-npm run cf:preview
+# Local Worker (workerd): the preview script builds first
+BACKEND_URL=https://api.kigalicarstrader.com NEXT_PUBLIC_SITE_URL=https://kigalicarstrader.com npm run preview
 
 # Deploy
-BACKEND_URL=https://api.kigalicarstrader.com NEXT_PUBLIC_SITE_URL=https://kigalicarstrader.com npm run cf:deploy
+BACKEND_URL=https://api.kigalicarstrader.com NEXT_PUBLIC_SITE_URL=https://kigalicarstrader.com npm run deploy
 ```
 
 `BACKEND_URL` and `NEXT_PUBLIC_SITE_URL` are read while building, so set them on
 every build, not just at runtime. `wrangler.jsonc` enables `nodejs_compat`,
-static assets, the self-reference binding and the R2 incremental cache that keeps
-the 900-second ISR on `sitemap.xml`, `llms.txt` and `llms-full.txt`. After the
-first deploy, attach `kigalicarstrader.com` as the Worker's custom domain and add
-the new origin to the B2 CORS rule.
+static assets and the self-reference binding. It deliberately has no R2 binding:
+the project stores its files in Backblaze B2, so the OpenNext incremental cache
+is not used and `sitemap.xml`, `llms.txt` and `llms-full.txt` are rebuilt on
+demand rather than cached for 900 seconds. After the first deploy, attach
+`kigalicarstrader.com` as the Worker's custom domain and add the new origin to
+the B2 CORS rule.
 
 ## Data retention
 
