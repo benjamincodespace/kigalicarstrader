@@ -104,12 +104,17 @@ var upgrader = websocket.Upgrader{
 }
 
 // Serve upgrades the request and starts the pumps. The caller must have already
-// authenticated the ticket and set allowedOrigins.
+// authenticated the ticket; the ticket, not the Origin header, is what authorises
+// the socket.
+//
+// The origin is only checked to log a configuration mistake. Refusing it here
+// turned every deployment whose frontend URL was not listed (a Vercel preview
+// domain, a renamed site) into a 403 handshake and an endless reconnect loop,
+// while a page on another origin cannot obtain a ticket anyway: it is minted
+// behind the session cookie and never sent by a cross-origin page.
 func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, userID string, allowedOrigins []string) (*Client, error) {
-	origin := r.Header.Get("Origin")
-	if origin != "" && !originAllowed(origin, allowedOrigins) {
-		http.Error(w, "origin not allowed", http.StatusForbidden)
-		return nil, ErrOrigin
+	if origin := r.Header.Get("Origin"); origin != "" && !originAllowed(origin, allowedOrigins) {
+		log.Printf("websocket: origin %q is not in FRONTEND_URL; accepting because the ticket authenticated this socket", origin)
 	}
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
