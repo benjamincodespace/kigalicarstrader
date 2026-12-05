@@ -1,0 +1,175 @@
+package b2
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestEnabledRequiresEverySetting(t *testing.T) {
+	cases := []struct {
+		name string
+		svc  *Service
+		want bool
+	}{
+		{"complete", New("id", "secret", "bucket", "us-west-004", ""), true},
+		{"no key id", New("", "secret", "bucket", "us-west-004", ""), false},
+		{"no app key", New("id", "", "bucket", "us-west-004", ""), false},
+		{"no bucket", New("id", "secret", "", "us-west-004", ""), false},
+		{"no region", New("id", "secret", "bucket", "", ""), false},
+		{"nil", nil, false},
+	}
+	for _, tc := range cases {
+		if got := tc.svc.Enabled(); got != tc.want {
+			t.Errorf("%s: Enabled() = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestObjectKeyNamespacesByOwner(t *testing.T) {
+	svc := New("id", "secret", "bucket", "us-west-004", "")
+	key, err := svc.ObjectKey("vehicles", "64b7f0c2e1a2b3c4d5e6f708", "JPG")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(key, "vehicles/64b7f0c2e1a2b3c4d5e6f708/") {
+		t.Fatalf("key = %q", key)
+	}
+	if !strings.HasSuffix(key, ".jpg") {
+		t.Fatalf("extension not normalised: %q", key)
+	}
+	if strings.Contains(key, "..") {
+		t.Fatalf("key = %q", key)
+	}
+	avatar, err := svc.ObjectKey("avatars", "64b7f0c2e1a2b3c4d5e6f708", "png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(avatar, "avatars/") {
+		t.Fatalf("avatar key = %q", avatar)
+	}
+}
+
+func TestObjectKeyRejectsWhatItCannotTrust(t *testing.T) {
+	svc := New("id", "secret", "bucket", "us-west-004", "")
+	if _, err := svc.ObjectKey("../../etc", "owner", "jpg"); err == nil {
+		t.Fatal("expected an unsupported folder error")
+	}
+	if _, err := svc.ObjectKey("vehicles", "", "jpg"); err == nil {
+		t.Fatal("expected an empty owner error")
+	}
+	if _, err := svc.ObjectKey("vehicles", "owner", "svg"); err == nil {
+		t.Fatal("expected an unsupported type error")
+	}
+}
+
+func TestPresignPutSignsContentTypeAndHost(t *testing.T) {
+	svc := New("keyid", "appkey", "mybucket", "us-west-004", "")
+	upload, err := svc.PresignPut("vehicles/abc/1-photo.jpg", "image/jpeg", time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(upload.URL, "https://mybucket.s3.us-west-004.backblazeb2.com/vehicles/abc/1-photo.jpg?") {
+		t.Fatalf("url = %q", upload.URL)
+	}
+	checks := []string{
+		"X-Amz-Algorithm=AWS4-HMAC-SHA256",
+		"X-Amz-Content-Sha256=UNSIGNED-PAYLOAD",
+		"X-Amz-Credential=keyid%2F",
+		"X-Amz-Expires=60",
+		"X-Amz-SignedHeaders=content-type%3Bhost",
+		"X-Amz-Signature=",
+	}
+	for _, want := range checks {
+		if !strings.Contains(upload.URL, want) {
+			t.Errorf("url is missing %q: %s", want, upload.URL)
+		}
+	}
+	if len(upload.URL[strings.Index(upload.URL, "X-Amz-Signature=")+len("X-Amz-Signature="):]) != 64 {
+		t.Errorf("signature is not a hex sha256: %s", upload.URL)
+	}
+	if upload.Method != http.MethodPut || upload.Key != "vehicles/abc/1-photo.jpg" {
+		t.Fatalf("upload = %+v", upload)
+	}
+	if upload.Headers["Content-Type"] != "image/jpeg" {
+		t.Fatalf("headers = %v", upload.Headers)
+	}
+	if upload.PublicURL != "https://mybucket.s3.us-west-004.backblazeb2.com/vehicles/abc/1-photo.jpg" {
+		t.Fatalf("public url = %q", upload.PublicURL)
+	}
+}
+
+func TestPresignPutUsesTheCDNBaseWhenSet(t *testing.T) {
+	svc := New("id", "secret", "bucket", "us-west-004", "https://cdn.kigalicarstrader.com/")
+	if got := svc.PublicURL("vehicles/a/1.jpg"); got != "https://cdn.kigalicarstrader.com/vehicles/a/1.jpg" {
+		t.Fatalf("public url = %q", got)
+	}
+}
+
+func TestPresignPutRefusesBadInput(t *testing.T) {
+	svc := New("id", "secret", "bucket", "us-west-004", "")
+	if _, err := svc.PresignPut("", "image/jpeg", time.Minute); err == nil {
+		t.Fatal("expected an empty key error")
+	}
+	if _, err := svc.PresignPut("a.jpg", "text/html", time.Minute); err == nil {
+		t.Fatal("expected an unsupported content type error")
+	}
+	unconfigured := New("", "", "", "", "")
+	if _, err := unconfigured.PresignPut("a.jpg", "image/jpeg", time.Minute); err == nil {
+		t.Fatal("expected a configuration error")
+	}
+}
+
+func TestDeleteSignsARequestAndToleratesMissingObjects(t *testing.T) {
+	var gotAuth, gotMethod, gotPath, gotHash, gotDate string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
+		gotMethod = r.Method
+		gotPath = r.URL.EscapedPath()
+		gotHash = r.Header.Get("x-amz-content-sha256")
+		gotDate = r.Header.Get("x-amz-date")
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer server.Close()
+
+	svc := New("keyid", "appkey", "mybucket", "us-west-004", "")
+	svc.scheme = "http"
+	svc.endpoint = strings.TrimPrefix(server.URL, "http://")
+	if err := svc.Delete(context.Background(), "avatars/u/1-photo.jpg"); err != nil {
+		t.Fatalf("a missing object must count as deleted: %v", err)
+	}
+	if gotMethod != http.MethodDelete || gotPath != "/avatars/u/1-photo.jpg" {
+		t.Fatalf("%s %s", gotMethod, gotPath)
+	}
+	if !strings.HasPrefix(gotAuth, "AWS4-HMAC-SHA256 Credential=keyid/") ||
+		!strings.Contains(gotAuth, "SignedHeaders=host;x-amz-content-sha256;x-amz-date") {
+		t.Fatalf("authorization = %q", gotAuth)
+	}
+	if len(gotHash) != 64 || len(gotDate) != 16 {
+		t.Fatalf("hash = %q date = %q", gotHash, gotDate)
+	}
+}
+
+func TestDeleteSurfacesUpstreamErrors(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte("<Error><Code>AccessDenied</Code></Error>"))
+	}))
+	defer server.Close()
+	svc := New("keyid", "appkey", "mybucket", "us-west-004", "")
+	svc.scheme = "http"
+	svc.endpoint = strings.TrimPrefix(server.URL, "http://")
+	err := svc.Delete(context.Background(), "vehicles/u/1.jpg")
+	if err == nil || !strings.Contains(err.Error(), "403") || !strings.Contains(err.Error(), "AccessDenied") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestDeleteWithoutConfigurationIsANoop(t *testing.T) {
+	if err := New("", "", "", "", "").Delete(context.Background(), "vehicles/u/1.jpg"); err != nil {
+		t.Fatalf("err = %v", err)
+	}
+}

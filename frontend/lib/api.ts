@@ -247,11 +247,17 @@ export const api = {
     request<{ stats: AnalyticsOverview["stats"]; trend: AnalyticsOverview["trend"] }>(`/analytics/vehicles/${id}?days=${days}`),
 
   // uploads
-  uploadSignature: (folder: "kigalicarstrader/vehicles" | "kigalicarstrader/avatars") =>
-    request<UploadParams>(`/uploads/signature?folder=${encodeURIComponent(folder)}`, { method: "POST" }),
+  uploadSignature: (
+    folder: "kigalicarstrader/vehicles" | "kigalicarstrader/avatars",
+    extension: string,
+  ) =>
+    request<UploadParams>(
+      `/uploads/signature?folder=${encodeURIComponent(folder)}&ext=${encodeURIComponent(extension)}`,
+      { method: "POST" },
+    ),
 };
 
-/** Uploads one image straight to Cloudinary using the backend signature. */
+/** Uploads one image straight to Backblaze B2 with the signed PUT URL. */
 export async function uploadImage(file: File, params: UploadParams): Promise<{ url: string; publicId: string }> {
   if (file.size > params.maxBytes) {
     throw new ApiError(400, "file_too_large", `Each photo must be smaller than ${Math.round(params.maxBytes / (1024 * 1024))} MB`);
@@ -260,19 +266,20 @@ export async function uploadImage(file: File, params: UploadParams): Promise<{ u
   if (!params.allowedFormats.includes(extension)) {
     throw new ApiError(400, "invalid_type", `Only ${params.allowedFormats.join(", ").toUpperCase()} images are allowed`);
   }
-  const form = new FormData();
-  form.set("file", file);
-  form.set("api_key", params.apiKey);
-  form.set("timestamp", String(params.timestamp));
-  form.set("signature", params.signature);
-  form.set("folder", params.folder);
-
-  const res = await fetch(params.uploadUrl, { method: "POST", body: form });
-  const body = (await res.json()) as { secure_url?: string; public_id?: string; error?: { message: string } };
-  if (!res.ok || !body.secure_url || !body.public_id) {
-    throw new ApiError(res.status, "upload_failed", body.error?.message ?? "Image upload failed");
+  // Content-Type is part of the signature, so it must match exactly.
+  const res = await fetch(params.uploadUrl, {
+    method: params.method,
+    headers: params.headers,
+    body: file,
+  });
+  if (!res.ok) {
+    const message =
+      res.status === 403
+        ? "Storage refused the upload. Check the bucket's CORS rule, the key's permissions and the file size."
+        : `Image upload failed (storage answered ${res.status}).`;
+    throw new ApiError(res.status, "upload_failed", message);
   }
-  return { url: body.secure_url, publicId: body.public_id };
+  return { url: params.publicUrl, publicId: params.key };
 }
 
 export function isOffline(err: unknown): boolean {

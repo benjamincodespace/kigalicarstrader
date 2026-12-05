@@ -195,13 +195,13 @@ export interface AdminDashboardStats {
   pendingVehicles: number;
 }
 
+// One signed B2 upload: the browser PUTs the file to uploadUrl and stores key.
 export interface UploadParams {
-  cloudName: string;
-  apiKey: string;
-  timestamp: number;
-  signature: string;
-  folder: string;
   uploadUrl: string;
+  method: "PUT";
+  headers: Record<string, string>;
+  key: string;
+  publicUrl: string;
   maxBytes: number;
   allowedFormats: string[];
 }

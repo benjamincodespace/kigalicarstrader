@@ -1,8 +1,11 @@
 package services
 
 import (
+	"context"
 	"errors"
+	"strings"
 
+	"github.com/kigalicarstrader/backend/internal/b2"
 	"github.com/kigalicarstrader/backend/internal/cloudinary"
 	"github.com/kigalicarstrader/backend/internal/config"
 	"github.com/kigalicarstrader/backend/internal/repositories"
@@ -28,9 +31,12 @@ var (
 // Service holds shared dependencies. Business rules live in this package;
 // handlers only translate HTTP.
 type Service struct {
-	Store    *repositories.Store
-	Cfg      *config.Config
-	Cloud    *cloudinary.Service
+	Store *repositories.Store
+	Cfg   *config.Config
+	// Cloud is Cloudinary, kept only to delete photos uploaded before B2.
+	Cloud *cloudinary.Service
+	// B2 stores every new listing photo and avatar.
+	B2       *b2.Service
 	Notifier Notifier
 	// Queue carries work that must not run on the request path.
 	Queue *Queue
@@ -42,10 +48,25 @@ type Notifier interface {
 	SendToUser(userID string, payload interface{}) bool
 }
 
-func New(store *repositories.Store, cfg *config.Config, cloud *cloudinary.Service) *Service {
+func New(store *repositories.Store, cfg *config.Config, cloud *cloudinary.Service, storage *b2.Service) *Service {
 	// Eight workers keep the background load on MongoDB predictable no matter
 	// how many people are browsing at once.
-	return &Service{Store: store, Cfg: cfg, Cloud: cloud, Queue: NewQueue(8, 1024)}
+	return &Service{Store: store, Cfg: cfg, Cloud: cloud, B2: storage, Queue: NewQueue(8, 1024)}
+}
+
+// DeleteUpload removes a stored image wherever it lives: B2 keys carry the
+// uploader's id, while photos from before the move are Cloudinary public ids.
+func (s *Service) DeleteUpload(ctx context.Context, publicID string) error {
+	if strings.HasPrefix(publicID, "kigalicarstrader/") {
+		if s.Cloud == nil {
+			return nil
+		}
+		return s.Cloud.Delete(ctx, publicID)
+	}
+	if s.B2 == nil {
+		return nil
+	}
+	return s.B2.Delete(ctx, publicID)
 }
 
 // Stop drains background work during shutdown.

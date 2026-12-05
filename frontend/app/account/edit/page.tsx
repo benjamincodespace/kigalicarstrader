@@ -98,7 +98,10 @@ export default function EditProfilePage() {
     setError("");
     setUploading(true);
     try {
-      const { data: params } = await api.uploadSignature("kigalicarstrader/avatars");
+      const { data: params } = await api.uploadSignature(
+        "kigalicarstrader/avatars",
+        file.name.split(".").pop() ?? "jpg",
+      );
       const uploaded = await uploadImage(file, params);
       setAvatar(uploaded);
     } catch (err) {

@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -108,10 +109,15 @@ func (s *Store) CountUsers(ctx context.Context) (int64, error) {
 	return s.users().CountDocuments(ctx, bson.M{})
 }
 
-// OwnsUpload reports whether a Cloudinary public id belongs to the caller: one
-// of their own listing photos, or their avatar. Without this check any account
-// could destroy another seller's images through /uploads.
+// OwnsUpload reports whether a stored image belongs to the caller: one of their
+// own listing photos, or their avatar. Without this check any account could
+// destroy another seller's images through /uploads. New B2 keys are minted as
+// <folder>/<owner id>/<name>, so the owner is proven by the key itself.
 func (s *Store) OwnsUpload(ctx context.Context, userID primitive.ObjectID, publicID string) (bool, error) {
+	owner := userID.Hex()
+	if strings.HasPrefix(publicID, "vehicles/"+owner+"/") || strings.HasPrefix(publicID, "avatars/"+owner+"/") {
+		return true, nil
+	}
 	n, err := s.vehicles().CountDocuments(ctx, bson.M{"sellerId": userID, "images.publicId": publicID})
 	if err != nil {
 		return false, err

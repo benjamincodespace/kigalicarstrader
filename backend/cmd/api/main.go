@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/kigalicarstrader/backend/internal/b2"
 	"github.com/kigalicarstrader/backend/internal/cloudinary"
 	"github.com/kigalicarstrader/backend/internal/config"
 	"github.com/kigalicarstrader/backend/internal/database"
@@ -51,12 +52,16 @@ func main() {
 
 	cloud := cloudinary.New(cfg.CloudinaryCloudName, cfg.CloudinaryAPIKey, cfg.CloudinaryAPISecret)
 	if !cloud.Enabled() {
-		log.Println("cloudinary: credentials missing — image uploads will be unavailable")
+		log.Println("cloudinary: credentials missing — legacy photos can no longer be deleted")
+	}
+	storage := b2.New(cfg.B2KeyID, cfg.B2AppKey, cfg.B2Bucket, cfg.B2Region, cfg.B2PublicURL)
+	if !storage.Enabled() {
+		log.Println("b2: storage credentials missing — image uploads will be unavailable")
 	}
 
 	hub := websocket.NewHub()
 	store := repositories.New(db)
-	svc := services.New(store, cfg, cloud)
+	svc := services.New(store, cfg, cloud, storage)
 	defer svc.Stop()
 	svc.Notifier = hub
 	h := handlers.New(svc, hub, cfg)

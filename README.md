@@ -115,6 +115,14 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 VERCEL_API_TOKEN=
 VERCEL_PROJECT_ID=
 VERCEL_TEAM_ID=
+# Backblaze B2 (server-side only) serves new listing photos and avatars.
+B2_KEY_ID=
+B2_APPLICATION_KEY=
+B2_BUCKET=
+B2_REGION=
+# Public base for image links; empty falls back to the bucket's S3 address.
+B2_PUBLIC_URL=
+# Only for deleting photos uploaded before the B2 move.
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=

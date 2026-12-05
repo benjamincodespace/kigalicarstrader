@@ -35,9 +35,20 @@ type Config struct {
 	// environment; when it is empty, /auth/register is disabled.
 	AdminSuperKey string
 
+	// Cloudinary keeps serving the photos uploaded before the B2 move; it is
+	// only needed for deleting those legacy assets.
 	CloudinaryCloudName string
 	CloudinaryAPIKey    string
 	CloudinaryAPISecret string
+
+	// Backblaze B2 stores new listing photos and avatars through the
+	// S3-compatible API. The application key never leaves the API; browsers get
+	// one short-lived signed PUT URL per file.
+	B2KeyID     string
+	B2AppKey    string
+	B2Bucket    string
+	B2Region    string
+	B2PublicURL string
 
 	// Gemini reads a pasted car advert into the Add-a-car fields. The key never
 	// leaves the API; an empty key disables the helper.
@@ -78,6 +89,11 @@ func Load() (*Config, error) {
 		CloudinaryCloudName: strings.TrimSpace(os.Getenv("CLOUDINARY_CLOUD_NAME")),
 		CloudinaryAPIKey:    strings.TrimSpace(os.Getenv("CLOUDINARY_API_KEY")),
 		CloudinaryAPISecret: strings.TrimSpace(os.Getenv("CLOUDINARY_API_SECRET")),
+		B2KeyID:             strings.TrimSpace(os.Getenv("B2_KEY_ID")),
+		B2AppKey:            strings.TrimSpace(os.Getenv("B2_APPLICATION_KEY")),
+		B2Bucket:            strings.TrimSpace(os.Getenv("B2_BUCKET")),
+		B2Region:            strings.TrimSpace(os.Getenv("B2_REGION")),
+		B2PublicURL:         strings.TrimSpace(os.Getenv("B2_PUBLIC_URL")),
 		GeminiAPIKey:        strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
 		GeminiModel:         env("GEMINI_MODEL", "gemini-3.5-flash-lite"),
 		VercelToken:         strings.TrimSpace(os.Getenv("VERCEL_API_TOKEN")),
@@ -106,9 +122,14 @@ func (c *Config) VercelEnabled() bool {
 	return c.VercelToken != "" && c.VercelProjectID != ""
 }
 
-// CloudinaryEnabled reports whether image uploads can be signed.
-func (c *Config) CloudinaryEnabled() bool {
+// LegacyCloudinaryEnabled reports whether the pre-B2 assets can still be deleted.
+func (c *Config) LegacyCloudinaryEnabled() bool {
 	return c.CloudinaryCloudName != "" && c.CloudinaryAPIKey != "" && c.CloudinaryAPISecret != ""
+}
+
+// B2Enabled reports whether new image uploads can be signed.
+func (c *Config) B2Enabled() bool {
+	return c.B2KeyID != "" && c.B2AppKey != "" && c.B2Bucket != "" && c.B2Region != ""
 }
 
 // IsProduction reports whether strict cookie/security settings apply.

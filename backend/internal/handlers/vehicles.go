@@ -3,11 +3,13 @@ package handlers
 import (
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 
+	"github.com/kigalicarstrader/backend/internal/b2"
 	"github.com/kigalicarstrader/backend/internal/models"
 	"github.com/kigalicarstrader/backend/internal/repositories"
 	"github.com/kigalicarstrader/backend/internal/services"
@@ -175,27 +177,48 @@ func (h *Handler) RecordContact(c *gin.Context) {
 	utils.Created(c, gin.H{"recorded": true})
 }
 
-// UploadSignature returns a signed Cloudinary payload. Secrets stay server-side.
+// UploadSignature signs one direct browser upload to Backblaze B2. The
+// application key stays server-side: the browser only receives a short-lived
+// PUT URL, the key's name and its public address.
 func (h *Handler) UploadSignature(c *gin.Context) {
-	if !h.Cfg.CloudinaryEnabled() {
-		utils.Fail(c, http.StatusServiceUnavailable, "cloudinary_unconfigured",
+	if !h.Cfg.B2Enabled() {
+		utils.Fail(c, http.StatusServiceUnavailable, "b2_unconfigured",
 			"Image uploads are not configured on this deployment")
 		return
 	}
-	folder := c.Query("folder")
-	if folder == "" {
-		folder = "kigalicarstrader/vehicles"
-	}
-	if folder != "kigalicarstrader/vehicles" && folder != "kigalicarstrader/avatars" {
+	folder := "vehicles"
+	switch c.Query("folder") {
+	case "", "vehicles", "kigalicarstrader/vehicles":
+	case "avatars", "kigalicarstrader/avatars":
+		folder = "avatars"
+	default:
 		utils.InvalidInput(c, "Unsupported upload folder")
 		return
 	}
-	params, err := h.Svc.Cloud.SignUpload(folder, h.Cfg.MaxUploadBytes)
-	if err != nil {
-		utils.Fail(c, http.StatusServiceUnavailable, "cloudinary_unconfigured", "Image uploads are not available")
+	contentType, ok := b2.ContentType(c.Query("ext"))
+	if !ok {
+		utils.InvalidInput(c, "Only JPG, PNG or WebP images are allowed")
 		return
 	}
-	utils.OK(c, params)
+	key, err := h.Svc.B2.ObjectKey(folder, currentUser(c).Hex(), c.Query("ext"))
+	if err != nil {
+		utils.Internal(c)
+		return
+	}
+	upload, err := h.Svc.B2.PresignPut(key, contentType, 15*time.Minute)
+	if err != nil {
+		utils.Fail(c, http.StatusServiceUnavailable, "b2_unconfigured", "Image uploads are not available")
+		return
+	}
+	utils.OK(c, gin.H{
+		"uploadUrl":      upload.URL,
+		"method":         upload.Method,
+		"headers":        upload.Headers,
+		"key":            upload.Key,
+		"publicUrl":      upload.PublicURL,
+		"maxBytes":       h.Cfg.MaxUploadBytes,
+		"allowedFormats": []string{"jpg", "jpeg", "png", "webp"},
+	})
 }
 
 func (h *Handler) DeleteUpload(c *gin.Context) {
@@ -217,7 +240,7 @@ func (h *Handler) DeleteUpload(c *gin.Context) {
 		utils.Forbidden(c)
 		return
 	}
-	if err := h.Svc.Cloud.Delete(c.Request.Context(), req.PublicID); err != nil {
+	if err := h.Svc.DeleteUpload(c.Request.Context(), req.PublicID); err != nil {
 		utils.Internal(c)
 		return
 	}

@@ -96,13 +96,16 @@ export default function EditVehiclePage() {
     setUploading(true);
     setError("");
     try {
-      const { data: params } = await api.uploadSignature("kigalicarstrader/vehicles");
       for (const file of files.slice(0, 8 - images.length)) {
+        const { data: params } = await api.uploadSignature(
+          "kigalicarstrader/vehicles",
+          file.name.split(".").pop() ?? "jpg",
+        );
         const uploaded = await uploadImage(file, params);
         setImages((prev) => (prev.length >= 8 ? prev : [...prev, uploaded]));
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Image upload failed. Is Cloudinary configured?");
+      setError(err instanceof ApiError ? err.message : "Image upload failed. Is B2 storage configured?");
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
