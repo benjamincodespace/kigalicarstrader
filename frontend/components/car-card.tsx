@@ -130,7 +130,7 @@ export function CarCard({
     <>
       <h3
         className={`truncate font-extrabold leading-tight tracking-[-0.01em] ${
-          wide ? "text-[17px] md:text-[19px]" : "mt-2 text-[13.5px] md:text-[15px]"
+          wide ? "text-[17px] md:text-[19px]" : "text-[13.5px] md:text-[15px]"
         }`}
       >
         {carName(car.make, car.model)}
@@ -207,7 +207,7 @@ export function CarCard({
               onPointerDown={() => void prefetchVehicle(car.id)}
               onFocus={() => void prefetchVehicle(car.id)}
               className={`group relative flex h-full flex-col overflow-hidden border border-black/[0.06] bg-white text-ink shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)] ${
-                wide ? "rounded-none md:rounded-2xl" : "rounded-2xl p-2.5 md:p-3.5"
+                wide ? "rounded-none md:rounded-2xl" : "rounded-2xl"
               }`}
             >
               {/* Only a new car is called out; "used" is the norm here, so it
@@ -235,9 +235,7 @@ export function CarCard({
                   aria-label={t("car.notInterestedIn", { car: carName(car.make, car.model) })}
                   title={t("car.notInterested")}
                   onClick={openDislike}
-                  className={`absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full text-ink/70 transition hover:bg-ink/10 ${
-                    wide ? "bg-white/85 backdrop-blur-sm" : ""
-                  }`}
+                  className="absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full bg-white/85 text-ink/70 backdrop-blur-sm transition hover:bg-ink/10"
                 >
                   <X className="size-4" strokeWidth={2.4} />
                 </button>
@@ -245,7 +243,7 @@ export function CarCard({
 
               <div
                 className={`relative w-full overflow-hidden bg-muted ${
-                  wide ? "aspect-[16/9] rounded-none md:aspect-[2/1]" : "mt-6 aspect-[4/3] rounded-xl"
+                  wide ? "aspect-[16/9] rounded-none md:aspect-[2/1]" : "aspect-[4/3]"
                 }`}
               >
                 {car.images[0] ? (
@@ -263,7 +261,17 @@ export function CarCard({
                 )}
               </div>
 
-              {wide ? <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5 md:px-4 md:pb-4 md:pt-3">{details}</div> : details}
+              {/* The photo runs to the card edges; only the text below it keeps
+                  the padding, so no white band is left around the image. */}
+              <div
+                className={
+                  wide
+                    ? "flex flex-1 flex-col px-3 pb-3 pt-2.5 md:px-4 md:pb-4 md:pt-3"
+                    : "flex flex-1 flex-col px-2.5 pb-2.5 pt-2 md:px-3.5"
+                }
+              >
+                {details}
+              </div>
             </Link>
           </motion.div>
         )}
