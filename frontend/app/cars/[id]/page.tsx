@@ -313,7 +313,7 @@ export default function VehiclePage() {
 
   return (
     <main className="app-column relative bg-white pb-28 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:pl-0 lg:pr-8 lg:pb-12">
-      <div className="lg:sticky lg:top-6">
+      <div className="lg:sticky lg:top-0">
       <div className="relative bg-ink">
         {images[idx] ? (
           <button onClick={() => setFull(true)} className="block w-full" aria-label="View photo full screen">
