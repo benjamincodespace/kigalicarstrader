@@ -12,6 +12,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
@@ -201,36 +202,10 @@ func (s *Service) Delete(ctx context.Context, key string) error {
 		return nil
 	}
 	key = strings.TrimPrefix(strings.TrimSpace(key), "/")
-
-	now := time.Now().UTC()
-	amzDate := now.Format("20060102T150405Z")
-	dateStamp := now.Format("20060102")
-	scope := dateStamp + "/" + s.region + "/s3/aws4_request"
-
-	payloadHash := sha256Hex("")
-	signedHeaders := "host;x-amz-content-sha256;x-amz-date"
-	uri := canonicalURI(key)
-	canonicalRequest := strings.Join([]string{
-		http.MethodDelete,
-		uri,
-		"",
-		"host:" + s.endpoint + "\n" +
-			"x-amz-content-sha256:" + payloadHash + "\n" +
-			"x-amz-date:" + amzDate + "\n",
-		signedHeaders,
-		payloadHash,
-	}, "\n")
-	signature := s.sign(dateStamp, amzDate, scope, canonicalRequest)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, s.scheme+"://"+s.endpoint+uri, nil)
+	req, err := s.newSigned(ctx, http.MethodDelete, canonicalURI(key), "")
 	if err != nil {
 		return err
 	}
-	req.Header.Set("x-amz-content-sha256", payloadHash)
-	req.Header.Set("x-amz-date", amzDate)
-	req.Header.Set("Authorization", "AWS4-HMAC-SHA256 Credential="+s.keyID+"/"+scope+
-		", SignedHeaders="+signedHeaders+", Signature="+signature)
-
 	resp, err := s.client.Do(req)
 	if err != nil {
 		return err
@@ -244,6 +219,116 @@ func (s *Service) Delete(ctx context.Context, key string) error {
 		return fmt.Errorf("b2 delete %s: %s: %s", key, resp.Status, strings.TrimSpace(string(body)))
 	}
 	return nil
+}
+
+// Object is one stored file as the bucket reports it.
+type Object struct {
+	Key          string
+	Size         int64
+	LastModified time.Time
+}
+
+// List walks every object under prefix, following continuation tokens. It is
+// used by the orphan audit, so it must see the whole prefix, not one page.
+func (s *Service) List(ctx context.Context, prefix string) ([]Object, error) {
+	if !s.Enabled() {
+		return nil, errors.New("b2 is not configured")
+	}
+	var out []Object
+	token := ""
+	for {
+		objects, next, err := s.listPage(ctx, prefix, token)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, objects...)
+		if next == "" {
+			return out, nil
+		}
+		token = next
+	}
+}
+
+func (s *Service) listPage(ctx context.Context, prefix, token string) ([]Object, string, error) {
+	query := url.Values{}
+	query.Set("list-type", "2")
+	query.Set("max-keys", "1000")
+	if prefix != "" {
+		query.Set("prefix", prefix)
+	}
+	if token != "" {
+		query.Set("continuation-token", token)
+	}
+	req, err := s.newSigned(ctx, http.MethodGet, "/", query.Encode())
+	if err != nil {
+		return nil, "", err
+	}
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return nil, "", err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if resp.StatusCode >= 300 {
+		return nil, "", fmt.Errorf("b2 list %q: %s: %s", prefix, resp.Status, strings.TrimSpace(string(body)))
+	}
+	var page struct {
+		Contents []struct {
+			Key          string `xml:"Key"`
+			Size         int64  `xml:"Size"`
+			LastModified string `xml:"LastModified"`
+		} `xml:"Contents"`
+		IsTruncated           bool   `xml:"IsTruncated"`
+		NextContinuationToken string `xml:"NextContinuationToken"`
+	}
+	if err := xml.Unmarshal(body, &page); err != nil {
+		return nil, "", fmt.Errorf("b2 list %q: %w", prefix, err)
+	}
+	objects := make([]Object, 0, len(page.Contents))
+	for _, item := range page.Contents {
+		modified, _ := time.Parse(time.RFC3339, item.LastModified)
+		objects = append(objects, Object{Key: item.Key, Size: item.Size, LastModified: modified})
+	}
+	if !page.IsTruncated {
+		return objects, "", nil
+	}
+	return objects, page.NextContinuationToken, nil
+}
+
+// newSigned builds a SigV4-signed request for the server's own bucket.
+func (s *Service) newSigned(ctx context.Context, method, uri, canonicalQuery string) (*http.Request, error) {
+	now := time.Now().UTC()
+	amzDate := now.Format("20060102T150405Z")
+	dateStamp := now.Format("20060102")
+	scope := dateStamp + "/" + s.region + "/s3/aws4_request"
+
+	payloadHash := sha256Hex("")
+	signedHeaders := "host;x-amz-content-sha256;x-amz-date"
+	canonicalRequest := strings.Join([]string{
+		method,
+		uri,
+		canonicalQuery,
+		"host:" + s.endpoint + "\n" +
+			"x-amz-content-sha256:" + payloadHash + "\n" +
+			"x-amz-date:" + amzDate + "\n",
+		signedHeaders,
+		payloadHash,
+	}, "\n")
+	signature := s.sign(dateStamp, amzDate, scope, canonicalRequest)
+
+	target := s.scheme + "://" + s.endpoint + uri
+	if canonicalQuery != "" {
+		target += "?" + canonicalQuery
+	}
+	req, err := http.NewRequestWithContext(ctx, method, target, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("x-amz-content-sha256", payloadHash)
+	req.Header.Set("x-amz-date", amzDate)
+	req.Header.Set("Authorization", "AWS4-HMAC-SHA256 Credential="+s.keyID+"/"+scope+
+		", SignedHeaders="+signedHeaders+", Signature="+signature)
+	return req, nil
 }
 
 // sign builds the SigV4 signature for a canonical request.

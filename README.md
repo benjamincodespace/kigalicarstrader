@@ -134,6 +134,25 @@ TRUSTED_PROXIES=127.0.0.1,::1
 
 Never commit real secrets; `.env` files are git-ignored.
 
+## Cleaning up orphaned photos
+
+Photos removed before the delete-on-edit fixes, or replaced avatars, can leave
+objects in the B2 bucket that nothing points at any more. The audit compares the
+bucket with MongoDB and only reports by default:
+
+```bash
+cd backend
+go run ./cmd/b2clean                # list orphans, delete nothing
+go run ./cmd/b2clean -delete        # delete exactly what that report listed
+go run ./cmd/b2clean -min-age 72h   # be more cautious about fresh uploads
+go run ./cmd/b2clean -prefix vehicles/   # audit one prefix (default vehicles/,avatars/)
+```
+
+It needs the same environment as the API (`MONGODB_URI`, `JWT_SECRET`, `B2_*`)
+and refuses to run without B2 credentials. Objects younger than `-min-age`
+(default 24h) are never reported, because a photo is uploaded before the listing
+that uses it is saved.
+
 ## Testing status
 
 Verified in this workspace against a real MongoDB 7 instance and the built frontend:

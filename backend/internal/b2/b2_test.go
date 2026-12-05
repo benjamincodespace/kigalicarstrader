@@ -207,3 +207,69 @@ func TestPresignPutBindsTheLengthIntoTheSignature(t *testing.T) {
 		t.Fatalf("length is not a signed header: %s", small.URL)
 	}
 }
+
+func TestListFollowsContinuationTokens(t *testing.T) {
+	var calls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		q := r.URL.Query()
+		if q.Get("list-type") != "2" || q.Get("prefix") != "vehicles/" {
+			t.Errorf("query = %s", r.URL.RawQuery)
+		}
+		if r.Header.Get("Authorization") == "" || r.Header.Get("x-amz-date") == "" {
+			t.Error("list request is not signed")
+		}
+		if q.Get("continuation-token") == "" {
+			_, _ = w.Write([]byte(`<ListBucketResult>
+				<Contents><Key>vehicles/u/a.jpg</Key><Size>12</Size><LastModified>2026-12-01T10:00:00.000Z</LastModified></Contents>
+				<IsTruncated>true</IsTruncated>
+				<NextContinuationToken>page-two</NextContinuationToken>
+			</ListBucketResult>`))
+			return
+		}
+		if q.Get("continuation-token") != "page-two" {
+			t.Errorf("token = %q", q.Get("continuation-token"))
+		}
+		_, _ = w.Write([]byte(`<ListBucketResult>
+			<Contents><Key>vehicles/u/b.jpg</Key><Size>34</Size><LastModified>2026-12-02T10:00:00Z</LastModified></Contents>
+			<IsTruncated>false</IsTruncated>
+		</ListBucketResult>`))
+	}))
+	defer server.Close()
+
+	svc := New("keyid", "appkey", "mybucket", "us-west-004", "")
+	svc.scheme = "http"
+	svc.endpoint = strings.TrimPrefix(server.URL, "http://")
+
+	objects, err := svc.List(context.Background(), "vehicles/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls != 2 {
+		t.Fatalf("calls = %d, want 2 pages", calls)
+	}
+	if len(objects) != 2 || objects[0].Key != "vehicles/u/a.jpg" || objects[1].Key != "vehicles/u/b.jpg" {
+		t.Fatalf("objects = %+v", objects)
+	}
+	if objects[0].Size != 12 || objects[1].Size != 34 {
+		t.Fatalf("sizes = %+v", objects)
+	}
+	if objects[1].LastModified.IsZero() {
+		t.Fatalf("timestamp not parsed: %+v", objects[1])
+	}
+}
+
+func TestListSurfacesBucketErrors(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte("<Error><Code>AccessDenied</Code></Error>"))
+	}))
+	defer server.Close()
+	svc := New("keyid", "appkey", "mybucket", "us-west-004", "")
+	svc.scheme = "http"
+	svc.endpoint = strings.TrimPrefix(server.URL, "http://")
+	_, err := svc.List(context.Background(), "vehicles/")
+	if err == nil || !strings.Contains(err.Error(), "403") {
+		t.Fatalf("err = %v", err)
+	}
+}
