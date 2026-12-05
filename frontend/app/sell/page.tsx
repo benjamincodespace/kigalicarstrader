@@ -253,8 +253,8 @@ export default function SellPage() {
         </div>
       </section>
 
-      <div className="px-4 pt-2 md:mx-auto md:max-w-[1120px] md:px-6 md:pt-6">
-        <div className="md:grid md:grid-cols-[minmax(260px,300px)_minmax(0,1fr)] md:items-start md:gap-4">
+      <div className="px-4 pt-2 md:w-full md:px-6 md:pt-5 lg:px-10 xl:px-14">
+        <div className="md:grid md:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] md:items-start md:gap-5 lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:gap-6">
         {/* Paste the advert: the API asks Gemini for the fields. */}
         <div className="-mx-4 border-y border-[#1a73e8]/25 bg-[linear-gradient(135deg,#eef5ff_0%,#ffffff_65%)] px-4 py-3 text-ink md:sticky md:top-6 md:mx-0 md:rounded-2xl md:border md:px-3 md:py-3">
           <div className="flex items-center gap-2">
@@ -344,7 +344,7 @@ export default function SellPage() {
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
             <label className="flex h-10 items-center gap-2 rounded-full border border-ink/15 px-3">
               <Tag className="size-4 shrink-0" strokeWidth={2} />
               <GlassSelect
@@ -450,7 +450,7 @@ export default function SellPage() {
           <button
             onClick={publish}
             disabled={busy || uploading || images.length === 0}
-            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-white disabled:opacity-50"
+            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-white disabled:opacity-50 md:mx-auto md:max-w-[420px]"
           >
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
             {busy ? "Publishing…" : "Post My Car"}
