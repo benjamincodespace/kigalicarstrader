@@ -83,7 +83,11 @@ export function PhotoStory({
   if (!current) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-black text-white">
+    <>
+    {/* Backdrop: the page stays visible behind the phone-shaped story on desktop. */}
+    <div className="fixed inset-0 z-[60] bg-black md:bg-black/90 md:backdrop-blur-sm" aria-hidden />
+    {/* Full bleed on a phone, a centred story frame on a laptop. */}
+    <div className="fixed inset-0 z-[61] flex flex-col bg-black text-white md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(88vh,880px)] md:w-[min(430px,calc(100vw-3rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:overflow-hidden md:rounded-[26px] md:border md:border-white/10 md:shadow-[0_24px_80px_rgba(0,0,0,0.65)]">
       {/* Segmented progress: finished photos are solid, the current one fills. */}
       <div className="flex gap-1 px-3 pt-[max(10px,env(safe-area-inset-top))]">
         {images.map((img, i) => (
@@ -168,5 +172,6 @@ export function PhotoStory({
         </button>
       </div>
     </div>
+    </>
   );
 }
