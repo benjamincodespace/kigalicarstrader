@@ -12,9 +12,12 @@ import (
 // work instead of growing without limit.
 type Queue struct {
 	jobs chan func()
-	quit chan struct{}
-	wg   sync.WaitGroup
-	stop sync.Once
+	mu   sync.RWMutex
+	// closed is set just before the channel is closed, so a late Submit
+	// reports false instead of panicking on a closed channel.
+	closed bool
+	wg     sync.WaitGroup
+	stop   sync.Once
 }
 
 // NewQueue starts workers reading from a buffered backlog.
@@ -25,7 +28,7 @@ func NewQueue(workers, capacity int) *Queue {
 	if capacity < 1 {
 		capacity = 1
 	}
-	q := &Queue{jobs: make(chan func(), capacity), quit: make(chan struct{})}
+	q := &Queue{jobs: make(chan func(), capacity)}
 	q.wg.Add(workers)
 	for i := 0; i < workers; i++ {
 		go q.work()
@@ -35,16 +38,10 @@ func NewQueue(workers, capacity int) *Queue {
 
 func (q *Queue) work() {
 	defer q.wg.Done()
-	for {
-		select {
-		case job, ok := <-q.jobs:
-			if !ok {
-				return
-			}
-			q.run(job)
-		case <-q.quit:
-			return
-		}
+	// Ranging over the channel keeps a worker alive until everything already
+	// queued has run, which is what makes Stop drain instead of abandon.
+	for job := range q.jobs {
+		q.run(job)
 	}
 }
 
@@ -59,9 +56,15 @@ func (q *Queue) run(job func()) {
 }
 
 // Submit queues a task and never blocks the caller. It reports false when the
-// backlog is full, which is the signal that optional work was dropped.
+// backlog is full or the queue is shutting down, which is the signal that
+// optional work was dropped.
 func (q *Queue) Submit(job func()) bool {
 	if q == nil || job == nil {
+		return false
+	}
+	q.mu.RLock()
+	defer q.mu.RUnlock()
+	if q.closed {
 		return false
 	}
 	select {
@@ -72,11 +75,18 @@ func (q *Queue) Submit(job func()) bool {
 	}
 }
 
-// Stop lets in-flight jobs finish and abandons whatever is still queued.
+// Stop drains: nothing new is accepted, every job already queued runs, and the
+// call returns once the workers have finished. Work queued at shutdown (photo
+// deletes, for instance) therefore completes before the process exits.
 func (q *Queue) Stop() {
 	if q == nil {
 		return
 	}
-	q.stop.Do(func() { close(q.quit) })
+	q.stop.Do(func() {
+		q.mu.Lock()
+		q.closed = true
+		close(q.jobs)
+		q.mu.Unlock()
+	})
 	q.wg.Wait()
 }

@@ -243,26 +243,28 @@ func removedImageIDs(previous, next []models.Image) []string {
 	return dropped
 }
 
-// deleteDroppedImages removes photos an edit took off a listing. It runs after
-// the response, so a slow bucket never delays the save, and a failed delete is
-// logged rather than failing an edit that already succeeded.
+// deleteDroppedImages removes photos an edit took off a listing. The deletes go
+// through the background queue: they stay off the response path, they are
+// bounded like other background work, and the queue drains them on shutdown so
+// a restart does not leave the objects behind.
 func (s *Service) deleteDroppedImages(vehicleID primitive.ObjectID, previous *models.Vehicle, next []models.Image) {
 	if previous == nil {
 		return
 	}
-	dropped := removedImageIDs(previous.Images, next)
-	if len(dropped) == 0 {
-		return
-	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		for _, publicID := range dropped {
+	for _, publicID := range removedImageIDs(previous.Images, next) {
+		publicID := publicID
+		if !s.Queue.Submit(func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
 			if err := s.DeleteUpload(ctx, publicID); err != nil {
 				log.Printf("delete removed image %s (vehicle %s): %v", publicID, vehicleID.Hex(), err)
 			}
+		}) {
+			// Shedding optional work is fine for a fan-out; for a photo delete it
+			// means a paid-for object survives, so at least leave a trace.
+			log.Printf("queue full: removed image %s (vehicle %s) was not deleted", publicID, vehicleID.Hex())
 		}
-	}()
+	}
 }
 
 func (s *Service) DeleteVehicle(ctx context.Context, id, sellerID primitive.ObjectID) error {
