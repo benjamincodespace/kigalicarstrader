@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -18,6 +18,7 @@ import {
 import { CarCard } from "@/components/car-card";
 import { FavoriteButton } from "@/components/favorite-button";
 import { MoreFiltersPanel } from "@/components/more-filters";
+import { SearchOverlay } from "@/components/search-overlay";
 import { SellContactSheet } from "@/components/sell-contact-sheet";
 import { CarCardSkeleton, FeaturedSkeleton } from "@/components/car-skeleton";
 import { cachedFeed, feedKey, prefetchSoon, prefetchVehicle, put } from "@/lib/prefetch";
@@ -74,6 +75,8 @@ export default function HomePage() {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const [sellOpen, setSellOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const openSearch = useCallback(() => setSearchOpen(true), []);
   const isAdmin = user?.role === "admin";
   const [heroIdx, setHeroIdx] = useState(0);
   const reduceMotion = useReducedMotion();
@@ -250,6 +253,14 @@ export default function HomePage() {
           <div className="flex items-start justify-between">
             <Logo />
             <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                aria-label={t("home.searchAria")}
+                onClick={openSearch}
+                className="grid size-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur-md transition active:scale-90"
+              >
+                <Search className="size-5" strokeWidth={2.2} />
+              </button>
               <a
                 href="https://blobewebsite.blobeinc.workers.dev"
                 target="_blank"
@@ -557,6 +568,15 @@ export default function HomePage() {
       </div>
 
       <SellContactSheet open={sellOpen} onClose={() => setSellOpen(false)} />
+
+      <SearchOverlay
+        open={searchOpen}
+        onOpen={openSearch}
+        onClose={() => setSearchOpen(false)}
+        onSubmit={(value) => {
+          router.push(value ? `/cars?q=${encodeURIComponent(value)}` : "/cars");
+        }}
+      />
     </main>
   );
 }
