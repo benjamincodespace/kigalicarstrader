@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight, Heart, Share2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, Share2, Volume2, VolumeX, X } from "lucide-react";
 
 const STEP = 4000;
 /** How far a photo has to be dragged before letting go dismisses the story. */
@@ -83,6 +83,8 @@ export function PhotoStory({
   const [shown, setShown] = useState(reduceMotion);
   const [closing, setClosing] = useState(false);
   const [dragY, setDragY] = useState(0);
+  // Kept in state so the choice holds for as long as the story stays open.
+  const [muted, setMuted] = useState(false);
   const reduceRef = useRef(reduceMotion);
   reduceRef.current = reduceMotion;
   const dragRef = useRef<{
@@ -143,6 +145,11 @@ export function PhotoStory({
   }, []);
 
   // Every photo holds for four seconds, then the next one replaces it.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (audio) audio.muted = muted;
+  }, [muted]);
+
   useEffect(() => {
     if (paused || !images.length) return;
     const timer = window.setTimeout(() => {
@@ -357,6 +364,14 @@ export function PhotoStory({
                 <p className="truncate text-[16px] font-bold leading-tight drop-shadow">{sellerName}</p>
                 {posted && <p className="text-[12.5px] text-white/70 drop-shadow">{posted}</p>}
               </div>
+              <button
+                onClick={() => setMuted((current) => !current)}
+                aria-label={muted ? "Unmute story music" : "Mute story music"}
+                aria-pressed={muted}
+                className="grid size-9 shrink-0 place-items-center rounded-full bg-black/35 text-white backdrop-blur transition active:scale-90"
+              >
+                {muted ? <VolumeX className="size-[18px]" /> : <Volume2 className="size-[18px]" />}
+              </button>
               <button
                 onClick={dismiss}
                 aria-label="Close photos"
