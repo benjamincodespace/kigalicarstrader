@@ -74,6 +74,56 @@ export function VideoFeed() {
     else slides.current.delete(id);
   }, []);
 
+  // The last clip is not the end of the feed: one more swipe (or wheel turn)
+  // wraps back to the first video, so the shorts keep repeating.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || videos.length < 2) return;
+    let startY: number | null = null;
+    let wrapping = false;
+
+    const atEnd = () => el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+    const wrap = () => {
+      wrapping = true;
+      el.scrollTo({ top: 0, behavior: "smooth" });
+      window.setTimeout(() => {
+        wrapping = false;
+      }, 700);
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      startY = event.touches[0]?.clientY ?? null;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (wrapping || startY === null || !atEnd()) return;
+      const y = event.touches[0]?.clientY ?? startY;
+      // A finger moving up the screen is asking for the next clip.
+      if (startY - y > 24) {
+        event.preventDefault();
+        wrap();
+      }
+    };
+    const onTouchEnd = () => {
+      startY = null;
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (wrapping || event.deltaY <= 0 || !atEnd()) return;
+      event.preventDefault();
+      wrap();
+    };
+
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd, { passive: true });
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, [videos.length]);
+
   function scrollToNext() {
     const nodes = Array.from(slides.current.values());
     const index = nodes.findIndex((node) => node.dataset.videoId === activeId);
@@ -84,8 +134,9 @@ export function VideoFeed() {
   function scrollToPrevious() {
     const nodes = Array.from(slides.current.values());
     const index = nodes.findIndex((node) => node.dataset.videoId === activeId);
-    if (index <= 0) return;
-    nodes[index - 1]?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // The first clip wraps round to the last one for the same reason.
+    const previous = index <= 0 ? nodes[nodes.length - 1] : nodes[index - 1];
+    previous?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   return (
