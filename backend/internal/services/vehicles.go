@@ -204,7 +204,65 @@ func (s *Service) UpdateVehicle(ctx context.Context, id, sellerID primitive.Obje
 	if err == nil && previous != nil && v.PriceRwf < previous.PriceRwf {
 		s.enqueuePriceDrop(v, previous.PriceRwf)
 	}
+	if err == nil {
+		// Photos the seller took off while editing are no longer part of the
+		// listing; delete them so the bucket does not keep them forever.
+		s.deleteDroppedImages(id, previous, in.Images)
+	}
 	return v, err
+}
+
+// removedImageIDs returns the stored photos that were on the listing before an
+// edit and are gone after it. Photos without a storage id are ignored, and an
+// id that appears twice is only deleted once.
+func removedImageIDs(previous, next []models.Image) []string {
+	if len(previous) == 0 {
+		return nil
+	}
+	kept := make(map[string]struct{}, len(next))
+	for _, img := range next {
+		if img.PublicID != "" {
+			kept[img.PublicID] = struct{}{}
+		}
+	}
+	seen := make(map[string]struct{}, len(previous))
+	dropped := make([]string, 0, len(previous))
+	for _, img := range previous {
+		if img.PublicID == "" {
+			continue
+		}
+		if _, ok := kept[img.PublicID]; ok {
+			continue
+		}
+		if _, ok := seen[img.PublicID]; ok {
+			continue
+		}
+		seen[img.PublicID] = struct{}{}
+		dropped = append(dropped, img.PublicID)
+	}
+	return dropped
+}
+
+// deleteDroppedImages removes photos an edit took off a listing. It runs after
+// the response, so a slow bucket never delays the save, and a failed delete is
+// logged rather than failing an edit that already succeeded.
+func (s *Service) deleteDroppedImages(vehicleID primitive.ObjectID, previous *models.Vehicle, next []models.Image) {
+	if previous == nil {
+		return
+	}
+	dropped := removedImageIDs(previous.Images, next)
+	if len(dropped) == 0 {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		for _, publicID := range dropped {
+			if err := s.DeleteUpload(ctx, publicID); err != nil {
+				log.Printf("delete removed image %s (vehicle %s): %v", publicID, vehicleID.Hex(), err)
+			}
+		}
+	}()
 }
 
 func (s *Service) DeleteVehicle(ctx context.Context, id, sellerID primitive.ObjectID) error {
