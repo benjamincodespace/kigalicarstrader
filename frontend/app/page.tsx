@@ -173,6 +173,14 @@ export default function HomePage() {
     const preferred = hideMutedTopics(shown);
     return preferred.length ? preferred : shown;
   }, [cars, hidden, prefsVersion]);
+  // Cars hidden on this device stay out of the rail too, so a dismissed car
+  // cannot come back through "recently viewed". Signed-out buyers keep their
+  // hides in localStorage only, hence the second check.
+  const recentVisible = useMemo(() => {
+    const local = localDislikeIDs();
+    return recent.filter((car) => !hidden.includes(car.id) && !local.includes(car.id));
+  }, [recent, hidden]);
+
   const available = visible.filter((c) => c.status === "active");
   // The showcase is the affordable band only (up to 10M RWF); when nothing
   // in that range exists the whole section is hidden.
@@ -444,7 +452,7 @@ export default function HomePage() {
       </section>
       )}
 
-      {recent.length > 0 && (
+      {recentVisible.length > 0 && (
         <section className="mt-7 md:mt-10">
           <div className="flex items-end justify-between px-4 md:px-10 lg:pl-px lg:pr-12">
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[23px]">
@@ -453,9 +461,12 @@ export default function HomePage() {
             </h2>
           </div>
           <div className="mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-1 no-scrollbar md:mt-4 md:gap-4 md:px-10 lg:pl-px lg:pr-12">
-            {recent.map((car) => (
+            {recentVisible.map((car) => (
               <div key={car.id} className="w-[190px] shrink-0 snap-start md:w-[230px]">
-                <CarCard car={car} />
+                <CarCard
+                  car={car}
+                  onRemove={(id) => setRecent((prev) => prev.filter((row) => row.id !== id))}
+                />
               </div>
             ))}
           </div>

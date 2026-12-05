@@ -306,6 +306,9 @@ function CarsView() {
     activeFilters.forEach(([key, value]) => {
       if (value) payload[key] = value;
     });
+    // The order is part of the search: reopening it must not fall back to
+    // newest. Newest is the default, so it is left out of the stored params.
+    if (sort !== "newest") payload.sort = sort;
     setSaveBusy(true);
     setSaveNote("");
     try {
