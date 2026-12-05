@@ -312,8 +312,8 @@ export default function VehiclePage() {
   const message = `Hello, I'm interested in your ${yearPrefix}${name} on Kigali Car's Trade.`;
 
   return (
-    <main className="app-column relative bg-white pb-28 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:pl-0 lg:pr-8 lg:pb-12 lg:pt-6">
-      <div className="lg:sticky lg:top-6 lg:overflow-hidden lg:rounded-3xl">
+    <main className="app-column relative bg-white pb-28 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:pl-0 lg:pr-8 lg:pb-12">
+      <div className="lg:sticky lg:top-6">
       <div className="relative bg-ink">
         {images[idx] ? (
           <button onClick={() => setFull(true)} className="block w-full" aria-label="View photo full screen">
@@ -374,7 +374,7 @@ export default function VehiclePage() {
       )}
       </div>
 
-      <div className="px-5 pt-4 lg:px-0 lg:pt-0">
+      <div className="px-5 pt-4 lg:px-0 lg:pt-6">
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-[27px] font-extrabold leading-tight tracking-[-0.035em] lg:text-[33px]">{name}</h1>
           {seller.verified && (
