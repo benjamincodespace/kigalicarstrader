@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpDown, Bell, CarFront, ChevronDown, Loader2, RefreshCw, Search, SlidersHorizontal, Tag, User, X } from "lucide-react";
 import { CarCard } from "@/components/car-card";
@@ -97,6 +97,7 @@ function CarsView() {
   // The header icon opens the animated search panel instead of only focusing
   // the field further down the page, which looked like a dead button on desktop.
   const [searchOpen, setSearchOpen] = useState(false);
+  const openSearch = useCallback(() => setSearchOpen(true), []);
   const [priceOpen, setPriceOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -359,7 +360,7 @@ function CarsView() {
               <button
                 type="button"
                 aria-label={t("cars.search")}
-                onClick={() => setSearchOpen(true)}
+                onClick={openSearch}
                 className="grid size-9 place-items-center transition active:scale-90"
               >
                 <Search className="size-[21px]" strokeWidth={2} />
@@ -667,6 +668,7 @@ function CarsView() {
       <SearchOverlay
         open={searchOpen}
         initialQuery={search}
+        onOpen={openSearch}
         onClose={() => setSearchOpen(false)}
         onSubmit={(value) => {
           setSearch(value);

@@ -20,6 +20,7 @@ const chip = {
 type Props = {
   open: boolean;
   initialQuery?: string;
+  onOpen: () => void;
   onClose: () => void;
   onSubmit: (query: string) => void;
 };
@@ -30,11 +31,27 @@ type Props = {
  * instead: it drops in with a spring, blurs the page behind it and puts the
  * cursor straight in the field.
  */
-export function SearchOverlay({ open, initialQuery = "", onClose, onSubmit }: Props) {
+export function SearchOverlay({ open, initialQuery = "", onOpen, onClose, onSubmit }: Props) {
   const { t } = useI18n();
   const reduce = useReducedMotion();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [value, setValue] = useState(initialQuery);
+
+  // "/" opens the panel from anywhere on desktop, the way a search field is
+  // normally summoned, but never while the user is already typing somewhere.
+  useEffect(() => {
+    if (open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) return;
+      event.preventDefault();
+      onOpen();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onOpen]);
 
   useEffect(() => {
     if (!open) return;
