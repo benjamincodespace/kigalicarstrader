@@ -249,3 +249,35 @@ func TestKinyarwandaFallbackDescription(t *testing.T) {
 		t.Fatalf("english description = %q", english.Description)
 	}
 }
+
+func TestKinyarwandaAdvertRejectsEnglishDescription(t *testing.T) {
+	// The model ignored the language rule and answered in English.
+	english := cleanDraftFor(ListingDraft{
+		Make: "Toyota", Model: "Premio", Year: 2017, Location: "Kigali",
+		Description: "A well kept 2017 Toyota Premio, petrol, automatic. Available now in Kigali.",
+	}, "rw")
+	if strings.Contains(english.Description, "Available now") || strings.Contains(english.Description, "well kept") {
+		t.Fatalf("description = %q, the English text survived", english.Description)
+	}
+	if !strings.Contains(english.Description, "Iraboneka i Kigali") {
+		t.Fatalf("description = %q, want the Kinyarwanda fallback", english.Description)
+	}
+
+	// A Kinyarwanda description from the model is kept as it is.
+	kept := cleanDraftFor(ListingDraft{
+		Make: "Toyota", Model: "Premio", Year: 2017, Location: "Kigali",
+		Description: "Iyi modoka ni nziza cyane, ifite lisansi nkeyi.",
+	}, "rw")
+	if !strings.Contains(kept.Description, "Iyi modoka") {
+		t.Fatalf("description = %q, a Kinyarwanda description was replaced", kept.Description)
+	}
+
+	// English adverts are untouched by the rule.
+	en := cleanDraftFor(ListingDraft{
+		Make: "Toyota", Model: "Premio", Year: 2017, Location: "Kigali",
+		Description: "A well kept 2017 Toyota Premio.",
+	}, "en")
+	if en.Description != "A well kept 2017 Toyota Premio." {
+		t.Fatalf("english description = %q, want it kept", en.Description)
+	}
+}

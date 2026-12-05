@@ -351,6 +351,12 @@ func cleanDraftFor(d ListingDraft, lang string) *ListingDraft {
 	if utf8.RuneCountInString(out.Description) > 280 {
 		out.Description = string([]rune(out.Description)[:280])
 	}
+	// A Kinyarwanda advert must not carry an English comment. When the model
+	// ignores the language rule, drop its text and write our own Kinyarwanda
+	// sentence from the fields instead of showing a mismatch on the listing.
+	if lang == "rw" && out.Description != "" && !containsKinyarwanda(out.Description) {
+		out.Description = ""
+	}
 	if out.Description == "" {
 		out.Description = fallbackDescriptionFor(out, lang)
 	}
