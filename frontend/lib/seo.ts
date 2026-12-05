@@ -146,7 +146,10 @@ export function publicImageUrl(url?: string | null, base: string = SITE_URL): st
 
 export function vehicleTitle(v: Pick<Vehicle, "year" | "make" | "model">): string {
   // The year is optional on a listing, so it is left out when it was not given.
-  return [v.year > 0 ? v.year : null, v.make, v.model].filter(Boolean).join(" ");
+  // A car published from photos alone has no brand or model, so it gets a
+  // readable placeholder instead of an empty title.
+  const name = [v.make?.trim(), v.model?.trim()].filter(Boolean).join(" ") || "Car for sale";
+  return v.year > 0 ? `${v.year} ${name}` : name;
 }
 
 export function vehiclePath(v: Pick<Vehicle, "id">): string {

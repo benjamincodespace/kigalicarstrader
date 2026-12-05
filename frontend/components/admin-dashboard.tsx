@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { timeAgo } from "@/lib/format";
+import { carName, timeAgo } from "@/lib/format";
 import { useCurrency } from "@/lib/currency";
 import { confirmGlass } from "@/lib/glass-dialog";
 import { useSiteSettings } from "@/lib/site-settings";
@@ -129,7 +129,7 @@ export function AdminDashboard() {
   // so the admin gets one confirmation that spells that out.
   async function deleteListing(vehicle: Vehicle) {
     const ok = await confirmGlass({
-      title: `Delete ${vehicle.make} ${vehicle.model}?`,
+      title: `Delete ${carName(vehicle.make, vehicle.model)}?`,
       confirmLabel: "Delete car",
     });
     if (!ok) return;
@@ -352,7 +352,7 @@ export function AdminDashboard() {
               <img src={v.images[0]?.url} alt="" className="h-12 w-16 rounded-lg object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[11.5px] font-extrabold">
-                  {v.make} {v.model}
+                  {carName(v.make, v.model)}
                 </p>
                 <p className="text-[9px] text-ink/50">
                   {formatPrice(v.priceRwf)} · {v.status}
@@ -374,7 +374,7 @@ export function AdminDashboard() {
                 <button
                   onClick={() => void deleteListing(v)}
                   disabled={busy === v.id}
-                  aria-label={`Delete ${v.make} ${v.model}`}
+                  aria-label={`Delete ${carName(v.make, v.model)}`}
                   className="grid size-6 place-items-center rounded-full border border-red-200 text-red-600 disabled:opacity-50"
                 >
                   {busy === v.id ? <Loader2 className="size-3 animate-spin" /> : <Trash2 className="size-3" />}
@@ -404,7 +404,7 @@ export function AdminDashboard() {
               )}
               {report.vehicle && (
                 <p className="mt-1 text-[11px] font-semibold">
-                  {[report.vehicle.year > 0 ? report.vehicle.year : null, report.vehicle.make, report.vehicle.model].filter(Boolean).join(" ")} · {formatPrice(report.vehicle.priceRwf)}
+                  {[report.vehicle.year > 0 ? report.vehicle.year : null, carName(report.vehicle.make, report.vehicle.model)].filter(Boolean).join(" ")} · {formatPrice(report.vehicle.priceRwf)}
                 </p>
               )}
               <p className="mt-1 text-[9.5px] text-ink/50">Reason: {report.reason}</p>

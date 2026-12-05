@@ -29,6 +29,7 @@ import { recentlyViewed } from "@/lib/recently-viewed";
 import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
+import { carName } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
 
 const categories: { key: MessageKey; icon: typeof CarFront; href: string }[] = [
@@ -383,7 +384,7 @@ export default function HomePage() {
                   <motion.img
                     key={current.id}
                     src={current.images[0]?.url}
-                    alt={`${current.make} ${current.model}`}
+                    alt={carName(current.make, current.model)}
                     initial={reduceMotion ? false : { opacity: 0, scale: 1.08 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
@@ -397,7 +398,7 @@ export default function HomePage() {
                   <button
                     key={car.id}
                     type="button"
-                    aria-label={t("home.showCar", { car: `${car.make} ${car.model}` })}
+                    aria-label={t("home.showCar", { car: carName(car.make, car.model) })}
                     aria-current={i === slide % showcase.length}
                     onClick={(e) => {
                       e.preventDefault();
@@ -423,7 +424,7 @@ export default function HomePage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="truncate text-[17px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[25px]">
-                      {current.make} {current.model}
+                      {carName(current.make, current.model)}
                     </h3>
                     <FavoriteButton
                       car={current}
