@@ -269,7 +269,7 @@ export default function SellPage() {
           <textarea
             value={aiText}
             onChange={(e) => setAiText(e.target.value)}
-            rows={4}
+            rows={6}
             maxLength={4000}
             placeholder={"❌❌❌ Prius shya !!!❌❌❌\nBrand : Toyota Prius\nYear : 2011\nFuel : Hybrid\nTransmission : Automatic\nPrice: 10,5M"}
             className="mt-2 w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug text-ink caret-ink outline-none placeholder:text-ink/35"
@@ -344,7 +344,7 @@ export default function SellPage() {
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 min-[1360px]:grid-cols-3">
             <label className="flex h-10 items-center gap-2 rounded-full border border-ink/15 px-3">
               <Tag className="size-4 shrink-0" strokeWidth={2} />
               <GlassSelect
@@ -421,7 +421,7 @@ export default function SellPage() {
             </label>
           </div>
 
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#F4F4F5] p-1 xl:max-w-[480px]">
+          <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#F4F4F5] p-1 md:max-w-[480px]">
             {(["used", "new"] as const).map((c) => (
               <button
                 key={c}
