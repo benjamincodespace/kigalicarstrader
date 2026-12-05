@@ -8,6 +8,7 @@ import { CarCard } from "@/components/car-card";
 import { CarCardSkeleton } from "@/components/car-skeleton";
 import { GlassSelect } from "@/components/glass-select";
 import { MoreFiltersPanel } from "@/components/more-filters";
+import { SearchOverlay } from "@/components/search-overlay";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { localDislikeIDs } from "@/lib/dislikes";
@@ -93,6 +94,9 @@ function CarsView() {
   const [search, setSearch] = useState(q);
   // "More Filters" on the home screen lands here with the filter sheet open.
   const [sheet, setSheet] = useState(params.get("filters") === "1");
+  // The header icon opens the animated search panel instead of only focusing
+  // the field further down the page, which looked like a dead button on desktop.
+  const [searchOpen, setSearchOpen] = useState(false);
   const [priceOpen, setPriceOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -352,7 +356,12 @@ function CarsView() {
           <div className="flex items-start justify-between">
             <Logo size="sm" />
             <div className="flex items-center gap-2 pt-0.5">
-              <button aria-label={t("cars.search")} onClick={() => document.getElementById("cars-search")?.focus()} className="grid size-9 place-items-center">
+              <button
+                type="button"
+                aria-label={t("cars.search")}
+                onClick={() => setSearchOpen(true)}
+                className="grid size-9 place-items-center transition active:scale-90"
+              >
                 <Search className="size-[21px]" strokeWidth={2} />
               </button>
               {user ? (
@@ -654,6 +663,16 @@ function CarsView() {
           </div>
         </div>
       )}
+
+      <SearchOverlay
+        open={searchOpen}
+        initialQuery={search}
+        onClose={() => setSearchOpen(false)}
+        onSubmit={(value) => {
+          setSearch(value);
+          apply({ q: value || undefined });
+        }}
+      />
     </main>
   );
 }

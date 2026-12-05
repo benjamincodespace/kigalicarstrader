@@ -210,11 +210,15 @@ export function CarCard({
                 wide ? "rounded-none md:rounded-2xl" : "rounded-2xl p-2.5 md:p-3.5"
               }`}
             >
-              <span
-                className={`absolute left-2.5 top-2.5 z-10 rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize text-white shadow-sm ${conditionTone}`}
-              >
-                {conditionKey === "new" ? t("car.new") : conditionKey === "used" ? t("car.used") : car.condition}
-              </span>
+              {/* Only a new car is called out; "used" is the norm here, so it
+                  would just be a badge on every card. */}
+              {conditionKey === "new" && (
+                <span
+                  className={`absolute left-2.5 top-2.5 z-10 rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize text-white shadow-sm ${conditionTone}`}
+                >
+                  {t("car.new")}
+                </span>
+              )}
               {isAdmin ? (
                 <button
                   type="button"
