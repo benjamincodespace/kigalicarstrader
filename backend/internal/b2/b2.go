@@ -128,6 +128,40 @@ func (s *Service) PublicURL(key string) string {
 // accepts; the API refuses to sign it at all.
 var ErrTooLarge = errors.New("b2: file is too large")
 
+// ErrNotFound means the bucket has no object under that key.
+var ErrNotFound = errors.New("b2: object not found")
+
+// Open reads one stored object. It backs the media route that serves photos to
+// visitors: the bucket can stay private, so no read permission ever has to be
+// granted to the public.
+func (s *Service) Open(ctx context.Context, key string) (io.ReadCloser, int64, error) {
+	if !s.Enabled() {
+		return nil, 0, errors.New("b2 is not configured")
+	}
+	key = strings.TrimPrefix(strings.TrimSpace(key), "/")
+	if key == "" {
+		return nil, 0, errors.New("b2: empty object key")
+	}
+	req, err := s.newSigned(ctx, http.MethodGet, canonicalURI(key), "")
+	if err != nil {
+		return nil, 0, err
+	}
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return nil, 0, err
+	}
+	if resp.StatusCode == http.StatusNotFound {
+		resp.Body.Close()
+		return nil, 0, ErrNotFound
+	}
+	if resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
+		resp.Body.Close()
+		return nil, 0, fmt.Errorf("b2 get %s: %s: %s", key, resp.Status, strings.TrimSpace(string(body)))
+	}
+	return resp.Body, resp.ContentLength, nil
+}
+
 // PresignPut signs one PUT for exactly contentLength bytes. The body itself is
 // unsigned (the server never sees it) but Content-Type and Content-Length are
 // signed, so B2 rejects a different length or type with a signature mismatch

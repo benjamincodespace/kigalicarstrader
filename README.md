@@ -185,10 +185,12 @@ scoped to the one bucket. A wrong `B2_REGION` does not raise a clear error: the
 host `<bucket>.s3.<region>.backblazeb2.com` never answers, and the upload fails
 with a storage error while the rest of the API looks healthy.
 
-`B2_PUBLIC_URL` is the base visitors load images from. Empty falls back to
-`https://<bucket>.s3.<region>.backblazeb2.com`, which only answers for a public
-bucket; set it to the bucket's public URL or a CDN in front of it otherwise.
-Without either, uploads succeed and every image link returns 403.
+Uploaded photos are served by the API at `GET /api/v1/media/<key>`, which
+streams the object with the API's own credentials and caches it for a year. The
+stored image address is that relative path, so a private bucket needs no public
+setting, no CDN and no read permission for visitors: an upload cannot succeed
+and then show a broken image. `B2_PUBLIC_URL` is unused by this path; it still
+sets the address in the presigned-upload response described below.
 
 The signature response still carries a presigned PUT URL, which is only needed
 by a client that uploads straight to B2 instead of posting to `/uploads`. Such a

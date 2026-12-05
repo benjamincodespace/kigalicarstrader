@@ -113,6 +113,9 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	// Analytics
 	me.GET("/analytics/overview", h.AnalyticsOverview)
 
+	// Photos are served by the API, so the bucket itself can stay private.
+	api.GET("/media/*key", h.Media)
+
 	// Uploads: the signature names the object key, then the bytes are posted
 	// back here and written to B2 by the API (no bucket CORS rule needed).
 	me.POST("/uploads/signature", h.UploadSignature)
