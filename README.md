@@ -195,7 +195,7 @@ has — `allPrivate` or `allPublic`):
 ```bash
 b2 bucket update kigalicarstrader allPrivate --cors-rules '[{
   "corsRuleName": "site-upload",
-  "allowedOrigins": ["https://kigalicarstrader.com", "http://localhost:3000"],
+  "allowedOrigins": ["*"],
   "allowedOperations": ["s3_put", "s3_get", "s3_head"],
   "allowedHeaders": ["content-type"],
   "exposeHeaders": ["ETag"],
@@ -203,8 +203,10 @@ b2 bucket update kigalicarstrader allPrivate --cors-rules '[{
 }]'
 ```
 
-Add every origin you serve from, including preview domains. A missing origin is
-invisible to the API — the request never leaves the browser — so the upload form
+`"*"` is the practical choice for a site hosted on Vercel, where every preview
+deployment has its own origin and a fixed list breaks on the next one. It is safe
+here: the presigned URL is the only thing that authorises the write, and the
+upload sends no cookies or credentials. A missing origin is invisible to the API — the request never leaves the browser — so the upload form
 reports it as a blocked/unreachable storage request rather than a key problem.
 
 Two things trip people up here. The bucket settings page in the B2 web UI only
