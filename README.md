@@ -183,6 +183,17 @@ kept, because the seller dashboard counts them as history. Nothing users see
 changes: expired listings were already hidden from the feed, and totals on the
 dashboard count what is still stored.
 
+To see what would be removed before it happens, run the dry run. It uses the same
+query as the job and prints each car with the photos that would go with it,
+deleting nothing:
+
+```bash
+cd backend
+go run ./cmd/expiryclean
+```
+
+It reads the same `MONGODB_URI` as the API and needs no storage credentials.
+
 ## Cleaning up orphaned photos
 
 Photos removed before the delete-on-edit fixes, or replaced avatars, can leave

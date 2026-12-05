@@ -21,17 +21,38 @@ const (
 )
 
 // retentionStore is the slice of the repository the cleanup needs. Keeping it an
-// interface lets the pass run against a fake in tests, without MongoDB.
+// interface lets the pass run against a fake in tests and against the real store
+// from the API or a command, without changing the cleanup itself.
 type retentionStore interface {
-	ExpiredVehiclesBefore(ctx context.Context, cutoff time.Time, limit int64) ([]models.Vehicle, error)
+	ExpiredVehiclesBefore(ctx context.Context, cutoff time.Time, after primitive.ObjectID, limit int64) ([]models.Vehicle, error)
 	DeleteVehicle(ctx context.Context, id, sellerID primitive.ObjectID) (*models.Vehicle, error)
 	DeleteVehicleDependents(ctx context.Context, vehicleID primitive.ObjectID) error
+}
+
+// ExpiredListing is one car the cleanup would remove, with the photos that would
+// go with it. It is what a dry run prints.
+type ExpiredListing struct {
+	ID        primitive.ObjectID
+	Make      string
+	Model     string
+	Year      int
+	SellerID  primitive.ObjectID
+	ExpiresAt *time.Time
+	// Photos are the upload ids that would be deleted from B2 or Cloudinary.
+	Photos []string
 }
 
 // ExpiredListingCutoff is the newest expiry date a listing can have and still be
 // cleaned up at now.
 func ExpiredListingCutoff(now time.Time) time.Time {
 	return now.UTC().Add(-ExpiredListingGrace)
+}
+
+// PlanExpiredListings lists what CleanExpiredListings would delete right now,
+// without changing anything. This is the dry run: same query, same grace period,
+// no writes.
+func (s *Service) PlanExpiredListings(ctx context.Context) ([]ExpiredListing, error) {
+	return planExpiredListings(ctx, s.Store, time.Now())
 }
 
 // CleanExpiredListings permanently removes unsold listings that expired more
@@ -41,54 +62,88 @@ func (s *Service) CleanExpiredListings(ctx context.Context) (int, error) {
 	return cleanupExpiredListings(ctx, s.Store, s.enqueueUploadDelete, time.Now())
 }
 
+// planExpiredListings is the read-only pass behind PlanExpiredListings.
+func planExpiredListings(ctx context.Context, store retentionStore, now time.Time) ([]ExpiredListing, error) {
+	plan := make([]ExpiredListing, 0, expiredListingBatch)
+	err := walkExpiredListings(ctx, store, now, func(v models.Vehicle) error {
+		listing := ExpiredListing{
+			ID:        v.ID,
+			Make:      v.Make,
+			Model:     v.Model,
+			Year:      v.Year,
+			SellerID:  v.SellerID,
+			ExpiresAt: v.ExpiresAt,
+		}
+		for _, img := range v.Images {
+			if img.PublicID != "" {
+				listing.Photos = append(listing.Photos, img.PublicID)
+			}
+		}
+		plan = append(plan, listing)
+		return nil
+	})
+	return plan, err
+}
+
 // cleanupExpiredListings is the cleanup body, with the store, the photo queue
 // and the clock passed in so every decision can be tested.
 func cleanupExpiredListings(ctx context.Context, store retentionStore, queuePhoto func(publicID, what string), now time.Time) (int, error) {
-	cutoff := ExpiredListingCutoff(now)
 	removed := 0
+	err := walkExpiredListings(ctx, store, now, func(candidate models.Vehicle) error {
+		deleted, err := store.DeleteVehicle(ctx, candidate.ID, primitive.NilObjectID)
+		if err == mongo.ErrNoDocuments {
+			// Already gone (deleted by its seller mid-pass).
+			return nil
+		}
+		if err != nil {
+			// One broken listing must not stop the others; the cursor still moves
+			// on, so the pass cannot loop on the same page.
+			log.Printf("cleanup: delete expired vehicle %s: %v", candidate.ID.Hex(), err)
+			return nil
+		}
+		// Photos live in storage, not in Mongo; remove them too so a listing that
+		// leaves the site stops costing bandwidth.
+		for _, img := range deleted.Images {
+			queuePhoto(img.PublicID, "expired vehicle "+candidate.ID.Hex())
+		}
+		if err := store.DeleteVehicleDependents(ctx, candidate.ID); err != nil {
+			log.Printf("cleanup: dependents of expired vehicle %s: %v", candidate.ID.Hex(), err)
+		}
+		removed++
+		return nil
+	})
+	return removed, err
+}
+
+// walkExpiredListings visits every unsold listing past the grace period, one
+// page at a time, oldest id first. Both the dry run and the cleanup share it, so
+// the report cannot drift from what is actually deleted.
+func walkExpiredListings(ctx context.Context, store retentionStore, now time.Time, visit func(models.Vehicle) error) error {
+	cutoff := ExpiredListingCutoff(now)
+	after := primitive.NilObjectID
 
 	for {
-		expired, err := store.ExpiredVehiclesBefore(ctx, cutoff, expiredListingBatch)
+		batch, err := store.ExpiredVehiclesBefore(ctx, cutoff, after, expiredListingBatch)
 		if err != nil {
-			return removed, err
+			return err
 		}
-		if len(expired) == 0 {
-			return removed, nil
+		if len(batch) == 0 {
+			return nil
 		}
-
-		removedInBatch := 0
-		for _, candidate := range expired {
+		for _, candidate := range batch {
 			// The query already excludes sold cars; this keeps that promise even if
 			// the query is ever widened. A sold car is dashboard history and its
 			// photos are part of the seller's record.
 			if candidate.Status == models.StatusSold {
 				continue
 			}
-			deleted, err := store.DeleteVehicle(ctx, candidate.ID, primitive.NilObjectID)
-			if err == mongo.ErrNoDocuments {
-				// Already gone (deleted by its seller mid-pass).
-				continue
+			if err := visit(candidate); err != nil {
+				return err
 			}
-			if err != nil {
-				log.Printf("cleanup: delete expired vehicle %s: %v", candidate.ID.Hex(), err)
-				continue
-			}
-			// Photos live in storage, not in Mongo; remove them too so a listing
-			// that leaves the site stops costing bandwidth.
-			for _, img := range deleted.Images {
-				queuePhoto(img.PublicID, "expired vehicle "+candidate.ID.Hex())
-			}
-			if err := store.DeleteVehicleDependents(ctx, candidate.ID); err != nil {
-				log.Printf("cleanup: dependents of expired vehicle %s: %v", candidate.ID.Hex(), err)
-			}
-			removed++
-			removedInBatch++
 		}
-
-		// Stop on a short batch, or when the whole batch failed to delete, so a
-		// transient database problem cannot spin here forever.
-		if len(expired) < expiredListingBatch || removedInBatch == 0 {
-			return removed, nil
+		after = batch[len(batch)-1].ID
+		if len(batch) < expiredListingBatch {
+			return nil
 		}
 	}
 }

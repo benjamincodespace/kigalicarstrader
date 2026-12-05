@@ -196,20 +196,25 @@ func (s *Store) DeleteVehicle(ctx context.Context, id, sellerID primitive.Object
 	return &v, nil
 }
 
-// ExpiredVehiclesBefore returns unsold listings that have been expired since
-// before cutoff, oldest first, so the cleanup can work in batches. Sold cars
-// are kept: they are history the seller dashboard counts.
-func (s *Store) ExpiredVehiclesBefore(ctx context.Context, cutoff time.Time, limit int64) ([]models.Vehicle, error) {
+// ExpiredVehiclesBefore returns one page of unsold listings that expired before
+// cutoff, ordered by id so a caller can page through them with after (the last id
+// of the previous page) even while it deletes rows. Sold cars are kept: they are
+// history the seller dashboard counts.
+func (s *Store) ExpiredVehiclesBefore(ctx context.Context, cutoff time.Time, after primitive.ObjectID, limit int64) ([]models.Vehicle, error) {
 	if limit <= 0 {
 		limit = 100
 	}
-	opts := options.Find().
-		SetSort(bson.D{{Key: "expiresAt", Value: 1}}).
-		SetLimit(limit)
-	cur, err := s.vehicles().Find(ctx, bson.M{
+	filter := bson.M{
 		"status":    bson.M{"$ne": models.StatusSold},
 		"expiresAt": bson.M{"$ne": nil, "$lt": cutoff},
-	}, opts)
+	}
+	if after != primitive.NilObjectID {
+		filter["_id"] = bson.M{"$gt": after}
+	}
+	opts := options.Find().
+		SetSort(bson.D{{Key: "_id", Value: 1}}).
+		SetLimit(limit)
+	cur, err := s.vehicles().Find(ctx, filter, opts)
 	if err != nil {
 		return nil, err
 	}

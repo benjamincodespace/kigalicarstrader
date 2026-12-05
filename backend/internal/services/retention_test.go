@@ -55,16 +55,22 @@ type fakeRetentionStore struct {
 	batches      [][]models.Vehicle
 	searches     int
 	cutoffs      []time.Time
+	afters       []primitive.ObjectID
 	deleted      []primitive.ObjectID
 	dependents   []primitive.ObjectID
 	gone         map[primitive.ObjectID]bool
 	deleteErr    map[primitive.ObjectID]error
 	dependentErr error
+	searchErr    error
 }
 
-func (f *fakeRetentionStore) ExpiredVehiclesBefore(_ context.Context, cutoff time.Time, limit int64) ([]models.Vehicle, error) {
+func (f *fakeRetentionStore) ExpiredVehiclesBefore(_ context.Context, cutoff time.Time, after primitive.ObjectID, limit int64) ([]models.Vehicle, error) {
 	f.searches++
 	f.cutoffs = append(f.cutoffs, cutoff)
+	f.afters = append(f.afters, after)
+	if f.searchErr != nil {
+		return nil, f.searchErr
+	}
 	if f.searches > len(f.batches) {
 		return nil, nil
 	}
@@ -99,9 +105,9 @@ func (f *fakeRetentionStore) DeleteVehicleDependents(_ context.Context, vehicleI
 }
 
 func expiredCar(status string, photos ...string) models.Vehicle {
-	v := models.Vehicle{ID: primitive.NewObjectID(), Status: status}
+	v := models.Vehicle{ID: primitive.NewObjectID(), Status: status, Make: "Toyota", Model: "RAV4", Year: 2019}
 	for _, p := range photos {
-		v.Images = append(v.Images, models.Image{URL: fmt.Sprintf("https://cdn/%s.jpg", p), PublicID: p})
+		v.Images = append(v.Images, models.Image{URL: "https://cdn/" + p + ".jpg", PublicID: p})
 	}
 	return v
 }
@@ -224,6 +230,17 @@ func TestCleanExpiredListingsPagesThroughFullBatches(t *testing.T) {
 	if store.searches != 2 {
 		t.Fatalf("store queried %d times, want 2", store.searches)
 	}
+	// The second page is asked for after the last id of the first one, so a page
+	// is never read twice.
+	if len(store.afters) != 2 {
+		t.Fatalf("recorded %d cursors, want 2", len(store.afters))
+	}
+	if store.afters[0] != primitive.NilObjectID {
+		t.Errorf("first page asked for after %s, want no cursor", store.afters[0].Hex())
+	}
+	if want := full[len(full)-1].ID; store.afters[1] != want {
+		t.Errorf("second page asked for after %s, want %s", store.afters[1].Hex(), want.Hex())
+	}
 }
 
 func TestCleanExpiredListingsSkipsCarsDeletedMidPass(t *testing.T) {
@@ -270,5 +287,85 @@ func TestCleanExpiredListingsKeepsGoingAfterOneFailure(t *testing.T) {
 	}
 	if !queued["veh/healthy"] {
 		t.Error("stopped queueing photos after one failed car")
+	}
+}
+
+func TestCleanExpiredListingsReportsSearchError(t *testing.T) {
+	store := &fakeRetentionStore{searchErr: fmt.Errorf("mongo down")}
+	removed, err := cleanupExpiredListings(context.Background(), store, func(_, _ string) {}, time.Now())
+	if err == nil {
+		t.Fatal("cleanup hid a database error")
+	}
+	if removed != 0 {
+		t.Fatalf("removed = %d, want 0", removed)
+	}
+}
+
+func TestPlanExpiredListingsChangesNothing(t *testing.T) {
+	withPhotos := expiredCar(models.StatusActive, "vehicles/a", "", "vehicles/b")
+	sold := expiredCar(models.StatusSold, "vehicles/sold")
+	store := &fakeRetentionStore{batches: [][]models.Vehicle{{withPhotos, sold}}}
+
+	plan, err := planExpiredListings(context.Background(), store, time.Now())
+	if err != nil {
+		t.Fatalf("plan: %v", err)
+	}
+
+	if len(plan) != 1 {
+		t.Fatalf("plan has %d listings, want 1 (sold cars are not part of it)", len(plan))
+	}
+	got := plan[0]
+	if got.ID != withPhotos.ID || got.Make != "Toyota" || got.Model != "RAV4" || got.Year != 2019 {
+		t.Errorf("planned listing = %+v, want the expired RAV4", got)
+	}
+	// Photos without a public id cannot be deleted from storage, so they are not
+	// reported as well.
+	if len(got.Photos) != 2 || got.Photos[0] != "vehicles/a" || got.Photos[1] != "vehicles/b" {
+		t.Errorf("planned photos = %v, want [vehicles/a vehicles/b]", got.Photos)
+	}
+
+	// The dry run must not delete, or clear anything.
+	if len(store.deleted) != 0 {
+		t.Fatalf("dry run deleted %v", store.deleted)
+	}
+	if len(store.dependents) != 0 {
+		t.Fatalf("dry run cleared dependents of %v", store.dependents)
+	}
+}
+
+func TestPlanExpiredListingsPagesThroughEverything(t *testing.T) {
+	full := make([]models.Vehicle, 0, expiredListingBatch)
+	for i := 0; i < expiredListingBatch; i++ {
+		full = append(full, expiredCar(models.StatusActive, "vehicles/x"))
+	}
+	tail := []models.Vehicle{expiredCar(models.StatusActive, "vehicles/y")}
+	store := &fakeRetentionStore{batches: [][]models.Vehicle{full, tail}}
+
+	plan, err := planExpiredListings(context.Background(), store, time.Now())
+	if err != nil {
+		t.Fatalf("plan: %v", err)
+	}
+	if len(plan) != expiredListingBatch+1 {
+		t.Fatalf("plan has %d listings, want %d", len(plan), expiredListingBatch+1)
+	}
+	if store.searches != 2 {
+		t.Fatalf("store queried %d times, want 2", store.searches)
+	}
+	if got, want := store.afters[1], full[len(full)-1].ID; got != want {
+		t.Errorf("second page asked for after %s, want %s", got.Hex(), want.Hex())
+	}
+}
+
+func TestPlanExpiredListingsEmpty(t *testing.T) {
+	store := &fakeRetentionStore{}
+	plan, err := planExpiredListings(context.Background(), store, time.Now())
+	if err != nil {
+		t.Fatalf("plan: %v", err)
+	}
+	if len(plan) != 0 {
+		t.Fatalf("plan has %d listings, want none", len(plan))
+	}
+	if store.searches != 1 {
+		t.Fatalf("store queried %d times, want 1", store.searches)
 	}
 }
