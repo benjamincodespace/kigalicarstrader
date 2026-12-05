@@ -163,6 +163,26 @@ the 900-second ISR on `sitemap.xml`, `llms.txt` and `llms-full.txt`. After the
 first deploy, attach `kigalicarstrader.com` as the Worker's custom domain and add
 the new origin to the B2 CORS rule.
 
+## Data retention
+
+Atlas only charges for what it keeps, so old rows are expired instead of stored
+forever. The indexes in `backend/internal/database/indexes.go` are created on
+every boot, and four of them are TTL indexes:
+
+| Collection | Kept |
+| --- | --- |
+| `vehicle_views` | 180 days |
+| `contact_events` | 365 days |
+| `notifications` | 90 days |
+| `device_favorites` | 180 days after the last save from that browser |
+
+A background job (every 6 hours, alongside the expiry warnings) also deletes
+listings that expired more than 30 days ago, with their stored photos and the
+favourites, comments, views and notifications that point at them. Sold cars are
+kept, because the seller dashboard counts them as history. Nothing users see
+changes: expired listings were already hidden from the feed, and totals on the
+dashboard count what is still stored.
+
 ## Cleaning up orphaned photos
 
 Photos removed before the delete-on-edit fixes, or replaced avatars, can leave

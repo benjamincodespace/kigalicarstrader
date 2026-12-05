@@ -90,6 +90,13 @@ func main() {
 			if err := svc.NotifyExpiringVehicles(context.Background()); err != nil {
 				log.Printf("expiry notifications: %v", err)
 			}
+			// Listings that have been off the market for a month are removed with
+			// their photos, so dead cars stop costing storage.
+			if removed, err := svc.CleanExpiredListings(context.Background()); err != nil {
+				log.Printf("expired listing cleanup: %v", err)
+			} else if removed > 0 {
+				log.Printf("cleanup: removed %d listings that expired over %s ago", removed, services.ExpiredListingGrace)
+			}
 			<-ticker.C
 		}
 	}()
