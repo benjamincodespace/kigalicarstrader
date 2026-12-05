@@ -421,7 +421,7 @@ export default function SellPage() {
             </label>
           </div>
 
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#F4F4F5] p-1">
+          <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#F4F4F5] p-1 xl:max-w-[480px]">
             {(["used", "new"] as const).map((c) => (
               <button
                 key={c}
