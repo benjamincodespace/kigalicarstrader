@@ -30,10 +30,11 @@ func (s *Store) SiteSettings(ctx context.Context) (*models.SiteSettings, error) 
 // one, no matter who saves first.
 func (s *Store) SaveSiteSettings(ctx context.Context, in models.SiteSettings) (*models.SiteSettings, error) {
 	doc := bson.M{
-		"contacts":  in.Contacts,
-		"whatsapp":  in.WhatsApp,
-		"socials":   in.Socials,
-		"updatedAt": time.Now().UTC(),
+		"contacts":   in.Contacts,
+		"whatsapp":   in.WhatsApp,
+		"socials":    in.Socials,
+		"storyMusic": in.StoryMusic,
+		"updatedAt":  time.Now().UTC(),
 	}
 	opts := options.FindOneAndUpdate().SetUpsert(true).SetReturnDocument(options.After)
 	var out models.SiteSettings

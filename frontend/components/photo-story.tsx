@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, Heart, Share2, Volume2, VolumeX, X } from "lucide-react";
 
+import { useSiteSettings } from "@/lib/site-settings";
+
 const STEP = 4000;
 /** How far a photo has to be dragged before letting go dismisses the story. */
 const DRAG_OUT = 110;
@@ -15,8 +17,22 @@ const FLICK_STALE = 120;
 /** Exit animation length, and the shorter fade used for reduced motion. */
 const EXIT_MS = 300;
 const EXIT_FADE_MS = 120;
-/** Looping background track, streamed from Pixabay (no local audio file). */
-const STORY_TRACK = "https://cdn.pixabay.com/audio/2025/01/09/audio_717ba964c0.mp3";
+/** Kept for when the administrator has not added any music link yet. */
+const DEFAULT_STORY_TRACK = "https://cdn.pixabay.com/audio/2025/01/09/audio_717ba964c0.mp3";
+
+/** The track the last story played, so the next one picks a different link. */
+let lastStoryTrack = "";
+
+/** Chooses one of the admin's links, avoiding the previous one when possible. */
+function pickStoryTrack(links: string[] | undefined): string {
+  const list = [...new Set((links ?? []).map((link) => link.trim()).filter(Boolean))];
+  if (list.length === 0) return DEFAULT_STORY_TRACK;
+  if (list.length === 1) return list[0];
+  const fresh = list.filter((link) => link !== lastStoryTrack);
+  const choice = fresh[Math.floor(Math.random() * fresh.length)] ?? list[0];
+  lastStoryTrack = choice;
+  return choice;
+}
 
 /** True when the visitor asked their system for less animation. */
 function usePrefersReducedMotion() {
@@ -75,6 +91,9 @@ export function PhotoStory({
   onClose: (index: number) => void;
 }) {
   const [index, setIndex] = useState(() => Math.min(Math.max(start, 0), Math.max(images.length - 1, 0)));
+  // One of the admin's links, streamed; different from the last story's track.
+  const { settings } = useSiteSettings();
+  const [track] = useState(() => pickStoryTrack(settings.storyMusic));
   const [paused, setPaused] = useState(false);
   // Portrait photos fill the screen; landscape ones are letterboxed whole.
   const [fillsWidth, setFillsWidth] = useState(false);
@@ -202,7 +221,7 @@ export function PhotoStory({
   return (
     <>
       {/* Streamed, never a downloaded file; removed with the viewer. */}
-      <audio ref={audioRef} src={STORY_TRACK} loop preload="auto" />
+      <audio ref={audioRef} src={track} loop preload="auto" />
 
       {/* Backdrop: the page stays visible behind the story frame on desktop. */}
       <div

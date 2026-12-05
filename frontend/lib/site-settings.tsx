@@ -19,6 +19,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     x: "https://x.com/kigalicarstrader",
     telegram: "https://t.me/+250732852094",
   },
+  storyMusic: ["https://cdn.pixabay.com/audio/2025/01/09/audio_717ba964c0.mp3"],
 };
 
 interface SiteSettingsState {

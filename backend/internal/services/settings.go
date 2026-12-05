@@ -11,6 +11,10 @@ import (
 	"github.com/kigalicarstrader/backend/internal/utils"
 )
 
+// DefaultStoryTrack is the track the story plays until the administrator adds
+// their own links.
+const DefaultStoryTrack = "https://cdn.pixabay.com/audio/2025/01/09/audio_717ba964c0.mp3"
+
 // DefaultSiteSettings keeps the site working before the administrator saves
 // anything: the numbers and profiles the marketplace already advertises.
 func DefaultSiteSettings() models.SiteSettings {
@@ -24,6 +28,7 @@ func DefaultSiteSettings() models.SiteSettings {
 			X:         "https://x.com/kigalicarstrader",
 			Telegram:  "https://t.me/+250732852094",
 		},
+		StoryMusic: []string{DefaultStoryTrack},
 	}
 }
 
@@ -81,7 +86,41 @@ func (s *Service) UpdateSiteSettings(ctx context.Context, in models.SiteSettings
 		return nil, err
 	}
 
-	return s.Store.SaveSiteSettings(ctx, models.SiteSettings{Contacts: contacts, WhatsApp: whatsapp, Socials: socials})
+	music, err := cleanStoryMusic(in.StoryMusic)
+	if err != nil {
+		return nil, err
+	}
+
+	return s.Store.SaveSiteSettings(ctx, models.SiteSettings{Contacts: contacts, WhatsApp: whatsapp, Socials: socials, StoryMusic: music})
+}
+
+// cleanStoryMusic keeps the story player's list to reachable audio links. An
+// empty list is allowed and falls back to the default track on the site.
+func cleanStoryMusic(in []string) ([]string, error) {
+	out := make([]string, 0, len(in))
+	seen := make(map[string]bool, len(in))
+	for _, raw := range in {
+		value := strings.TrimSpace(raw)
+		if value == "" {
+			continue
+		}
+		if len(value) > 500 {
+			return nil, ErrInvalid
+		}
+		parsed, err := url.Parse(value)
+		if err != nil || parsed.Host == "" || (parsed.Scheme != "https" && parsed.Scheme != "http") {
+			return nil, ErrInvalid
+		}
+		if seen[value] {
+			continue
+		}
+		seen[value] = true
+		out = append(out, value)
+		if len(out) > 8 {
+			return nil, ErrInvalid
+		}
+	}
+	return out, nil
 }
 
 func cleanSocials(in models.SocialLinks) (models.SocialLinks, error) {
