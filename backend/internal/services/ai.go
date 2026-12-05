@@ -351,10 +351,10 @@ func cleanDraftFor(d ListingDraft, lang string) *ListingDraft {
 	if utf8.RuneCountInString(out.Description) > 280 {
 		out.Description = string([]rune(out.Description)[:280])
 	}
-	// A Kinyarwanda advert must not carry an English comment. When the model
-	// ignores the language rule, drop its text and write our own Kinyarwanda
-	// sentence from the fields instead of showing a mismatch on the listing.
-	if lang == "rw" && out.Description != "" && !containsKinyarwanda(out.Description) {
+	// A Kinyarwanda advert must not carry an English comment. Only text that is
+	// clearly English is dropped, so a Kinyarwanda description the detector does
+	// not fully recognise survives instead of being replaced by the fallback.
+	if lang == "rw" && out.Description != "" && looksEnglish(out.Description) {
 		out.Description = ""
 	}
 	if out.Description == "" {
@@ -411,31 +411,132 @@ func fallbackDescriptionFor(d *ListingDraft, lang string) string {
 	return strings.Join(bits, " · ") + ". Available now in " + location + "."
 }
 
-// kinyarwandaMarkers are words that are ordinary in a Kinyarwanda car advert and
-// rare in English or French ones. They decide which language the fallback
-// description is written in, not what the model returns.
-var kinyarwandaMarkers = []string{
-	"imodoka", "modoka", "igurishwa", "kugura", "ihari", "cyane", "nziza",
-	"ifite", "ikoresha", "amafaranga", "hamagara", "ibisobanuro", "mushya",
-	"iraboneka", "kuboneka", "vuba", "kuva",
+// Language detection for auto-fill text.
+//
+// A handful of keywords decided this before, which meant a real Kinyarwanda
+// sentence built from other words was thrown away while English made of ordinary
+// car words slipped through. Both vocabularies below are much wider and the text
+// is scored word by word, with a small bonus for Bantu noun-class prefixes so an
+// unseen Kinyarwanda word still counts as evidence.
+//
+// The rule is one-sided on purpose: only text that is clearly more English than
+// Kinyarwanda is replaced, so an uncertain description is kept rather than
+// rewritten with fields the seller may already have described better.
+var kinyarwandaWords = wordSet(
+	// Function words and connectives.
+	"ni", "na", "mu", "muri", "kuri", "ku", "i", "ya", "wa", "za", "bya",
+	"cya", "rya", "ko", "ngo", "kandi", "ariko", "cyangwa", "nta", "yose",
+	"byose", "ubu", "none", "uyu", "iyi", "iki", "aka", "uri", "iri", "uru",
+	"kuva", "kugeza", "hamwe", "kugira", "kuko", "niba", "igihe", "ndetse",
+	"yego", "oya",
+	// Car and sale words.
+	"imodoka", "modoka", "ikinyabiziga", "mutuka", "gari", "igurishwa",
+	"kugurisha", "kugura", "ihari", "irahari", "ifite", "ufite", "ikoresha",
+	"ukoresha", "amafaranga", "igiciro", "umwaka", "lisansi", "mazutu",
+	"hamagara", "duhamagare", "baza", "saba", "kubona", "ibisobanuro", "ubone",
+	"vuba", "mushya", "shya", "gishya", "nshya", "kera", "imbere", "inyuma",
+	"hejuru", "iraboneka", "kuboneka", "kibazo", "sawa", "nziza", "cyane",
+	"nkeyi", "nini", "ntoya", "inguzanyo", "ubwishingizi", "papye", "dokima",
+	"umukiriya", "abantu", "gutanga", "kwishyura", "yishyuye",
+)
+
+// englishWords are English function words plus the car words a description is
+// normally built from. Words both languages use ("brand", "model", "year") are in
+// neither set, so they cannot tilt the result.
+var englishWords = wordSet(
+	"the", "a", "an", "and", "or", "with", "without", "for", "from", "in",
+	"on", "at", "to", "of", "is", "are", "was", "were", "be", "this", "that",
+	"these", "those", "it", "its", "has", "have", "had", "now", "new", "used",
+	"available", "price", "call", "contact", "owner", "first", "second",
+	"engine", "body", "automatic", "manual", "petrol", "diesel", "hybrid",
+	"electric", "kilometers", "kilometres", "km", "clean", "condition",
+	"well", "kept", "accident", "free", "original", "interior", "seats", "air",
+	"conditioning", "sunroof", "leather", "alloy", "wheels", "tyres", "service",
+	"history", "documents", "negotiable", "urgent", "sale", "selling", "buy",
+	"car", "vehicle", "excellent", "good", "very", "low", "high", "mileage",
+	"color", "colour", "black", "white", "silver", "grey", "blue", "red",
+	"located", "location", "view", "test", "drive", "financing", "loan",
+	"insurance", "imported", "local", "registered", "doors", "nice", "paint",
+	"warranty", "trade", "swap", "cash", "mobile", "phone", "whatsapp", "my",
+)
+
+// bantuPrefixes are Kinyarwanda noun-class prefixes. A word a seller wrote that
+// we do not know still looks like Kinyarwanda when it carries one.
+var bantuPrefixes = []string{
+	"aba", "umu", "iki", "ibi", "imi", "ama", "ubu", "aka", "igu", "igi",
+	"iyi", "iri", "uru", "utu", "ish", "icy", "iby", "umw", "inz", "iny",
+	"ind", "ing", "int", "imb", "ubw", "uku", "aha",
 }
 
-// advertLanguage reports "rw" for a Kinyarwanda advert and "en" otherwise.
-func advertLanguage(text string) string {
-	if containsKinyarwanda(text) {
-		return "rw"
+// kinyarwandaPrefixBonus caps how much morphology can contribute, so a couple of
+// coincidental prefixes cannot outvote clear English words.
+const kinyarwandaPrefixBonus = 2
+
+func wordSet(words ...string) map[string]bool {
+	set := make(map[string]bool, len(words))
+	for _, word := range words {
+		set[word] = true
 	}
-	return "en"
+	return set
 }
 
-func containsKinyarwanda(text string) bool {
-	lower := strings.ToLower(text)
-	for _, marker := range kinyarwandaMarkers {
-		if strings.Contains(lower, marker) {
+// textTokens lowercases the text and splits it on anything that is not a letter.
+func textTokens(text string) []string {
+	return strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
+		return !unicode.IsLetter(r)
+	})
+}
+
+// languageScores weighs how much of the text reads as Kinyarwanda and how much as
+// English. Known words count double; a Bantu prefix adds a point, capped.
+func languageScores(text string) (rw, en int) {
+	bonus := 0
+	for _, token := range textTokens(text) {
+		switch {
+		case kinyarwandaWords[token]:
+			rw += 2
+		case englishWords[token]:
+			en += 2
+		case bonus < kinyarwandaPrefixBonus && hasBantuPrefix(token):
+			rw++
+			bonus++
+		}
+	}
+	return rw, en
+}
+
+func hasBantuPrefix(token string) bool {
+	if len(token) < 5 {
+		return false
+	}
+	for _, prefix := range bantuPrefixes {
+		if strings.HasPrefix(token, prefix) {
 			return true
 		}
 	}
 	return false
+}
+
+// looksKinyarwanda reports positive evidence of Kinyarwanda, not merely the
+// absence of English.
+func looksKinyarwanda(text string) bool {
+	rw, en := languageScores(text)
+	return rw > 0 && rw >= en
+}
+
+// looksEnglish reports text that is clearly more English than Kinyarwanda. Text
+// with no evidence either way is not English, so the caller keeps it.
+func looksEnglish(text string) bool {
+	rw, en := languageScores(text)
+	return en > rw
+}
+
+// advertLanguage reports "rw" for a Kinyarwanda advert and "en" otherwise.
+func advertLanguage(text string) string {
+	if looksKinyarwanda(text) {
+		return "rw"
+	}
+	return "en"
 }
 
 // advertKeywords are the words a car advert almost always contains, in the

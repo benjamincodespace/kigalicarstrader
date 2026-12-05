@@ -281,3 +281,66 @@ func TestKinyarwandaAdvertRejectsEnglishDescription(t *testing.T) {
 		t.Fatalf("english description = %q, want it kept", en.Description)
 	}
 }
+
+func TestKinyarwandaDescriptionSurvivesUnknownWords(t *testing.T) {
+	// None of these sentences use a word from the old marker list.
+	cases := []string{
+		"Yose ni sawa, nta kibazo, uzayibona i Remera.",
+		"Abantu bose bazi ko iyi modoka ari nziza.",
+		"Uyu mukiriya yishyuye byose, igiciro ntikigenda.",
+	}
+	for _, description := range cases {
+		got := cleanDraftFor(ListingDraft{Make: "Toyota", Model: "Premio", Year: 2017, Description: description}, "rw")
+		if got.Description != description {
+			t.Errorf("description %q was replaced with %q", description, got.Description)
+		}
+	}
+}
+
+func TestEnglishDescriptionIsStillReplaced(t *testing.T) {
+	cases := []string{
+		// No "available", no "the": nothing from the old marker list either.
+		"Clean Toyota Premio, low mileage, first owner, call 0788123456.",
+		"Nice car, good condition, new tyres, negotiable price.",
+		"I am selling my RAV4, service history, leather seats.",
+	}
+	for _, description := range cases {
+		got := cleanDraftFor(ListingDraft{Make: "Toyota", Model: "Premio", Year: 2017, Location: "Kigali", Description: description}, "rw")
+		if got.Description == description {
+			t.Errorf("english description %q was kept", description)
+		}
+		if strings.Contains(got.Description, "Toyota Premio") && !strings.Contains(got.Description, "Iraboneka") {
+			t.Errorf("description = %q, want the Kinyarwanda fallback", got.Description)
+		}
+	}
+}
+
+func TestMixedDescriptionIsKept(t *testing.T) {
+	// Kinyarwanda sentences about cars are full of English car words. A tie is not
+	// evidence of English, so the model's text survives.
+	description := "Toyota RAV4 2019, diesel, automatic, iraboneka i Kigali."
+	if got := cleanDraftFor(ListingDraft{Description: description}, "rw"); got.Description != description {
+		t.Fatalf("description = %q, want it kept", got.Description)
+	}
+
+	// With no language evidence at all, keep what the model wrote.
+	bare := "Toyota Premio 2017"
+	if got := cleanDraftFor(ListingDraft{Description: bare}, "rw"); got.Description != bare {
+		t.Fatalf("description = %q, want it kept", got.Description)
+	}
+}
+
+func TestLanguageScores(t *testing.T) {
+	rw, en := languageScores("Imodoka nziza cyane, iraboneka i Kigali")
+	if rw <= en || rw < 6 {
+		t.Fatalf("kinyarwanda scored rw=%d en=%d", rw, en)
+	}
+	rw, en = languageScores("A clean car with low mileage, available now")
+	if en <= rw || rw != 0 {
+		t.Fatalf("english scored rw=%d en=%d", rw, en)
+	}
+	// Digits, brands and model codes carry no language signal.
+	if rw, en := languageScores("Toyota RAV4 2019 45,000 km"); rw > 0 {
+		t.Fatalf("neutral text scored rw=%d en=%d", rw, en)
+	}
+}

@@ -243,7 +243,7 @@ func scoreGoldenDraft(golden goldenAdvert, draft ListingDraft) (matched, scored 
 	// A Kinyarwanda advert must not come back with an English comment.
 	if golden.kinyarwanda {
 		scored++
-		if containsKinyarwanda(draft.Description) {
+		if looksKinyarwanda(draft.Description) {
 			matched++
 		} else {
 			misses = append(misses, "description not in Kinyarwanda: "+quote(draft.Description))
