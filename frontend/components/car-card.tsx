@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { saveLocalDislike } from "@/lib/dislikes";
 import { useCurrency } from "@/lib/currency";
 import { useI18n, type MessageKey } from "@/lib/i18n";
+import { carName } from "@/lib/format";
 import { prefetchVehicle } from "@/lib/prefetch";
 import { recordFeedback, recordView } from "@/lib/recommender";
 import type { Vehicle } from "@/lib/types";
@@ -132,7 +133,7 @@ export function CarCard({
           wide ? "text-[17px] md:text-[19px]" : "mt-2 text-[13.5px] md:text-[15px]"
         }`}
       >
-        {car.make} {car.model}
+        {carName(car.make, car.model)}
       </h3>
       <div
         className={`mt-1 flex min-w-0 items-center gap-1 font-medium text-ink/55 ${
@@ -217,7 +218,7 @@ export function CarCard({
               {isAdmin ? (
                 <button
                   type="button"
-                  aria-label={t("car.deleteAria", { car: `${car.make} ${car.model}` })}
+                  aria-label={t("car.deleteAria", { car: carName(car.make, car.model) })}
                   title={t("car.delete")}
                   onClick={openDelete}
                   className="absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full bg-white/85 text-red-600 backdrop-blur-sm transition hover:bg-red-600 hover:text-white"
@@ -227,7 +228,7 @@ export function CarCard({
               ) : (
                 <button
                   type="button"
-                  aria-label={t("car.notInterestedIn", { car: `${car.make} ${car.model}` })}
+                  aria-label={t("car.notInterestedIn", { car: carName(car.make, car.model) })}
                   title={t("car.notInterested")}
                   onClick={openDislike}
                   className={`absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full text-ink/70 transition hover:bg-ink/10 ${
@@ -247,7 +248,7 @@ export function CarCard({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={car.images[0].url}
-                    alt={`${car.make} ${car.model}`}
+                    alt={carName(car.make, car.model)}
                     loading="lazy"
                     className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                   />
@@ -290,7 +291,7 @@ export function CarCard({
               <div className="min-w-0">
                 <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-white/45">{t("car.delete")}</p>
                 <h3 className="mt-1 truncate text-[16px] font-extrabold">
-                  {car.make} {car.model}
+                  {carName(car.make, car.model)}
                 </h3>
               </div>
               <button
@@ -353,7 +354,7 @@ export function CarCard({
               <div className="min-w-0">
                 <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-white/45">{t("car.notInterested")}</p>
                 <h3 className="mt-1 truncate text-[16px] font-extrabold">
-                  {car.make} {car.model}
+                  {carName(car.make, car.model)}
                 </h3>
               </div>
               <button

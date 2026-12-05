@@ -24,6 +24,14 @@ export function timeAgo(value?: string): string {
   return new Date(then).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
+/**
+ * A listing's display name. A car published from photos alone has no brand or
+ * model, and a blank title looks broken, so it reads "Car for sale".
+ */
+export function carName(make?: string | null, model?: string | null): string {
+  return [make?.trim(), model?.trim()].filter(Boolean).join(" ") || "Car for sale";
+}
+
 export const waLink = (phone: string, text: string) =>
   `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 

@@ -16,6 +16,7 @@ import {
   vehicleTitle,
 } from "@/lib/seo";
 import { requestBaseUrl } from "@/lib/request-url";
+import { carName } from "@/lib/format";
 
 type Props = {
   children: React.ReactNode;
@@ -81,17 +82,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .filter(Boolean)
     .slice(0, 4);
 
+  // A listing published from photos alone has no brand or model, so its
+  // keywords use the same placeholder name the page shows.
+  const label = carName(vehicle.make, vehicle.model);
+
   return {
     title,
     description,
     keywords: [
       vehicleTitle(vehicle),
-      `${vehicle.make} ${vehicle.model}`,
-      `${vehicle.make} ${vehicle.model} price in Rwanda`,
-      `${vehicle.make} ${vehicle.model} Kigali`,
-      `${vehicle.year} ${vehicle.make} ${vehicle.model} for sale`,
-      `used ${vehicle.make} ${vehicle.model} Rwanda`,
-      `${vehicle.make} Rwanda`,
+      label,
+      `${label} price in Rwanda`,
+      `${label} Kigali`,
+      `${vehicle.year > 0 ? `${vehicle.year} ` : ""}${label} for sale`,
+      `used ${label} Rwanda`,
+      `${vehicle.make || label} Rwanda`,
       "buy car Kigali",
     ],
     alternates: { canonical: absoluteUrl(`/cars/${vehicle.id}`, base) },

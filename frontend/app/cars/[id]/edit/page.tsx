@@ -16,6 +16,7 @@ import { GlassSelect } from "@/components/glass-select";
 import { api, ApiError, prepareImage, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCurrency } from "@/lib/currency";
+import { carName } from "@/lib/format";
 import type { VehicleDetail, VehicleImage } from "@/lib/types";
 
 const FUELS = ["Petrol", "Diesel", "Hybrid", "Electric"];
@@ -218,7 +219,7 @@ export default function EditVehiclePage() {
       <div className="px-3.5 pt-4 md:mx-auto md:max-w-[860px] md:px-6 md:pt-6">
         <div className="rounded-2xl bg-white p-4">
           <p className="text-[12px] font-extrabold">
-            {detail.vehicle.make} {detail.vehicle.model}
+            {carName(detail.vehicle.make, detail.vehicle.model)}
           </p>
           <p className="text-[9.5px] text-ink/50">Changes are visible to buyers immediately.</p>
 

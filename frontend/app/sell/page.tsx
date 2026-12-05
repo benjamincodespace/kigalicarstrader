@@ -445,15 +445,18 @@ export default function SellPage() {
 
           {error && <p className="mt-2 text-center text-[10.5px] font-medium text-red-600">{error}</p>}
 
-          {/* Step 3: Publish Ad */}
+          {/* Step 3: Publish Ad — a photo is required, so the button waits for one. */}
           <button
             onClick={publish}
-            disabled={busy}
+            disabled={busy || uploading || images.length === 0}
             className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-white disabled:opacity-50"
           >
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
             {busy ? "Publishing…" : "Post My Car"}
           </button>
+          {images.length === 0 && !uploading && (
+            <p className="mt-2 text-center text-[10px] text-ink/50">Add at least one photo to publish.</p>
+          )}
         </div>
 
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2.5">
