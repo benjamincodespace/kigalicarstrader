@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp, Loader2, Play } from "lucide-react";
 import { api, ApiError, isOffline } from "@/lib/api";
 import { VIDEO_PLATFORMS, videoEmbedSrc, videoTitle } from "@/lib/video-embed";
@@ -19,7 +19,6 @@ export function VideoFeed() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
-  const slides = useRef(new Map<string, HTMLElement>());
   const scroller = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -65,14 +64,10 @@ export function VideoFeed() {
       },
       { threshold: 0.6 },
     );
-    slides.current.forEach((element) => observer.observe(element));
+    // Read the slides from the DOM: a rendered order is the scroll order.
+    scroller.current?.querySelectorAll("[data-video-id]").forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, [videos]);
-
-  const registerSlide = useCallback((id: string, element: HTMLElement | null) => {
-    if (element) slides.current.set(id, element);
-    else slides.current.delete(id);
-  }, []);
 
   // The last clip is not the end of the feed: one more swipe (or wheel turn)
   // wraps back to the first video, so the shorts keep repeating.
@@ -124,17 +119,21 @@ export function VideoFeed() {
     };
   }, [videos.length]);
 
+  function slideNodes(): HTMLElement[] {
+    return scroller.current ? Array.from(scroller.current.querySelectorAll<HTMLElement>("[data-video-id]")) : [];
+  }
+
   function scrollToNext() {
-    const nodes = Array.from(slides.current.values());
+    const nodes = slideNodes();
     const index = nodes.findIndex((node) => node.dataset.videoId === activeId);
-    const next = nodes[index + 1] ?? nodes[0];
+    // The last clip wraps round to the first, so the feed keeps repeating.
+    const next = index < 0 ? nodes[0] : (nodes[index + 1] ?? nodes[0]);
     next?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function scrollToPrevious() {
-    const nodes = Array.from(slides.current.values());
+    const nodes = slideNodes();
     const index = nodes.findIndex((node) => node.dataset.videoId === activeId);
-    // The first clip wraps round to the last one for the same reason.
     const previous = index <= 0 ? nodes[nodes.length - 1] : nodes[index - 1];
     previous?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -191,7 +190,6 @@ export function VideoFeed() {
           <section
             key={video.id}
             data-video-id={video.id}
-            ref={(element) => registerSlide(video.id, element)}
             className="relative flex h-[100dvh] w-full snap-start snap-always items-center justify-center gap-10 overflow-hidden bg-black"
           >
             <div className="relative flex h-full items-center justify-center md:h-[calc(100%-8rem)]">
