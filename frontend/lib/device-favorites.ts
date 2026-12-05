@@ -7,7 +7,9 @@ import type { Vehicle } from "./types";
  * API and are grouped by the device cookie the API sets, so the same hearts
  * follow the guest across tabs and survive a cleared cache. This module is the
  * browser's copy: one request fills it, the hearts read it without waiting, and
- * every toggle writes through to /api/v1/device-favorites.
+ * every toggle writes through to /api/v1/device-favorites. The same rows are
+ * mirrored into localStorage, so the hearts and /favorites still work on a
+ * phone or browser that is offline and after a cold start.
  */
 
 const ENDPOINT = "/api/v1/device-favorites";
@@ -21,6 +23,35 @@ export interface FavoriteRow {
 let rows: FavoriteRow[] = [];
 let hydration: Promise<FavoriteRow[]> | null = null;
 let hydrated = false;
+
+/** Where this browser keeps its own copy of the saved cars. */
+const STORAGE_KEY = "kct_favorites_v1";
+
+function canStore(): boolean {
+  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+}
+
+/** Reads the device copy; a blocked store (private mode, full quota) is empty. */
+function readStore(): FavoriteRow[] {
+  if (!canStore()) return [];
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    return accept(JSON.parse(raw) as unknown);
+  } catch {
+    return [];
+  }
+}
+
+/** Writes the device copy; failing to write never breaks the request. */
+function writeStore(next: FavoriteRow[]): void {
+  if (!canStore()) return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Storage is full or disabled; the in-memory list still works.
+  }
+}
 
 function accept(payload: unknown): FavoriteRow[] {
   if (!Array.isArray(payload)) return [];
@@ -54,6 +85,9 @@ async function call(url: string, init: RequestInit = {}): Promise<Record<string,
   return body.data ?? {};
 }
 
+// Start from this device's copy so a heart is filled before the request lands.
+rows = readStore();
+
 /** Loads the saved cars once per page load; a failure is retried next call. */
 export function hydrateFavorites(): Promise<FavoriteRow[]> {
   if (hydrated) return Promise.resolve(rows);
@@ -61,11 +95,16 @@ export function hydrateFavorites(): Promise<FavoriteRow[]> {
     hydration = call(ENDPOINT)
       .then((body) => {
         rows = accept(body.favorites);
+        writeStore(rows);
         hydrated = true;
         return rows;
       })
       .catch((error: unknown) => {
-        rows = [];
+        // Offline: whatever this device already saved is still readable.
+        if (rows.length) {
+          hydrated = true;
+          return rows;
+        }
         throw error;
       })
       .finally(() => {
@@ -94,10 +133,12 @@ export async function saveFavorite(vehicle: Vehicle): Promise<void> {
     0,
     LIMIT,
   );
+  writeStore(rows);
   try {
     await call(ENDPOINT, { method: "POST", body: JSON.stringify({ vehicle }) });
   } catch (error) {
     rows = previous;
+    writeStore(rows);
     throw error;
   }
 }
@@ -105,10 +146,12 @@ export async function saveFavorite(vehicle: Vehicle): Promise<void> {
 export async function removeFavorite(id: string): Promise<void> {
   const previous = rows;
   rows = rows.filter((row) => row.vehicle.id !== id);
+  writeStore(rows);
   try {
     await call(`${ENDPOINT}?vehicleId=${encodeURIComponent(id)}`, { method: "DELETE" });
   } catch (error) {
     rows = previous;
+    writeStore(rows);
     throw error;
   }
 }
