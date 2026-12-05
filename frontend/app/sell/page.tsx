@@ -272,7 +272,7 @@ export default function SellPage() {
             rows={6}
             maxLength={4000}
             placeholder={"❌❌❌ Prius shya !!!❌❌❌\nBrand : Toyota Prius\nYear : 2011\nFuel : Hybrid\nTransmission : Automatic\nPrice: 10,5M"}
-            className="mt-2 w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug text-ink caret-ink outline-none placeholder:text-ink/35"
+            className="mt-2 h-[132px] w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug text-ink caret-ink outline-none placeholder:text-ink/35 md:h-10 md:py-2.5"
           />
           <button
             type="button"
