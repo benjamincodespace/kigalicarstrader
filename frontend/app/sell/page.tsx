@@ -253,9 +253,10 @@ export default function SellPage() {
         </div>
       </section>
 
-      <div className="px-4 pt-2 md:mx-auto md:max-w-[860px] md:px-6 md:pt-6">
+      <div className="px-4 pt-2 md:mx-auto md:max-w-[1120px] md:px-6 md:pt-6">
+        <div className="md:grid md:grid-cols-[minmax(260px,300px)_minmax(0,1fr)] md:items-start md:gap-4">
         {/* Paste the advert: the API asks Gemini for the fields. */}
-        <div className="-mx-4 border-y border-[#1a73e8]/25 bg-[linear-gradient(135deg,#eef5ff_0%,#ffffff_65%)] px-4 py-3 text-ink md:mx-0 md:rounded-2xl md:border md:px-3 md:py-3">
+        <div className="-mx-4 border-y border-[#1a73e8]/25 bg-[linear-gradient(135deg,#eef5ff_0%,#ffffff_65%)] px-4 py-3 text-ink md:sticky md:top-6 md:mx-0 md:rounded-2xl md:border md:px-3 md:py-3">
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-[#1a73e8]" />
             <div>
@@ -293,7 +294,7 @@ export default function SellPage() {
             </p>
           )}
         </div>
-        <div className="-mx-4 mt-3 rounded-none bg-white p-4 text-ink md:mx-0 md:rounded-2xl md:p-5">
+        <div className="-mx-4 mt-3 rounded-none bg-white p-4 text-ink md:mx-0 md:mt-0 md:rounded-2xl md:p-5">
           {/* Step 1: Add Photos */}
           <div className="flex items-center gap-2">
             <ImagePlus className="size-5" strokeWidth={2.2} />
@@ -457,6 +458,7 @@ export default function SellPage() {
           {images.length === 0 && !uploading && (
             <p className="mt-2 text-center text-[10px] text-ink/50">Add at least one photo to publish.</p>
           )}
+        </div>
         </div>
 
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2.5">

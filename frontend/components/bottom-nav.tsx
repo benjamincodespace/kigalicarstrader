@@ -189,7 +189,9 @@ export function BottomNav() {
               <span className="relative">
                 {item.center ? (
                   <span
-                    className={`grid size-[40px] place-items-center rounded-full bg-ink text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] ring-[4px] ring-white transition-transform active:scale-95 md:size-8 md:shadow-none md:ring-0 ${
+                    className={`grid size-[40px] place-items-center rounded-full text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] ring-[4px] ring-white transition-transform active:scale-95 md:size-8 md:shadow-none md:ring-0 ${
+                      shortsTab ? "bg-green-600" : "bg-ink"
+                    } ${
                       dark ? "shadow-[0_8px_20px_rgba(0,0,0,0.5)] ring-white/85 md:shadow-none md:ring-0" : ""
                     }`}
                   >
