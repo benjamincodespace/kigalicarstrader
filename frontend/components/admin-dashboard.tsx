@@ -274,38 +274,42 @@ export function AdminDashboard() {
 
       <div className="px-3.5 pt-4 md:mx-auto md:max-w-[1120px] md:px-6 md:pt-6">
         {error && <p className="mb-2 text-center text-[10.5px] text-red-600">{error}</p>}
-        <div className="grid grid-cols-3 gap-1.5 md:grid-cols-5 md:gap-3">
-          {[
-            { icon: Users, v: dashboard?.users ?? 0, l: "Users" },
-            { icon: Car, v: dashboard?.vehicles ?? 0, l: "Vehicles" },
-            { icon: Check, v: dashboard?.soldVehicles ?? 0, l: "Sold" },
-            { icon: ShieldCheck, v: dashboard?.pendingVehicles ?? 0, l: "Pending" },
-            { icon: X, v: dashboard?.reports ?? 0, l: "Reports" },
-          ].map((s) => {
-            const Icon = s.icon;
-            return (
-              <div key={s.l} className="rounded-2xl bg-white px-2 py-3 text-center">
-                <Icon className="mx-auto size-4" />
-                <p className="mt-1 text-[15px] font-extrabold">{s.v}</p>
-                <p className="text-[8.5px] text-ink/50">{s.l}</p>
-              </div>
-            );
-          })}
+        <div className="md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:gap-3">
+          <div className="grid grid-cols-3 gap-1.5 md:grid-cols-5 md:gap-3">
+            {[
+              { icon: Users, v: dashboard?.users ?? 0, l: "Users" },
+              { icon: Car, v: dashboard?.vehicles ?? 0, l: "Vehicles" },
+              { icon: Check, v: dashboard?.soldVehicles ?? 0, l: "Sold" },
+              { icon: ShieldCheck, v: dashboard?.pendingVehicles ?? 0, l: "Pending" },
+              { icon: X, v: dashboard?.reports ?? 0, l: "Reports" },
+            ].map((s) => {
+              const Icon = s.icon;
+              return (
+                <div key={s.l} className="rounded-2xl bg-white px-2 py-3 text-center">
+                  <Icon className="mx-auto size-4" />
+                  <p className="mt-1 text-[15px] font-extrabold">{s.v}</p>
+                  <p className="text-[8.5px] text-ink/50">{s.l}</p>
+                </div>
+              );
+            })}
+          </div>
+  
+          <div className="mt-3 space-y-2 md:mt-0">
+            <Link
+              href="/sell"
+              className="flex h-10 items-center justify-center gap-2 rounded-full bg-ink text-[11.5px] font-bold text-white"
+            >
+              <Car className="size-4" /> Add a car
+            </Link>
+  
+            <Link
+              href="/admin/kigalicartrader"
+              className="flex h-10 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white text-[11.5px] font-bold"
+            >
+              <Download className="size-4" /> Install the admin app
+            </Link>
+          </div>
         </div>
-
-        <Link
-          href="/sell"
-          className="mt-3 flex h-10 items-center justify-center gap-2 rounded-full bg-ink text-[11.5px] font-bold text-white"
-        >
-          <Car className="size-4" /> Add a car
-        </Link>
-
-        <Link
-          href="/admin/kigalicartrader"
-          className="mt-2 flex h-10 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white text-[11.5px] font-bold"
-        >
-          <Download className="size-4" /> Install the admin app
-        </Link>
 
         <Link href="/admin/calls" className="mt-2 flex items-center gap-3 rounded-2xl bg-white p-3.5">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#1a73e8] text-white">
@@ -483,19 +487,21 @@ export function AdminDashboard() {
               ))}
             </div>
           </div>
-          <button
-            type="submit"
-            disabled={busy === "new-user"}
-            className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-ink text-[11.5px] font-bold text-white disabled:opacity-50"
-          >
-            {busy === "new-user" ? <Loader2 className="size-3.5 animate-spin" /> : <UserPlus className="size-3.5" />} Create
-            account
-          </button>
-          {userNotice && (
-            <p className={`mt-2 text-center text-[10px] font-medium ${userNotice === "Account created." ? "text-emerald-600" : "text-red-600"}`}>
-              {userNotice}
-            </p>
-          )}
+          <div className="mt-2 md:flex md:items-center md:gap-3">
+            <button
+              type="submit"
+              disabled={busy === "new-user"}
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-ink text-[11.5px] font-bold text-white disabled:opacity-50 md:inline-flex md:w-auto md:px-8"
+            >
+              {busy === "new-user" ? <Loader2 className="size-3.5 animate-spin" /> : <UserPlus className="size-3.5" />} Create
+              account
+            </button>
+            {userNotice && (
+              <p className={`mt-2 text-center text-[10px] font-medium md:mt-0 ${userNotice === "Account created." ? "text-emerald-600" : "text-red-600"}`}>
+                {userNotice}
+              </p>
+            )}
+          </div>
         </form>
 
         <p className="mb-2 mt-4 text-[12px] font-extrabold">Verified Accounts</p>
