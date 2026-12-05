@@ -7,6 +7,7 @@ import {
   BarChart3,
   ChevronRight,
   CirclePlus,
+  HardDrive,
   LayoutDashboard,
   MessageCircle,
   Phone,
@@ -32,6 +33,7 @@ const destinations = [
   { href: "/admin/videos", label: "Videos", hint: "YouTube, TikTok and Instagram links", icon: Video },
   { href: "/analytics", label: "Analytics", hint: "Views and enquiries", icon: BarChart3 },
   { href: "/admin/vercel-monitor", label: "Vercel monitor", hint: "Deployments, logs and analytics", icon: Activity },
+  { href: "/admin/storage", label: "Storage check", hint: "Why image uploads fail", icon: HardDrive },
   { href: "/settings", label: "Settings", hint: "Language, currency, notifications", icon: Settings },
   { href: "/account", label: "Account", hint: "Your profile", icon: User },
 ];

@@ -273,6 +273,13 @@ var savedSearchKeys = map[string]bool{
 	"q": true, "make": true, "model": true, "condition": true, "fuel": true,
 	"transmission": true, "bodyType": true, "location": true, "year": true,
 	"minPrice": true, "maxPrice": true,
+	// A saved search keeps the order it was saved with. Ordering does not
+	// change which cars match, so the new-listing fan-out ignores it.
+	"sort": true,
+}
+
+var savedSearchSorts = map[string]bool{
+	"newest": true, "price_asc": true, "price_desc": true, "views": true,
 }
 
 func (s *Service) SavedSearches(ctx context.Context, userID primitive.ObjectID) ([]models.SavedSearch, error) {
@@ -290,6 +297,9 @@ func (s *Service) CreateSavedSearch(ctx context.Context, userID primitive.Object
 			continue
 		}
 		v = strings.TrimSpace(v)
+		if k == "sort" && !savedSearchSorts[v] {
+			continue
+		}
 		if v != "" {
 			clean[k] = v
 		}

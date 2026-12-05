@@ -117,7 +117,7 @@ export function privatePageMetadata({
 
 /**
  * Turns a stored image reference into something social crawlers can fetch.
- * Cloudinary/CDN links are already absolute; site assets start with "/".
+ * Storage/CDN links are already absolute; site assets start with "/".
  * Anything else (a private id, an empty string) is dropped so previews fall
  * back to the site image instead of a broken URL.
  */

@@ -98,7 +98,11 @@ export default function EditProfilePage() {
     setError("");
     setUploading(true);
     try {
-      const { data: params } = await api.uploadSignature("kigalicarstrader/avatars");
+      const { data: params } = await api.uploadSignature(
+        "kigalicarstrader/avatars",
+        file.name.split(".").pop() ?? "jpg",
+        file.size,
+      );
       const uploaded = await uploadImage(file, params);
       setAvatar(uploaded);
     } catch (err) {
@@ -339,14 +343,16 @@ export default function EditProfilePage() {
 	          <div className="mt-3 space-y-1.5">
 	            {searches.map((s) => (
 	              <div key={s.id} className="flex items-center gap-2 rounded-xl bg-[#F5F5F6] px-3 py-2">
-	                <div className="min-w-0 flex-1">
+	                {/* Opening the search replays the stored filters and the
+	                    order it was saved with. */}
+	                <Link href={`/cars?${new URLSearchParams(s.params).toString()}`} className="min-w-0 flex-1">
 	                  <p className="truncate text-[11px] font-bold">{s.name}</p>
 	                  <p className="truncate text-[9px] text-ink/50">
 	                    {Object.entries(s.params)
 	                      .map(([k, v]) => `${k}: ${v}`)
 	                      .join(" · ")}
 	                  </p>
-	                </div>
+	                </Link>
 	                <button
 	                  onClick={() => void removeSavedSearch(s.id)}
 	                  disabled={removingSearch === s.id}

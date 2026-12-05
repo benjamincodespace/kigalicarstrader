@@ -225,14 +225,27 @@ func (s *Service) UpdateProfile(ctx context.Context, userID primitive.ObjectID, 
 	if in.Currency != nil {
 		update["currency"] = *in.Currency
 	}
+	// Replacing a photo leaves the old object in storage; remember it now so the
+	// previous avatar can be deleted once the new one is saved.
+	previousAvatar := ""
 	if in.AvatarURL != nil && in.AvatarID != nil {
+		if current, err := s.Store.UserByID(ctx, userID); err == nil {
+			previousAvatar = current.AvatarPublicID
+		}
 		update["avatarUrl"] = *in.AvatarURL
 		update["avatarPublicId"] = *in.AvatarID
 	}
 	if len(update) == 0 {
 		return nil, ErrInvalid
 	}
-	return s.Store.UpdateUser(ctx, userID, update)
+	updated, err := s.Store.UpdateUser(ctx, userID, update)
+	if err != nil {
+		return nil, err
+	}
+	if previousAvatar != "" && previousAvatar != updated.AvatarPublicID {
+		s.enqueueUploadDelete(previousAvatar, "previous avatar of "+userID.Hex())
+	}
+	return updated, nil
 }
 
 // RequestPasswordReset stores a hashed, expiring token. Email delivery is not

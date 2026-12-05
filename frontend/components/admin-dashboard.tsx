@@ -125,7 +125,7 @@ export function AdminDashboard() {
     }
   }
 
-  // Deleting a listing also removes its MongoDB rows and its Cloudinary photos,
+  // Deleting a listing also removes its MongoDB rows and its stored photos,
   // so the admin gets one confirmation that spells that out.
   async function deleteListing(vehicle: Vehicle) {
     const ok = await confirmGlass({

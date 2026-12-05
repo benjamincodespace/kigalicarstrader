@@ -35,18 +35,21 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { CarCard } from "@/components/car-card";
 import { CommentsSection } from "@/components/comments";
 import { PhotoStory } from "@/components/photo-story";
 import { api, ApiError, isOffline } from "@/lib/api";
 import { cachedVehicle, putVehicle } from "@/lib/prefetch";
 import { hydrateFavorites, isLocallyFavorite, removeFavorite, saveFavorite } from "@/lib/device-favorites";
+import { applyCarPreferences } from "@/lib/car-actions";
+import { rememberViewed } from "@/lib/recently-viewed";
 import { recordFeedback } from "@/lib/recommender";
 import { useAuth } from "@/lib/auth";
 import { formatKm, timeAgo, waLink } from "@/lib/format";
 import { useCurrency } from "@/lib/currency";
 import { confirmGlass } from "@/lib/glass-dialog";
 import { sharePage } from "@/lib/share";
-import type { VehicleDetail } from "@/lib/types";
+import type { Vehicle, VehicleDetail } from "@/lib/types";
 
 const REPORT_REASONS = [
   "The car is no longer available",
@@ -76,12 +79,16 @@ export default function VehiclePage() {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState(REPORT_REASONS[0]!);
   const [reportBusy, setReportBusy] = useState(false);
+  const [similar, setSimilar] = useState<Vehicle[]>([]);
+  const currentId = detail?.vehicle.id;
+  const currentMake = detail?.vehicle.make;
 
   useEffect(() => {
     let active = true;
     const ready = cachedVehicle(id);
     if (ready) {
       setDetail(ready);
+      rememberViewed(ready.vehicle);
       setLiked(ready.isFavorite || isLocallyFavorite(id));
       setNotFound(false);
       setIdx(0);
@@ -95,6 +102,7 @@ export default function VehiclePage() {
       .then(({ data }) => {
         if (!active) return;
         putVehicle(id, data);
+        rememberViewed(data.vehicle);
         setDetail(data);
         setLiked(data.isFavorite || isLocallyFavorite(id));
         setNotFound(false);
@@ -127,6 +135,26 @@ export default function VehiclePage() {
       active = false;
     };
   }, [id]);
+
+  // Similar listings: same make, ranked by the same on-device model the feed
+  // uses, so the buyer's price range and favourite models lead the rail.
+  useEffect(() => {
+    if (!currentId || !currentMake) return;
+    let active = true;
+    api
+      .vehicles({ make: currentMake, pageSize: 12, sort: "newest", count: false })
+      .then(({ data }) => {
+        if (!active) return;
+        const others = data.filter((car) => car.id !== currentId && car.status === "active");
+        setSimilar(applyCarPreferences(others).slice(0, 8));
+      })
+      .catch(() => {
+        if (active) setSimilar([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentId, currentMake]);
 
   function flash(message: string, ok = false) {
     setNotice(message);
@@ -487,6 +515,29 @@ export default function VehiclePage() {
             </div>
           </div>
         </section>
+
+        {similar.length > 0 && (
+          <section className="mt-5">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-[14.5px] font-extrabold">
+                <Car className="size-4" strokeWidth={2.6} /> Similar cars
+              </h2>
+              <Link
+                href={`/cars?q=${encodeURIComponent(vehicle.make)}`}
+                className="inline-flex items-center gap-1 text-[9.5px] font-semibold text-ink/70"
+              >
+                See all <ArrowRight className="size-3" />
+              </Link>
+            </div>
+            <div className="-mx-5 mt-3 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1 no-scrollbar lg:mx-0 lg:px-0">
+              {similar.map((car) => (
+                <div key={car.id} className="w-[190px] shrink-0 snap-start md:w-[215px]">
+                  <CarCard car={car} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {canManage && (
           <section className="mt-4 rounded-2xl border border-ink/10 bg-[#FAFAFA] p-3">

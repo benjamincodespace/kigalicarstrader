@@ -51,6 +51,7 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com" },
+      { protocol: "https", hostname: "**.backblazeb2.com" },
       { protocol: "https", hostname: "images.unsplash.com" },
     ],
   },

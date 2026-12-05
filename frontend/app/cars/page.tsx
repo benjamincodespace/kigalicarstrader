@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bell, CarFront, ChevronDown, Loader2, RefreshCw, Search, SlidersHorizontal, Tag, User, X } from "lucide-react";
+import { ArrowUpDown, Bell, CarFront, ChevronDown, Loader2, RefreshCw, Search, SlidersHorizontal, Tag, User, X } from "lucide-react";
 import { CarCard } from "@/components/car-card";
 import { CarCardSkeleton } from "@/components/car-skeleton";
 import { GlassSelect } from "@/components/glass-select";
@@ -11,18 +11,30 @@ import { MoreFiltersPanel } from "@/components/more-filters";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { localDislikeIDs } from "@/lib/dislikes";
-import { applyCarPreferences, CAR_ACTIONS_EVENT } from "@/lib/car-actions";
+import { applyCarPreferences, CAR_ACTIONS_EVENT, hideMutedTopics } from "@/lib/car-actions";
 import { cachedList, listKey, prefetchSoon, put } from "@/lib/prefetch";
 import { FUEL_OPTIONS, LOCATION_OPTIONS, POPULAR_FILTERS, PRICE_MAX, YEAR_OPTIONS, glassField } from "@/lib/filters";
 import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 import type { Vehicle } from "@/lib/types";
 
 // One batch per request, all batches on one page. Small enough that the API
 // answers fast while the first screen paints, and each next batch is fetched
 // only after the previous one arrived, so a fast scroll never floods it.
 const PAGE_SIZE = 12;
+
+// Newest is the browsing default; the other orders map straight onto the API's
+// own sorts, so a chosen order never depends on the on-device ranking.
+const SORT_OPTIONS = ["newest", "price_asc", "price_desc", "views"] as const;
+type Sort = (typeof SORT_OPTIONS)[number];
+
+const SORT_LABELS: Record<Sort, MessageKey> = {
+  newest: "cars.sortNewest",
+  price_asc: "cars.sortPriceLow",
+  price_desc: "cars.sortPriceHigh",
+  views: "cars.sortViews",
+};
 
 type Listing = {
   key: string;
@@ -49,6 +61,12 @@ function CarsView() {
   const maxPrice = params.get("maxPrice") ?? "";
   const minPrice = params.get("minPrice") ?? "";
   const mine = params.get("mine") === "true";
+  // The order lives in the URL like every other filter, so a shared or
+  // bookmarked search opens in the same order.
+  const requestedSort = params.get("sort") ?? "";
+  const sort: Sort = (SORT_OPTIONS as readonly string[]).includes(requestedSort)
+    ? (requestedSort as Sort)
+    : "newest";
   // The key leaves out paging and the "open the filter sheet" flag: one search
   // owns one growing list, however far the buyer has scrolled.
   const listParams = new URLSearchParams(params.toString());
@@ -76,6 +94,7 @@ function CarsView() {
   // "More Filters" on the home screen lands here with the filter sheet open.
   const [sheet, setSheet] = useState(params.get("filters") === "1");
   const [priceOpen, setPriceOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveName, setSaveName] = useState("");
   const [saveBusy, setSaveBusy] = useState(false);
@@ -156,20 +175,24 @@ function CarsView() {
         mine: mine || undefined,
         page,
         pageSize: PAGE_SIZE,
-        sort: "newest",
+        sort,
       })
       .then(({ data }) => {
         if (!active || request !== requestRef.current) return;
+        // Rank each batch on its own and append it: re-sorting the whole list
+        // every time a later page lands is what moved cards the buyer had
+        // already scrolled past. An explicit sort keeps the API order.
+        const batch = sort === "newest" ? applyCarPreferences(data) : data;
         if (page === 1) {
-          put(cacheKey, { cars: data, meta: null });
-          prefetchSoon(data.map((car) => car.id));
+          put(cacheKey, { cars: batch, meta: null });
+          prefetchSoon(batch.map((car) => car.id));
         }
         setListing((prev) => {
           if (prev.key !== key) return prev;
           const cars =
             page === 1
-              ? data
-              : [...prev.cars, ...data.filter((car) => !prev.cars.some((known) => known.id === car.id))];
+              ? batch
+              : [...prev.cars, ...batch.filter((car) => !prev.cars.some((known) => known.id === car.id))];
           return { ...prev, cars, hasMore: data.length === PAGE_SIZE, loading: false };
         });
         setOffline(false);
@@ -198,7 +221,7 @@ function CarsView() {
     return () => {
       active = false;
     };
-  }, [listing.key, listing.page, q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, cacheKey]);
+  }, [listing.key, listing.page, q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, sort, cacheKey]);
 
   const sentinel = useRef<HTMLDivElement | null>(null);
 
@@ -239,6 +262,7 @@ function CarsView() {
     next.delete("page");
     setSheet(false);
     setPriceOpen(false);
+    setSortOpen(false);
     router.push(`/cars?${next.toString()}`);
   };
 
@@ -282,6 +306,9 @@ function CarsView() {
     activeFilters.forEach(([key, value]) => {
       if (value) payload[key] = value;
     });
+    // The order is part of the search: reopening it must not fall back to
+    // newest. Newest is the default, so it is left out of the stored params.
+    if (sort !== "newest") payload.sort = sort;
     setSaveBusy(true);
     setSaveNote("");
     try {
@@ -311,8 +338,8 @@ function CarsView() {
   // explicit search, keep the matching cars instead of showing "no match".
   const visible = useMemo(() => {
     const shown = listing.cars.filter((c) => !hidden.includes(c.id));
-    const ranked = applyCarPreferences(shown);
-    return ranked.length ? ranked : shown;
+    const preferred = hideMutedTopics(shown);
+    return preferred.length ? preferred : shown;
   }, [listing.cars, hidden, prefsVersion]);
 
   return (
@@ -390,6 +417,9 @@ function CarsView() {
           <button className={chip(!!maxPrice)} onClick={() => setPriceOpen((v) => !v)}>
             <Tag className="size-3.5" /> {t("cars.price")} <ChevronDown className="size-3" />
           </button>
+          <button className={chip(sort !== "newest")} onClick={() => setSortOpen((v) => !v)}>
+            <ArrowUpDown className="size-3.5" /> {t("cars.sort")} <ChevronDown className="size-3" />
+          </button>
           <button className={`${chip(sheet)} md:hidden`} onClick={() => setSheet(true)}>
             <SlidersHorizontal className="size-3.5" /> {t("home.moreFilters")} <ChevronDown className="size-3" />
           </button>
@@ -412,6 +442,24 @@ function CarsView() {
               >
                 {t("cars.under", { price: format(p) })}
                 {Number(maxPrice) === p && <span className="size-1.5 rounded-full bg-ink" />}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {sortOpen && (
+          <div className="mt-2 rounded-2xl border border-black/10 bg-white p-2 shadow-[0_10px_30px_rgba(0,0,0,0.08)]">
+            {SORT_OPTIONS.map((option) => (
+              <button
+                key={option}
+                onClick={() => {
+                  setSortOpen(false);
+                  apply({ sort: option === "newest" ? undefined : option });
+                }}
+                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[12px] font-medium hover:bg-black/5"
+              >
+                {t(SORT_LABELS[option])}
+                {sort === option && <span className="size-1.5 rounded-full bg-ink" />}
               </button>
             ))}
           </div>

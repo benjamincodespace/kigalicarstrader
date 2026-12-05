@@ -24,7 +24,11 @@ export function AdminProfileCard() {
     setError("");
     setUploading(true);
     try {
-      const { data: params } = await api.uploadSignature("kigalicarstrader/avatars");
+      const { data: params } = await api.uploadSignature(
+        "kigalicarstrader/avatars",
+        file.name.split(".").pop() ?? "jpg",
+        file.size,
+      );
       const uploaded = await uploadImage(file, params);
       await api.updateMe({ avatarUrl: uploaded.url, avatarPublicId: uploaded.publicId });
       await refresh();

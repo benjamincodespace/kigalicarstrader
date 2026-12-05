@@ -81,6 +81,11 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	me.POST("/comments/:id/replies", writeComment, h.AddReply)
 	me.POST("/comments/:id/report", middleware.RateLimit(10, time.Minute), h.ReportComment)
 
+	// Guest favourites: no account needed, grouped by the kct_device cookie.
+	api.GET("/device-favorites", middleware.RateLimit(240, time.Minute), h.ListDeviceFavorites)
+	api.POST("/device-favorites", middleware.RateLimit(120, time.Minute), h.CreateDeviceFavorite)
+	api.DELETE("/device-favorites", middleware.RateLimit(120, time.Minute), h.RemoveDeviceFavorite)
+
 	// Favorites
 	me.GET("/favorites", h.ListFavorites)
 	me.POST("/favorites/:vehicleId", h.AddFavorite)
@@ -128,6 +133,8 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	admin.POST("/users", h.AdminCreateUser)
 	admin.PUT("/site-settings", h.UpdateSiteSettings)
 	admin.GET("/contact-events", h.ContactEvents)
+	// Storage diagnosis: variables, DNS and a real test write to B2.
+	admin.GET("/storage/b2", h.B2StorageCheck)
 
 	// Video links (YouTube, TikTok, Instagram…). Only the URL is stored.
 	admin.GET("/videos", h.Videos)

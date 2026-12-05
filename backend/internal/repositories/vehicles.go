@@ -196,6 +196,36 @@ func (s *Store) DeleteVehicle(ctx context.Context, id, sellerID primitive.Object
 	return &v, nil
 }
 
+// ExpiredVehiclesBefore returns one page of unsold listings that expired before
+// cutoff, ordered by id so a caller can page through them with after (the last id
+// of the previous page) even while it deletes rows. Sold cars are kept: they are
+// history the seller dashboard counts.
+func (s *Store) ExpiredVehiclesBefore(ctx context.Context, cutoff time.Time, after primitive.ObjectID, limit int64) ([]models.Vehicle, error) {
+	if limit <= 0 {
+		limit = 100
+	}
+	filter := bson.M{
+		"status":    bson.M{"$ne": models.StatusSold},
+		"expiresAt": bson.M{"$ne": nil, "$lt": cutoff},
+	}
+	if after != primitive.NilObjectID {
+		filter["_id"] = bson.M{"$gt": after}
+	}
+	opts := options.Find().
+		SetSort(bson.D{{Key: "_id", Value: 1}}).
+		SetLimit(limit)
+	cur, err := s.vehicles().Find(ctx, filter, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer cur.Close(ctx)
+	var out []models.Vehicle
+	if err := cur.All(ctx, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DeleteVehicleDependents removes every row that points at a deleted listing.
 // Without this, buyers keep favourites, comments and notifications for a
 // listing that no longer exists.
@@ -220,6 +250,10 @@ func (s *Store) DeleteVehicleDependents(ctx context.Context, vehicleID primitive
 	_, err = s.contacts().DeleteMany(ctx, bson.M{"vehicleId": vehicleID})
 	remove(err)
 	_, err = s.reports().DeleteMany(ctx, bson.M{"targetType": "vehicle", "targetId": vehicleID})
+	remove(err)
+	// Guest hearts keep a copy of the card; once the car is gone that copy can
+	// only draw a dead listing.
+	_, err = s.deviceFavorites().DeleteMany(ctx, bson.M{"vehicleId": vehicleID.Hex()})
 	remove(err)
 	return firstErr
 }

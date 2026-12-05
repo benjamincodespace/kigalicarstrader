@@ -204,7 +204,56 @@ func (s *Service) UpdateVehicle(ctx context.Context, id, sellerID primitive.Obje
 	if err == nil && previous != nil && v.PriceRwf < previous.PriceRwf {
 		s.enqueuePriceDrop(v, previous.PriceRwf)
 	}
+	if err == nil {
+		// Photos the seller took off while editing are no longer part of the
+		// listing; delete them so the bucket does not keep them forever.
+		s.deleteDroppedImages(id, previous, in.Images)
+	}
 	return v, err
+}
+
+// removedImageIDs returns the stored photos that were on the listing before an
+// edit and are gone after it. Photos without a storage id are ignored, and an
+// id that appears twice is only deleted once.
+func removedImageIDs(previous, next []models.Image) []string {
+	if len(previous) == 0 {
+		return nil
+	}
+	kept := make(map[string]struct{}, len(next))
+	for _, img := range next {
+		if img.PublicID != "" {
+			kept[img.PublicID] = struct{}{}
+		}
+	}
+	seen := make(map[string]struct{}, len(previous))
+	dropped := make([]string, 0, len(previous))
+	for _, img := range previous {
+		if img.PublicID == "" {
+			continue
+		}
+		if _, ok := kept[img.PublicID]; ok {
+			continue
+		}
+		if _, ok := seen[img.PublicID]; ok {
+			continue
+		}
+		seen[img.PublicID] = struct{}{}
+		dropped = append(dropped, img.PublicID)
+	}
+	return dropped
+}
+
+// deleteDroppedImages removes photos an edit took off a listing. The deletes go
+// through the background queue: they stay off the response path, they are
+// bounded like other background work, and the queue drains them on shutdown so
+// a restart does not leave the objects behind.
+func (s *Service) deleteDroppedImages(vehicleID primitive.ObjectID, previous *models.Vehicle, next []models.Image) {
+	if previous == nil {
+		return
+	}
+	for _, publicID := range removedImageIDs(previous.Images, next) {
+		s.enqueueUploadDelete(publicID, "vehicle "+vehicleID.Hex())
+	}
 }
 
 func (s *Service) DeleteVehicle(ctx context.Context, id, sellerID primitive.ObjectID) error {
@@ -218,11 +267,11 @@ func (s *Service) DeleteVehicle(ctx context.Context, id, sellerID primitive.Obje
 		}
 		return err
 	}
-	// Photos live in Cloudinary as well: remove each asset so a deleted listing
-	// leaves nothing behind in either store.
+	// Photos live in storage as well: remove each asset so a deleted listing
+	// leaves nothing behind.
 	for _, img := range v.Images {
-		if err := s.Cloud.Delete(ctx, img.PublicID); err != nil {
-			log.Printf("cloudinary delete %s (vehicle %s): %v", img.PublicID, id.Hex(), err)
+		if err := s.DeleteUpload(ctx, img.PublicID); err != nil {
+			log.Printf("delete image %s (vehicle %s): %v", img.PublicID, id.Hex(), err)
 		}
 	}
 	// The listing is already gone; clean the rows that referenced it without

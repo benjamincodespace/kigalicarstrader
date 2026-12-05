@@ -9,6 +9,7 @@ import type {
   VercelBuildLog,
   VercelDeployment,
   VercelDeploymentList,
+  B2StorageCheck,
   VercelObservability,
   VercelOverview,
   VercelRuntimeLogs,
@@ -197,6 +198,10 @@ export const api = {
   vercelObservability: (fresh = false) =>
     request<VercelObservability>(`/admin/vercel/observability${fresh ? "?fresh=1" : ""}`),
 
+  // Admin storage diagnosis: which B2 variables are set, whether the signed
+  // host resolves, and what one test write to the bucket returns.
+  b2Check: () => request<B2StorageCheck>("/admin/storage/b2"),
+
   // Reads a pasted advert into the Add-a-car fields (Gemini runs server-side).
   parseListing: (text: string) =>
     request<ListingDraft>("/admin/ai/listing", { method: "POST", body: JSON.stringify({ text }) }),
@@ -255,11 +260,18 @@ export const api = {
     request<{ stats: AnalyticsOverview["stats"]; trend: AnalyticsOverview["trend"] }>(`/analytics/vehicles/${id}?days=${days}`),
 
   // uploads
-  uploadSignature: (folder: "kigalicarstrader/vehicles" | "kigalicarstrader/avatars") =>
-    request<UploadParams>(`/uploads/signature?folder=${encodeURIComponent(folder)}`, { method: "POST" }),
+  uploadSignature: (
+    folder: "kigalicarstrader/vehicles" | "kigalicarstrader/avatars",
+    extension: string,
+    size: number,
+  ) =>
+    request<UploadParams>(
+      `/uploads/signature?folder=${encodeURIComponent(folder)}&ext=${encodeURIComponent(extension)}&size=${Math.round(size)}`,
+      { method: "POST" },
+    ),
 };
 
-/** Uploads one image straight to Cloudinary using the backend signature. */
+/** Uploads one image straight to Backblaze B2 with the signed PUT URL. */
 export async function uploadImage(file: File, params: UploadParams): Promise<{ url: string; publicId: string }> {
   if (file.size > params.maxBytes) {
     throw new ApiError(400, "file_too_large", `Each photo must be smaller than ${Math.round(params.maxBytes / (1024 * 1024))} MB`);
@@ -268,19 +280,34 @@ export async function uploadImage(file: File, params: UploadParams): Promise<{ u
   if (!params.allowedFormats.includes(extension)) {
     throw new ApiError(400, "invalid_type", `Only ${params.allowedFormats.join(", ").toUpperCase()} images are allowed`);
   }
-  const form = new FormData();
-  form.set("file", file);
-  form.set("api_key", params.apiKey);
-  form.set("timestamp", String(params.timestamp));
-  form.set("signature", params.signature);
-  form.set("folder", params.folder);
-
-  const res = await fetch(params.uploadUrl, { method: "POST", body: form });
-  const body = (await res.json()) as { secure_url?: string; public_id?: string; error?: { message: string } };
-  if (!res.ok || !body.secure_url || !body.public_id) {
-    throw new ApiError(res.status, "upload_failed", body.error?.message ?? "Image upload failed");
+  // Content-Type is part of the signature, so it must match exactly.
+  let res: Response;
+  try {
+    res = await fetch(params.uploadUrl, {
+      method: params.method,
+      headers: params.headers,
+      body: file,
+    });
+  } catch {
+    // fetch rejects with no status at all when the browser blocks the
+    // cross-origin PUT (missing CORS rule) or the network is down. That says
+    // nothing about the API's storage keys, so name the real cause.
+    throw new ApiError(
+      0,
+      "storage_unreachable",
+      "The browser could not reach B2 storage. The bucket's CORS rule must allow PUT from this site, and the device must be online — then try again.",
+    );
   }
-  return { url: body.secure_url, publicId: body.public_id };
+  if (!res.ok) {
+    const message =
+      res.status === 401
+        ? "B2 rejected the storage key (401). Check B2_KEY_ID and B2_APPLICATION_KEY on the API."
+        : res.status === 403
+          ? "B2 refused the upload (403). The signed link did not match the bucket, or the API's key lacks writeFiles; a CORS-blocked request never gets this far."
+          : `B2 refused the upload (${res.status}). Try a smaller image or check the bucket's settings.`;
+    throw new ApiError(res.status, "upload_failed", message);
+  }
+  return { url: params.publicUrl, publicId: params.key };
 }
 
 export function isOffline(err: unknown): boolean {

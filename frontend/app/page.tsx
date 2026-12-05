@@ -24,7 +24,8 @@ import { cachedFeed, feedKey, prefetchSoon, prefetchVehicle, put } from "@/lib/p
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { localDislikeIDs } from "@/lib/dislikes";
-import { applyCarPreferences, CAR_ACTIONS_EVENT } from "@/lib/car-actions";
+import { applyCarPreferences, CAR_ACTIONS_EVENT, hideMutedTopics } from "@/lib/car-actions";
+import { recentlyViewed } from "@/lib/recently-viewed";
 import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
@@ -75,6 +76,11 @@ export default function HomePage() {
   const isAdmin = user?.role === "admin";
   const [heroIdx, setHeroIdx] = useState(0);
   const reduceMotion = useReducedMotion();
+  // Read after mount: the server render and the first client render agree.
+  const [recent, setRecent] = useState<Vehicle[]>([]);
+  useEffect(() => {
+    setRecent(recentlyViewed().filter((car) => car.status === "active").slice(0, 8));
+  }, []);
 
   // Cars the buyer already hid stay out of the feed, including after a reload.
   const [hidden, setHidden] = useState<string[]>([]);
@@ -107,14 +113,17 @@ export default function HomePage() {
       .vehicles({ page, pageSize: PAGE_SIZE, sort: "newest", count: false })
       .then(({ data }) => {
         if (!active) return;
-        if (page === 1 && data.length) {
-          put(feedKey, data);
-          prefetchSoon(data.map((car) => car.id));
+        // Rank this batch only, then append it. Re-sorting everything each
+        // time another page lands is what made cards jump while scrolling.
+        const batch = applyCarPreferences(data);
+        if (page === 1 && batch.length) {
+          put(feedKey, batch);
+          prefetchSoon(batch.map((car) => car.id));
         }
         setCars((prev) => {
-          if (page === 1) return data;
+          if (page === 1) return batch;
           const known = new Set(prev.map((c) => c.id));
-          return [...prev, ...data.filter((c) => !known.has(c.id))];
+          return [...prev, ...batch.filter((c) => !known.has(c.id))];
         });
         setHasMore(data.length === PAGE_SIZE);
         setOffline(false);
@@ -168,10 +177,21 @@ export default function HomePage() {
     return () => window.removeEventListener(CAR_ACTIONS_EVENT, sync);
   }, []);
 
-  const visible = useMemo(
-    () => applyCarPreferences(cars.filter((c) => !hidden.includes(c.id))),
-    [cars, hidden, prefsVersion],
-  );
+  // The order is already ranked batch by batch as it arrives; this only drops
+  // hidden and muted cars, so nothing already on screen changes place.
+  const visible = useMemo(() => {
+    const shown = cars.filter((c) => !hidden.includes(c.id));
+    const preferred = hideMutedTopics(shown);
+    return preferred.length ? preferred : shown;
+  }, [cars, hidden, prefsVersion]);
+  // Cars hidden on this device stay out of the rail too, so a dismissed car
+  // cannot come back through "recently viewed". Signed-out buyers keep their
+  // hides in localStorage only, hence the second check.
+  const recentVisible = useMemo(() => {
+    const local = localDislikeIDs();
+    return recent.filter((car) => !hidden.includes(car.id) && !local.includes(car.id));
+  }, [recent, hidden]);
+
   const available = visible.filter((c) => c.status === "active");
   // The showcase is the affordable band only (up to 10M RWF); when nothing
   // in that range exists the whole section is hidden.
@@ -428,6 +448,27 @@ export default function HomePage() {
             <FeaturedSkeleton />
           )}
       </section>
+      )}
+
+      {recentVisible.length > 0 && (
+        <section className="mt-7 md:mt-10">
+          <div className="flex items-end justify-between px-4 md:px-10 lg:pl-px lg:pr-12">
+            <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[23px]">
+              <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
+              {t("home.recentlyViewed")}
+            </h2>
+          </div>
+          <div className="mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-1 no-scrollbar md:mt-4 md:gap-4 md:px-10 lg:pl-px lg:pr-12">
+            {recentVisible.map((car) => (
+              <div key={car.id} className="w-[190px] shrink-0 snap-start md:w-[230px]">
+                <CarCard
+                  car={car}
+                  onRemove={(id) => setRecent((prev) => prev.filter((row) => row.id !== id))}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       <div className="mt-7 md:mt-10 md:grid md:grid-cols-[290px_minmax(0,1fr)] md:gap-6 md:pl-10 md:pr-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:pl-px lg:pr-12 2xl:grid-cols-[320px_minmax(0,1fr)]">

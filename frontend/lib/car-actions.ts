@@ -184,6 +184,17 @@ export function applyCarPreferences(cars: Vehicle[]): Vehicle[] {
   }
 }
 
+/**
+ * Drops the cars whose topics the buyer muted, without reordering the rest.
+ * Feeds rank one arriving batch at a time and append it; sorting the whole
+ * accumulated list again would move cards under the buyer's scroll position.
+ */
+export function hideMutedTopics(cars: Vehicle[]): Vehicle[] {
+  const muted = new Set(readCarActions().mutedTopics);
+  if (!muted.size) return cars;
+  return cars.filter((car) => !carTopics(car).some((topic) => muted.has(topic.key)));
+}
+
 export function cachedSellerName(id: string): string {
   if (typeof window === "undefined") return "";
   try {

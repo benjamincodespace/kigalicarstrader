@@ -9,7 +9,7 @@ import { recordFeedback } from "@/lib/recommender";
 import type { Vehicle } from "@/lib/types";
 
 /**
- * A heart that always works: guests save the car to their device in Postgres,
+ * A heart that always works: guests save the car to their device in MongoDB,
  * signed-in buyers also sync it to the API in the background. It never
  * redirects to login, and a heart that cannot be saved flips back.
  */

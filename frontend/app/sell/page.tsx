@@ -87,8 +87,12 @@ export default function SellPage() {
     setUploadError("");
     setUploading(true);
     try {
-      const { data: params } = await api.uploadSignature("kigalicarstrader/vehicles");
       for (const file of files.slice(0, 8 - images.length)) {
+        const { data: params } = await api.uploadSignature(
+          "kigalicarstrader/vehicles",
+          file.name.split(".").pop() ?? "jpg",
+          file.size,
+        );
         const uploaded = await uploadImage(file, params);
         setImages((prev) => (prev.length >= 8 ? prev : [...prev, uploaded]));
       }
@@ -96,7 +100,7 @@ export default function SellPage() {
       setUploadError(
         err instanceof ApiError
           ? err.message
-          : "Image upload failed. Check that Cloudinary keys are configured on the API.",
+          : "Image upload failed. Please try again.",
       );
     } finally {
       setUploading(false);

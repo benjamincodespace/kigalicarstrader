@@ -115,6 +115,14 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 VERCEL_API_TOKEN=
 VERCEL_PROJECT_ID=
 VERCEL_TEAM_ID=
+# Backblaze B2 (server-side only) serves new listing photos and avatars.
+B2_KEY_ID=
+B2_APPLICATION_KEY=
+B2_BUCKET=
+B2_REGION=
+# Public base for image links; empty falls back to the bucket's S3 address.
+B2_PUBLIC_URL=
+# Only for deleting photos uploaded before the B2 move.
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
@@ -125,6 +133,133 @@ TRUSTED_PROXIES=127.0.0.1,::1
 ```
 
 Never commit real secrets; `.env` files are git-ignored.
+
+## Deploying the frontend on Cloudflare Workers
+
+The Next.js app builds for Cloudflare with OpenNext (`@opennextjs/cloudflare` +
+Wrangler). The Go API, MongoDB and WebSockets stay where they are: the Worker
+proxies `/api/*` to `BACKEND_URL` and the browser connects to `NEXT_PUBLIC_WS_URL`
+directly. There is no PostgreSQL anywhere — guest favourites live in the
+`device_favorites` collection behind `/api/v1/device-favorites`.
+
+```bash
+cd frontend
+npm ci
+npx wrangler login   # once, on your machine
+
+# Local Worker (workerd): the preview script builds first
+BACKEND_URL=https://api.kigalicarstrader.com NEXT_PUBLIC_SITE_URL=https://kigalicarstrader.com npm run preview
+
+# Deploy
+BACKEND_URL=https://api.kigalicarstrader.com NEXT_PUBLIC_SITE_URL=https://kigalicarstrader.com npm run deploy
+```
+
+`BACKEND_URL` and `NEXT_PUBLIC_SITE_URL` are read while building, so set them on
+every build, not just at runtime. `wrangler.jsonc` enables `nodejs_compat`,
+static assets and the self-reference binding. It deliberately has no R2 binding:
+the project stores its files in Backblaze B2, so the OpenNext incremental cache
+is not used and `sitemap.xml`, `llms.txt` and `llms-full.txt` are rebuilt on
+demand rather than cached for 900 seconds. After the first deploy, attach
+`kigalicarstrader.com` as the Worker's custom domain and add the new origin to
+the B2 CORS rule.
+
+### Image uploads (Backblaze B2)
+
+Photos never pass through the API: the Go service signs a 15-minute PUT URL and
+the browser uploads straight to B2. Only the API needs these variables — the
+frontend and the Worker need none of them.
+
+```env
+B2_KEY_ID=           # Application Key ID, not the master key ID
+B2_APPLICATION_KEY=  # the key's applicationKey secret
+B2_BUCKET=           # bucket name (not the bucket ID)
+B2_REGION=           # e.g. us-west-004 or eu-central-003
+B2_PUBLIC_URL=       # optional; leave empty to use the bucket's S3 address
+```
+
+The key needs `listFiles, readFiles, writeFiles, deleteFiles` and should be
+scoped to the one bucket. A wrong `B2_REGION` does not raise an error the API can
+report: the host `<bucket>.s3.<region>.backblazeb2.com` simply never resolves,
+and the browser is the one that fails.
+
+`B2_PUBLIC_URL` is the base visitors load images from. Empty falls back to
+`https://<bucket>.s3.<region>.backblazeb2.com`, which only answers for a public
+bucket; set it to the bucket's public URL or a CDN in front of it otherwise.
+Without either, uploads succeed and every image link returns 403.
+
+The browser PUT is cross-origin, so the bucket needs a CORS rule that allows
+`s3_put` for every origin the site is served from. The web UI only lists native
+B2 operations, so set the S3 rule with the CLI (use the bucket type it already
+has — `allPrivate` or `allPublic`):
+
+```bash
+b2 bucket update kigalicarstrader allPrivate --cors-rules '[{
+  "corsRuleName": "site-upload",
+  "allowedOrigins": ["https://kigalicarstrader.com", "http://localhost:3000"],
+  "allowedOperations": ["s3_put", "s3_get", "s3_head"],
+  "allowedHeaders": ["content-type"],
+  "exposeHeaders": ["ETag"],
+  "maxAgeSeconds": 3600
+}]'
+```
+
+Add every origin you serve from, including preview domains. A missing origin is
+invisible to the API — the request never leaves the browser — so the upload form
+reports it as a blocked/unreachable storage request rather than a key problem.
+After rotating a key, update both `B2_KEY_ID` and `B2_APPLICATION_KEY` on the
+API and restart it; the boot log prints
+`b2: storage credentials missing — image uploads will be unavailable` while any
+of the four required values is empty.
+
+## Data retention
+
+Atlas only charges for what it keeps, so old rows are expired instead of stored
+forever. The indexes in `backend/internal/database/indexes.go` are created on
+every boot, and four of them are TTL indexes:
+
+| Collection | Kept |
+| --- | --- |
+| `vehicle_views` | 180 days |
+| `contact_events` | 365 days |
+| `notifications` | 90 days |
+| `device_favorites` | 180 days after the last save from that browser |
+
+A background job (every 6 hours, alongside the expiry warnings) also deletes
+listings that expired more than 30 days ago, with their stored photos and the
+favourites, comments, views and notifications that point at them. Sold cars are
+kept, because the seller dashboard counts them as history. Nothing users see
+changes: expired listings were already hidden from the feed, and totals on the
+dashboard count what is still stored.
+
+To see what would be removed before it happens, run the dry run. It uses the same
+query as the job and prints each car with the photos that would go with it,
+deleting nothing:
+
+```bash
+cd backend
+go run ./cmd/expiryclean
+```
+
+It reads the same `MONGODB_URI` as the API and needs no storage credentials.
+
+## Cleaning up orphaned photos
+
+Photos removed before the delete-on-edit fixes, or replaced avatars, can leave
+objects in the B2 bucket that nothing points at any more. The audit compares the
+bucket with MongoDB and only reports by default:
+
+```bash
+cd backend
+go run ./cmd/b2clean                # list orphans, delete nothing
+go run ./cmd/b2clean -delete        # delete exactly what that report listed
+go run ./cmd/b2clean -min-age 72h   # be more cautious about fresh uploads
+go run ./cmd/b2clean -prefix vehicles/   # audit one prefix (default vehicles/,avatars/)
+```
+
+It needs the same environment as the API (`MONGODB_URI`, `JWT_SECRET`, `B2_*`)
+and refuses to run without B2 credentials. Objects younger than `-min-age`
+(default 24h) are never reported, because a photo is uploaded before the listing
+that uses it is saved.
 
 ## Testing status
 
@@ -154,5 +289,19 @@ Not verified here:
   and in local development. Deploy the API behind `wss://` and set `NEXT_PUBLIC_WS_URL`.
 - Rate limiting is in-process (per instance), and `docker compose` images were not built
   in this environment.
+
+### AI auto-fill accuracy
+
+The Add-a-car auto-fill has a golden-advert eval that scores make, model, year, price,
+fuel, transmission and condition on twelve adverts written as sellers paste them
+(Kinyarwanda, French, English, terse WhatsApp forwards). It skips without a key and
+calls the live model when one is set, so a prompt or model change has a number attached:
+
+```bash
+cd backend
+GEMINI_API_KEY=... go test ./internal/services -run TestGoldenAdverts -v
+```
+
+It passes at 85% of scored fields and prints every mismatch. Each run spends Gemini quota.
 
 The Go API contract is documented in [`backend/README.md`](backend/README.md).

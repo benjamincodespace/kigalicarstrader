@@ -46,7 +46,7 @@ Rules:
 - mileageKm: number of kilometres, 0 when unknown.
 - priceRwf: the asking price in Rwandan francs as an integer. "10,5M" or "10.5M" means 10500000. "5M" means 5000000. Ignore currency symbols in other currencies and 0 when no price is given.
 - location: where the car is, default "Kigali".
-- description: at most 240 characters of plain English. Use only facts present in the text; if the text gives no description of the car, write one short factual sentence (make, model, year, fuel, transmission, condition). Never invent mileage, features, price or documents that were not mentioned.`
+- description: at most 240 characters, written in the same language as the advert: a Kinyarwanda advert gets a Kinyarwanda description, a French advert French, an English advert English. Never translate the advert into another language. Use only facts present in the text; if the text gives no description of the car, write one short factual sentence (make, model, year, fuel, transmission, condition). Never invent mileage, features, price or documents that were not mentioned. Always return a non-empty description.`
 
 // GeminiError is a reply Google refused, kept small enough to show the admin:
 // the model and status explain a wrong GEMINI_MODEL without exposing the key.
@@ -82,10 +82,12 @@ func (e *GeminiError) Unavailable() bool {
 // explain instead of a dropped connection the browser cannot read.
 const requestTimeout = 12 * time.Second
 
-// modelCandidates is the configured model first, then current fast models as a
-// safety net for a retired or mistyped GEMINI_MODEL.
+// modelCandidates is the configured model first, then a safety net for a retired,
+// mistyped or overloaded GEMINI_MODEL. The second entry is a different model
+// family on purpose: gemini-2.5-flash now routes to gemini-3.5-flash-lite, so
+// using it here would retry the same backend that just failed.
 func (s *Service) modelCandidates() []string {
-	models := []string{strings.TrimSpace(s.Cfg.GeminiModel), "gemini-3.5-flash-lite", "gemini-2.5-flash"}
+	models := []string{strings.TrimSpace(s.Cfg.GeminiModel), "gemini-3.8-flash", "gemini-3.5-flash-lite"}
 	seen := make(map[string]bool, len(models))
 	out := make([]string, 0, len(models))
 	for _, model := range models {
@@ -208,7 +210,7 @@ func (s *Service) generateDraft(ctx context.Context, model, text string) (*Listi
 	if err := json.Unmarshal([]byte(stripJSONFence(reply.Candidates[0].Content.Parts[0].Text)), &draft); err != nil {
 		return nil, ErrInvalid
 	}
-	clean := cleanDraft(draft)
+	clean := cleanDraftFor(draft, advertLanguage(text))
 	// Nothing usable came back: treat the text as "not a car advert" instead of
 	// nudging the admin to send it again and spend more quota.
 	if clean.Make == "" && clean.Model == "" && clean.Year == 0 && clean.PriceRwf == 0 {
@@ -305,8 +307,14 @@ func stripJSONFence(text string) string {
 }
 
 // cleanDraft keeps only values the marketplace accepts, so a strange model reply
-// can never publish nonsense.
+// can never publish nonsense. It writes the English fallback description.
 func cleanDraft(d ListingDraft) *ListingDraft {
+	return cleanDraftFor(d, "en")
+}
+
+// cleanDraftFor is cleanDraft with the fallback description in the advert's
+// language, so a Kinyarwanda advert never gets an English description.
+func cleanDraftFor(d ListingDraft, lang string) *ListingDraft {
 	out := &ListingDraft{
 		Make:         strings.TrimSpace(d.Make),
 		Model:        strings.TrimSpace(d.Model),
@@ -343,8 +351,14 @@ func cleanDraft(d ListingDraft) *ListingDraft {
 	if utf8.RuneCountInString(out.Description) > 280 {
 		out.Description = string([]rune(out.Description)[:280])
 	}
+	// A Kinyarwanda advert must not carry an English comment. Only text that is
+	// clearly English is dropped, so a Kinyarwanda description the detector does
+	// not fully recognise survives instead of being replaced by the fallback.
+	if lang == "rw" && out.Description != "" && looksEnglish(out.Description) {
+		out.Description = ""
+	}
 	if out.Description == "" {
-		out.Description = fallbackDescription(out)
+		out.Description = fallbackDescriptionFor(out, lang)
 	}
 	return out
 }
@@ -361,9 +375,13 @@ func canonicalVehicleValue(value string, allowed []string) string {
 	return ""
 }
 
-// fallbackDescription writes the short description the admin asked for when the
-// advert text carries none.
-func fallbackDescription(d *ListingDraft) string {
+// fallbackDescriptionFor writes the short description in the advert's language,
+// so a Kinyarwanda advert gets a Kinyarwanda comment rather than English.
+func fallbackDescriptionFor(d *ListingDraft, lang string) string {
+	location := d.Location
+	if location == "" {
+		location = "Kigali"
+	}
 	bits := make([]string, 0, 6)
 	if d.Year > 0 {
 		bits = append(bits, fmt.Sprint(d.Year))
@@ -380,10 +398,145 @@ func fallbackDescription(d *ListingDraft) string {
 	if d.Condition == "new" {
 		bits = append(bits, "brand new")
 	}
+	kinyarwanda := lang == "rw"
 	if len(bits) == 0 {
-		return "Car for sale in Kigali. Contact the team for details."
+		if kinyarwanda {
+			return "Imodoka igurishwa i " + location + ". Hamagara itsinda kugira ubone ibisobanuro."
+		}
+		return "Car for sale in " + location + ". Contact the team for details."
 	}
-	return strings.Join(bits, " · ") + ". Available now in Kigali."
+	if kinyarwanda {
+		return strings.Join(bits, " · ") + ". Iraboneka i " + location + "."
+	}
+	return strings.Join(bits, " · ") + ". Available now in " + location + "."
+}
+
+// Language detection for auto-fill text.
+//
+// A handful of keywords decided this before, which meant a real Kinyarwanda
+// sentence built from other words was thrown away while English made of ordinary
+// car words slipped through. Both vocabularies below are much wider and the text
+// is scored word by word, with a small bonus for Bantu noun-class prefixes so an
+// unseen Kinyarwanda word still counts as evidence.
+//
+// The rule is one-sided on purpose: only text that is clearly more English than
+// Kinyarwanda is replaced, so an uncertain description is kept rather than
+// rewritten with fields the seller may already have described better.
+var kinyarwandaWords = wordSet(
+	// Function words and connectives.
+	"ni", "na", "mu", "muri", "kuri", "ku", "i", "ya", "wa", "za", "bya",
+	"cya", "rya", "ko", "ngo", "kandi", "ariko", "cyangwa", "nta", "yose",
+	"byose", "ubu", "none", "uyu", "iyi", "iki", "aka", "uri", "iri", "uru",
+	"kuva", "kugeza", "hamwe", "kugira", "kuko", "niba", "igihe", "ndetse",
+	"yego", "oya",
+	// Car and sale words.
+	"imodoka", "modoka", "ikinyabiziga", "mutuka", "gari", "igurishwa",
+	"kugurisha", "kugura", "ihari", "irahari", "ifite", "ufite", "ikoresha",
+	"ukoresha", "amafaranga", "igiciro", "umwaka", "lisansi", "mazutu",
+	"hamagara", "duhamagare", "baza", "saba", "kubona", "ibisobanuro", "ubone",
+	"vuba", "mushya", "shya", "gishya", "nshya", "kera", "imbere", "inyuma",
+	"hejuru", "iraboneka", "kuboneka", "kibazo", "sawa", "nziza", "cyane",
+	"nkeyi", "nini", "ntoya", "inguzanyo", "ubwishingizi", "papye", "dokima",
+	"umukiriya", "abantu", "gutanga", "kwishyura", "yishyuye",
+)
+
+// englishWords are English function words plus the car words a description is
+// normally built from. Words both languages use ("brand", "model", "year") are in
+// neither set, so they cannot tilt the result.
+var englishWords = wordSet(
+	"the", "a", "an", "and", "or", "with", "without", "for", "from", "in",
+	"on", "at", "to", "of", "is", "are", "was", "were", "be", "this", "that",
+	"these", "those", "it", "its", "has", "have", "had", "now", "new", "used",
+	"available", "price", "call", "contact", "owner", "first", "second",
+	"engine", "body", "automatic", "manual", "petrol", "diesel", "hybrid",
+	"electric", "kilometers", "kilometres", "km", "clean", "condition",
+	"well", "kept", "accident", "free", "original", "interior", "seats", "air",
+	"conditioning", "sunroof", "leather", "alloy", "wheels", "tyres", "service",
+	"history", "documents", "negotiable", "urgent", "sale", "selling", "buy",
+	"car", "vehicle", "excellent", "good", "very", "low", "high", "mileage",
+	"color", "colour", "black", "white", "silver", "grey", "blue", "red",
+	"located", "location", "view", "test", "drive", "financing", "loan",
+	"insurance", "imported", "local", "registered", "doors", "nice", "paint",
+	"warranty", "trade", "swap", "cash", "mobile", "phone", "whatsapp", "my",
+)
+
+// bantuPrefixes are Kinyarwanda noun-class prefixes. A word a seller wrote that
+// we do not know still looks like Kinyarwanda when it carries one.
+var bantuPrefixes = []string{
+	"aba", "umu", "iki", "ibi", "imi", "ama", "ubu", "aka", "igu", "igi",
+	"iyi", "iri", "uru", "utu", "ish", "icy", "iby", "umw", "inz", "iny",
+	"ind", "ing", "int", "imb", "ubw", "uku", "aha",
+}
+
+// kinyarwandaPrefixBonus caps how much morphology can contribute, so a couple of
+// coincidental prefixes cannot outvote clear English words.
+const kinyarwandaPrefixBonus = 2
+
+func wordSet(words ...string) map[string]bool {
+	set := make(map[string]bool, len(words))
+	for _, word := range words {
+		set[word] = true
+	}
+	return set
+}
+
+// textTokens lowercases the text and splits it on anything that is not a letter.
+func textTokens(text string) []string {
+	return strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
+		return !unicode.IsLetter(r)
+	})
+}
+
+// languageScores weighs how much of the text reads as Kinyarwanda and how much as
+// English. Known words count double; a Bantu prefix adds a point, capped.
+func languageScores(text string) (rw, en int) {
+	bonus := 0
+	for _, token := range textTokens(text) {
+		switch {
+		case kinyarwandaWords[token]:
+			rw += 2
+		case englishWords[token]:
+			en += 2
+		case bonus < kinyarwandaPrefixBonus && hasBantuPrefix(token):
+			rw++
+			bonus++
+		}
+	}
+	return rw, en
+}
+
+func hasBantuPrefix(token string) bool {
+	if len(token) < 5 {
+		return false
+	}
+	for _, prefix := range bantuPrefixes {
+		if strings.HasPrefix(token, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// looksKinyarwanda reports positive evidence of Kinyarwanda, not merely the
+// absence of English.
+func looksKinyarwanda(text string) bool {
+	rw, en := languageScores(text)
+	return rw > 0 && rw >= en
+}
+
+// looksEnglish reports text that is clearly more English than Kinyarwanda. Text
+// with no evidence either way is not English, so the caller keeps it.
+func looksEnglish(text string) bool {
+	rw, en := languageScores(text)
+	return en > rw
+}
+
+// advertLanguage reports "rw" for a Kinyarwanda advert and "en" otherwise.
+func advertLanguage(text string) string {
+	if looksKinyarwanda(text) {
+		return "rw"
+	}
+	return "en"
 }
 
 // advertKeywords are the words a car advert almost always contains, in the
@@ -393,19 +546,28 @@ var advertKeywords = []string{
 	"toyota", "nissan", "suzuki", "volkswagen", "vw", "mitsubishi", "kia", "byd", "honda",
 	"hyundai", "mazda", "mercedes", "bmw", "land rover", "range rover", "foton", "changan",
 	"leapmotor", "ford", "peugeot", "renault", "isuzu", "subaru", "daihatsu", "lexus",
-	"audi", "jeep", "chevrolet", "opel", "fiat", "volvo", "car", "auto", "vehicle",
+	"audi", "jeep", "chevrolet", "opel", "fiat", "volvo", "benz", "car", "auto", "vehicle",
+	// Model names, because a WhatsApp forward often drops the brand: "Prado 2016 20M".
+	"prado", "premio", "harrier", "fielder", "probox", "vitz", "axio", "rav4", "hilux",
+	"corolla", "camry", "noah", "voxy", "passo", "raize", "aqua", "prius", "demio", "fit",
+	"land cruiser", "landcruiser", "x-trail", "c200",
 	"imodoka", "modoka", "ikinyabiziga", "mutuka", "gari", "voiture", "moteur", "mashini",
 	"brand", "model", "year", "fuel", "price", "transmission", "mileage", "hybrid",
 	"petrol", "diesel", "automatic", "manual", "km", "cc",
 }
 
-// looksLikeCarAdvert is a cheap local gate: enough letters to be prose, plus a
-// car brand/keyword or a 4-digit year. It cannot be perfect, but it stops links,
-// code, emoji-only messages and other junk from using the API.
+// looksLikeCarAdvert is a cheap local gate: some words, plus a car
+// brand/keyword or a 4-digit year. It cannot be perfect, but it stops links,
+// code, emoji-only messages and other junk from using the API. Short forwards
+// like "Prado 2016 20M" are real adverts sellers paste, so the gate must not
+// demand full sentences.
 func looksLikeCarAdvert(text string) bool {
 	runes := []rune(strings.TrimSpace(text))
-	if len(runes) < 15 || len(runes) > 4000 {
-		return len(runes) > 4000 // let the caller trim a long, real advert
+	if len(runes) < 8 {
+		return false
+	}
+	if len(runes) > 4000 {
+		return true // let the caller trim a long, real advert
 	}
 	letters, digits := 0, 0
 	for _, r := range runes {
@@ -416,7 +578,9 @@ func looksLikeCarAdvert(text string) bool {
 			digits++
 		}
 	}
-	if letters < 8 {
+	// "TX 2018 12M" has two letters but is a legitimate advert; "2018" alone has
+	// none and is not.
+	if letters < 2 {
 		return false
 	}
 
@@ -432,6 +596,8 @@ func looksLikeCarAdvert(text string) bool {
 			return true
 		}
 	}
+	// No brand or model we know, but a model year plus numbers is still an
+	// advert ("TX 2018 12M"), while prose without any figure is not.
 	return digits > 0 && hasYear(lower)
 }
 

@@ -82,3 +82,40 @@ func TestVehicleInputOptionalYearAndPrice(t *testing.T) {
 		t.Fatalf("negative price should be invalid, got %v", err)
 	}
 }
+
+func TestRemovedImageIDsFindsOnlyTheDroppedPhotos(t *testing.T) {
+	previous := []models.Image{
+		{URL: "https://cdn/a.jpg", PublicID: "vehicles/u/a.jpg"},
+		{URL: "https://cdn/b.jpg", PublicID: "vehicles/u/b.jpg"},
+		{URL: "https://cdn/c.jpg", PublicID: "vehicles/u/c.jpg"},
+	}
+	// b was removed, a and c were kept and reordered.
+	next := []models.Image{
+		{URL: "https://cdn/c.jpg", PublicID: "vehicles/u/c.jpg"},
+		{URL: "https://cdn/a.jpg", PublicID: "vehicles/u/a.jpg"},
+	}
+	got := removedImageIDs(previous, next)
+	if len(got) != 1 || got[0] != "vehicles/u/b.jpg" {
+		t.Fatalf("removed = %v", got)
+	}
+}
+
+func TestRemovedImageIDsHandlesEveryEdge(t *testing.T) {
+	cases := []struct {
+		name     string
+		previous []models.Image
+		next     []models.Image
+		want     int
+	}{
+		{"nothing before", nil, []models.Image{{PublicID: "vehicles/u/a.jpg"}}, 0},
+		{"nothing removed", []models.Image{{PublicID: "vehicles/u/a.jpg"}}, []models.Image{{PublicID: "vehicles/u/a.jpg"}}, 0},
+		{"all removed", []models.Image{{PublicID: "vehicles/u/a.jpg"}, {PublicID: "vehicles/u/b.jpg"}}, nil, 2},
+		{"empty ids ignored", []models.Image{{URL: "/images/local.jpg"}}, nil, 0},
+		{"duplicate id deleted once", []models.Image{{PublicID: "vehicles/u/a.jpg"}, {PublicID: "vehicles/u/a.jpg"}}, nil, 1},
+	}
+	for _, tc := range cases {
+		if got := removedImageIDs(tc.previous, tc.next); len(got) != tc.want {
+			t.Errorf("%s: removed = %v, want %d", tc.name, got, tc.want)
+		}
+	}
+}
