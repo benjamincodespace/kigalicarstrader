@@ -258,9 +258,10 @@ export const api = {
   uploadSignature: (
     folder: "kigalicarstrader/vehicles" | "kigalicarstrader/avatars",
     extension: string,
+    size: number,
   ) =>
     request<UploadParams>(
-      `/uploads/signature?folder=${encodeURIComponent(folder)}&ext=${encodeURIComponent(extension)}`,
+      `/uploads/signature?folder=${encodeURIComponent(folder)}&ext=${encodeURIComponent(extension)}&size=${Math.round(size)}`,
       { method: "POST" },
     ),
 };

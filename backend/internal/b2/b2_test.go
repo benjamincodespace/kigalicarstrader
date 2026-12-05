@@ -2,6 +2,7 @@ package b2
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -68,7 +69,7 @@ func TestObjectKeyRejectsWhatItCannotTrust(t *testing.T) {
 
 func TestPresignPutSignsContentTypeAndHost(t *testing.T) {
 	svc := New("keyid", "appkey", "mybucket", "us-west-004", "")
-	upload, err := svc.PresignPut("vehicles/abc/1-photo.jpg", "image/jpeg", time.Minute)
+	upload, err := svc.PresignPut("vehicles/abc/1-photo.jpg", "image/jpeg", 2048, 5<<20, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +81,7 @@ func TestPresignPutSignsContentTypeAndHost(t *testing.T) {
 		"X-Amz-Content-Sha256=UNSIGNED-PAYLOAD",
 		"X-Amz-Credential=keyid%2F",
 		"X-Amz-Expires=60",
-		"X-Amz-SignedHeaders=content-type%3Bhost",
+		"X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost",
 		"X-Amz-Signature=",
 	}
 	for _, want := range checks {
@@ -111,14 +112,17 @@ func TestPresignPutUsesTheCDNBaseWhenSet(t *testing.T) {
 
 func TestPresignPutRefusesBadInput(t *testing.T) {
 	svc := New("id", "secret", "bucket", "us-west-004", "")
-	if _, err := svc.PresignPut("", "image/jpeg", time.Minute); err == nil {
+	if _, err := svc.PresignPut("", "image/jpeg", 10, 5<<20, time.Minute); err == nil {
 		t.Fatal("expected an empty key error")
 	}
-	if _, err := svc.PresignPut("a.jpg", "text/html", time.Minute); err == nil {
+	if _, err := svc.PresignPut("a.jpg", "text/html", 10, 5<<20, time.Minute); err == nil {
 		t.Fatal("expected an unsupported content type error")
 	}
+	if _, err := svc.PresignPut("a.jpg", "image/jpeg", 0, 5<<20, time.Minute); err == nil {
+		t.Fatal("expected a missing size error")
+	}
 	unconfigured := New("", "", "", "", "")
-	if _, err := unconfigured.PresignPut("a.jpg", "image/jpeg", time.Minute); err == nil {
+	if _, err := unconfigured.PresignPut("a.jpg", "image/jpeg", 10, 5<<20, time.Minute); err == nil {
 		t.Fatal("expected a configuration error")
 	}
 }
@@ -171,5 +175,35 @@ func TestDeleteSurfacesUpstreamErrors(t *testing.T) {
 func TestDeleteWithoutConfigurationIsANoop(t *testing.T) {
 	if err := New("", "", "", "", "").Delete(context.Background(), "vehicles/u/1.jpg"); err != nil {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestPresignPutRefusesOversizedFiles(t *testing.T) {
+	svc := New("id", "secret", "bucket", "us-west-004", "")
+	_, err := svc.PresignPut("vehicles/a/1.jpg", "image/jpeg", (5<<20)+1, 5<<20, time.Minute)
+	if !errors.Is(err, ErrTooLarge) {
+		t.Fatalf("err = %v, want ErrTooLarge", err)
+	}
+	// Exactly the cap is allowed.
+	if _, err := svc.PresignPut("vehicles/a/1.jpg", "image/jpeg", 5<<20, 5<<20, time.Minute); err != nil {
+		t.Fatalf("the limit itself must be accepted: %v", err)
+	}
+}
+
+func TestPresignPutBindsTheLengthIntoTheSignature(t *testing.T) {
+	svc := New("id", "secret", "bucket", "us-west-004", "")
+	small, err := svc.PresignPut("vehicles/a/1.jpg", "image/jpeg", 1024, 5<<20, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	large, err := svc.PresignPut("vehicles/a/1.jpg", "image/jpeg", 4096, 5<<20, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if small.URL == large.URL {
+		t.Fatal("a different length must produce a different signature")
+	}
+	if !strings.Contains(small.URL, "X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost") {
+		t.Fatalf("length is not a signed header: %s", small.URL)
 	}
 }

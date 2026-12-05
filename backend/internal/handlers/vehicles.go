@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 	"time"
@@ -200,12 +201,22 @@ func (h *Handler) UploadSignature(c *gin.Context) {
 		utils.InvalidInput(c, "Only JPG, PNG or WebP images are allowed")
 		return
 	}
+	size, err := strconv.ParseInt(c.Query("size"), 10, 64)
+	if err != nil || size <= 0 {
+		utils.InvalidInput(c, "The file size in bytes is required")
+		return
+	}
+	if size > h.Cfg.MaxUploadBytes {
+		utils.Fail(c, http.StatusRequestEntityTooLarge, "file_too_large",
+			fmt.Sprintf("Each photo must be smaller than %d MB", h.Cfg.MaxUploadBytes>>20))
+		return
+	}
 	key, err := h.Svc.B2.ObjectKey(folder, currentUser(c).Hex(), c.Query("ext"))
 	if err != nil {
 		utils.Internal(c)
 		return
 	}
-	upload, err := h.Svc.B2.PresignPut(key, contentType, 15*time.Minute)
+	upload, err := h.Svc.B2.PresignPut(key, contentType, size, h.Cfg.MaxUploadBytes, 15*time.Minute)
 	if err != nil {
 		utils.Fail(c, http.StatusServiceUnavailable, "b2_unconfigured", "Image uploads are not available")
 		return

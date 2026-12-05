@@ -101,6 +101,7 @@ export default function EditProfilePage() {
       const { data: params } = await api.uploadSignature(
         "kigalicarstrader/avatars",
         file.name.split(".").pop() ?? "jpg",
+        file.size,
       );
       const uploaded = await uploadImage(file, params);
       setAvatar(uploaded);

@@ -63,8 +63,9 @@ func (s *Service) Enabled() bool {
 	return s != nil && s.keyID != "" && s.appKey != "" && s.bucket != "" && s.region != ""
 }
 
-// Upload is handed to the browser, which PUTs the file to Vercel-free B2
-// directly. Headers must be sent exactly as given: Content-Type is signed.
+// Upload is handed to the browser, which PUTs the file to B2 directly. Headers
+// must be sent exactly as given: Content-Type and Content-Length are signed, so
+// the bucket rejects a body that is not the size the API was told.
 type Upload struct {
 	URL       string            `json:"uploadUrl"`
 	Method    string            `json:"method"`
@@ -121,9 +122,15 @@ func (s *Service) PublicURL(key string) string {
 	return base + canonicalURI(key)
 }
 
-// PresignPut signs one PUT. The body is unsigned (the server never sees it) but
-// Content-Type is signed, so the browser must send the same value.
-func (s *Service) PresignPut(key, contentType string, ttl time.Duration) (Upload, error) {
+// ErrTooLarge means the declared file size is outside what this deployment
+// accepts; the API refuses to sign it at all.
+var ErrTooLarge = errors.New("b2: file is too large")
+
+// PresignPut signs one PUT for exactly contentLength bytes. The body itself is
+// unsigned (the server never sees it) but Content-Type and Content-Length are
+// signed, so B2 rejects a different length or type with a signature mismatch
+// instead of storing an oversized object.
+func (s *Service) PresignPut(key, contentType string, contentLength, maxBytes int64, ttl time.Duration) (Upload, error) {
 	if !s.Enabled() {
 		return Upload{}, errors.New("b2 is not configured")
 	}
@@ -136,6 +143,12 @@ func (s *Service) PresignPut(key, contentType string, ttl time.Duration) (Upload
 	default:
 		return Upload{}, errors.New("b2: unsupported content type")
 	}
+	if contentLength <= 0 {
+		return Upload{}, errors.New("b2: file size is required")
+	}
+	if maxBytes > 0 && contentLength > maxBytes {
+		return Upload{}, ErrTooLarge
+	}
 	if ttl <= 0 || ttl > 7*24*time.Hour {
 		ttl = presignTTL
 	}
@@ -145,7 +158,8 @@ func (s *Service) PresignPut(key, contentType string, ttl time.Duration) (Upload
 	dateStamp := now.Format("20060102")
 	scope := dateStamp + "/" + s.region + "/s3/aws4_request"
 
-	signedHeaders := "content-type;host"
+	signedHeaders := "content-length;content-type;host"
+	length := strconv.FormatInt(contentLength, 10)
 	query := url.Values{}
 	query.Set("X-Amz-Algorithm", "AWS4-HMAC-SHA256")
 	query.Set("X-Amz-Content-Sha256", unsignedPayload)
@@ -160,7 +174,9 @@ func (s *Service) PresignPut(key, contentType string, ttl time.Duration) (Upload
 		http.MethodPut,
 		uri,
 		canonicalQuery,
-		"content-type:" + contentType + "\nhost:" + s.endpoint + "\n",
+		"content-length:" + length + "\n" +
+			"content-type:" + contentType + "\n" +
+			"host:" + s.endpoint + "\n",
 		signedHeaders,
 		unsignedPayload,
 	}, "\n")
@@ -172,7 +188,9 @@ func (s *Service) PresignPut(key, contentType string, ttl time.Duration) (Upload
 		Method:    http.MethodPut,
 		Key:       key,
 		PublicURL: s.PublicURL(key),
-		Headers:   map[string]string{"Content-Type": contentType},
+		// Content-Length is deliberately absent: browsers set it from the body
+		// and refuse to let script change it. The signature covers their value.
+		Headers: map[string]string{"Content-Type": contentType},
 	}, nil
 }
 
