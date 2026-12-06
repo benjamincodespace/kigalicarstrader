@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -67,6 +68,9 @@ func fail(c *gin.Context, err error) {
 	case errors.Is(err, services.ErrInvalid):
 		utils.InvalidInput(c, "Please check the details you entered")
 	default:
+		// A rejected write used to leave no trace: the browser saw only
+		// "Something went wrong" and the server logs showed nothing.
+		log.Printf("%s %s: %v", c.Request.Method, c.Request.URL.Path, err)
 		utils.Internal(c)
 	}
 }

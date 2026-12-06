@@ -138,12 +138,20 @@ func ensureValidators(ctx context.Context, db *mongo.Database) error {
 		"vehicles": {
 			"$jsonSchema": bson.M{
 				"bsonType": "object",
-				"required": []string{"sellerId", "make", "model", "year", "priceRwf", "condition", "status", "createdAt"},
+				// A listing can be published from photos alone, so only the fields the
+				// API always writes are required. Making brand, model, year or price
+				// required here rejected those listings with a validation error, which
+				// reached the browser as an opaque 500.
+				"required": []string{"sellerId", "condition", "status", "createdAt"},
 				"properties": bson.M{
-					"make":      bson.M{"bsonType": "string", "minLength": 1, "maxLength": 60},
-					"model":     bson.M{"bsonType": "string", "minLength": 1, "maxLength": 60},
-					"year":      bson.M{"bsonType": "int", "minimum": 1950, "maximum": 2100},
-					"priceRwf":  bson.M{"bsonType": "long", "minimum": 1},
+					// Empty when the seller did not give them; the card falls back to a
+					// placeholder title.
+					"make":  bson.M{"bsonType": "string", "maxLength": 60},
+					"model": bson.M{"bsonType": "string", "maxLength": 60},
+					// 0 means "not specified": the API writes it, so it has to be valid.
+					"year": bson.M{"bsonType": "int", "minimum": 0, "maximum": 2100},
+					// 0 means "price on request".
+					"priceRwf":  bson.M{"bsonType": "long", "minimum": 0},
 					"condition": bson.M{"enum": []string{"new", "used"}},
 					"status":    bson.M{"enum": []string{"active", "sold", "pending", "hidden"}},
 				},
