@@ -89,6 +89,47 @@ interface Envelope<T> {
   error?: { code: string; message: string; fields?: Record<string, string> };
 }
 
+/**
+ * Stored photos are relative links under `/api/v1/media/`. For a while the API
+ * answered each of those with a permanent (301) redirect to the B2 public
+ * address, and when that address was wrong every photo looked broken. Fixing
+ * the API was not enough for phones that had loaded the broken version: a
+ * browser keeps a permanent redirect, so Safari went straight to the dead
+ * storage address and never asked the API again, while a computer that had not
+ * cached them showed the photo normally.
+ *
+ * The version marker gives each link a cache entry of its own, so every device
+ * asks the API once more instead of reusing a redirect it remembered.
+ */
+const MEDIA_PREFIX = "/api/v1/media/";
+const MEDIA_VERSION = "?v=2";
+
+function versionMediaURLs<T>(value: T): T {
+  if (typeof value === "string") {
+    return (value.startsWith(MEDIA_PREFIX) && !value.includes("?") ? value + MEDIA_VERSION : value) as unknown as T;
+  }
+  if (Array.isArray(value)) {
+    let changed = false;
+    const next = value.map((item) => {
+      const mapped = versionMediaURLs(item);
+      if (mapped !== item) changed = true;
+      return mapped;
+    });
+    return (changed ? next : value) as unknown as T;
+  }
+  if (value && typeof value === "object") {
+    let changed = false;
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      const mapped = versionMediaURLs(item);
+      if (mapped !== item) changed = true;
+      out[key] = mapped;
+    }
+    return (changed ? out : value) as unknown as T;
+  }
+  return value;
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<{ data: T; meta?: Meta }> {
   // The httpOnly cookie is the primary session. Some environments drop it
   // (embedded previews, strict privacy modes, a proxy that strips Set-Cookie),
@@ -123,7 +164,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<{ data:
       body?.error?.fields,
     );
   }
-  return { data: body.data, meta: body.meta };
+  return { data: versionMediaURLs(body.data), meta: body.meta };
 }
 
 export const api = {

@@ -1,5 +1,7 @@
 /* Kigali Car's Trade service worker — app shell + offline fallback. */
-const CACHE = "kct-pwa-v2";
+// Bumped when the app's photo links change, so an installed copy does not keep
+// serving old chunks: activating deletes every cache that is not this one.
+const CACHE = "kct-pwa-v3";
 const OFFLINE_URL = "/offline";
 const PRECACHE = [
   "/",
