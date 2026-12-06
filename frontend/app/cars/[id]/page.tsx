@@ -38,7 +38,7 @@ import { Logo } from "@/components/logo";
 import { CarCard } from "@/components/car-card";
 import { CommentsSection } from "@/components/comments";
 import { PhotoStory } from "@/components/photo-story";
-import { api, ApiError, isOffline } from "@/lib/api";
+import { api, ApiError, isAlreadyDeleted, isOffline } from "@/lib/api";
 import { cachedVehicle, putVehicle } from "@/lib/prefetch";
 import { hydrateFavorites, isLocallyFavorite, removeFavorite, saveFavorite } from "@/lib/device-favorites";
 import { applyCarPreferences } from "@/lib/car-actions";
@@ -290,7 +290,11 @@ export default function VehiclePage() {
     try {
       await api.deleteVehicle(vehicle.id);
       router.push("/cars?mine=true");
-    } catch {
+    } catch (err) {
+      if (isAlreadyDeleted(err)) {
+        router.push("/cars?mine=true");
+        return;
+      }
       flash("Could not delete this listing");
       setOwnerBusy("");
     }

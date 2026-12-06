@@ -126,8 +126,15 @@ func (h *Handler) DeleteVehicle(c *gin.Context) {
 		sellerID = primitive.NilObjectID
 	}
 	if err := h.Svc.DeleteVehicle(c.Request.Context(), id, sellerID); err != nil {
-		fail(c, err)
-		return
+		// A listing that is already gone is the end state the caller asked for:
+		// a retry after a first attempt whose response was lost, or a card left
+		// open after the car was removed elsewhere, must not report a failure and
+		// send the person into a retry that can only fail again. A car that
+		// exists but belongs to someone else still answers 403 from the service.
+		if !errors.Is(err, services.ErrNotFound) {
+			fail(c, err)
+			return
+		}
 	}
 	utils.NoContent(c)
 }

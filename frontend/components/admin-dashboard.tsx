@@ -20,7 +20,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, isAlreadyDeleted } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { carName, timeAgo } from "@/lib/format";
 import { useCurrency } from "@/lib/currency";
@@ -138,6 +138,11 @@ export function AdminDashboard() {
       await api.deleteVehicle(vehicle.id);
       setVehicles((prev) => prev.filter((v) => v.id !== vehicle.id));
     } catch (err) {
+      if (isAlreadyDeleted(err)) {
+        // Removed elsewhere (another tab, the expiry sweep): drop the row.
+        setVehicles((prev) => prev.filter((v) => v.id !== vehicle.id));
+        return;
+      }
       setError(err instanceof ApiError ? err.message : "Could not delete the listing");
     } finally {
       setBusy("");

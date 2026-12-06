@@ -58,6 +58,30 @@ export function uploadErrorMessage(err: unknown, fallback: string): string {
   return err instanceof ApiError ? err.message : fallback;
 }
 
+/** True when the API says the listing is already gone, which is not a failure. */
+export function isAlreadyDeleted(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 404;
+}
+
+/**
+ * The reason a delete failed, phrased so the person can act on it. The delete
+ * button used to show one sentence for every cause ("Please try again"), which
+ * told a signed-out admin to retry a request that can never succeed.
+ */
+export function deleteMessage(err: unknown, fallback: string): string {
+  if (!(err instanceof ApiError)) return fallback;
+  switch (err.status) {
+    case 401:
+      return "Your session expired — sign in again, then delete the listing.";
+    case 403:
+      return "Only the seller or an administrator can delete this listing.";
+    case 429:
+      return "Too many requests right now. Wait a minute and try again.";
+    default:
+      return err.status >= 500 ? `${err.message} (HTTP ${err.status})` : err.message || fallback;
+  }
+}
+
 interface Envelope<T> {
   success: boolean;
   data: T;

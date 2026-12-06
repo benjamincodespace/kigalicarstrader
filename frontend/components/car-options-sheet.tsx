@@ -20,7 +20,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, deleteMessage, isAlreadyDeleted } from "@/lib/api";
 import {
   bumpWeights,
   type CarActions,
@@ -155,8 +155,15 @@ export function CarOptionsSheet({
       await api.deleteVehicle(car.id);
       onClose();
       onDeleted?.();
-    } catch {
-      setDeleteError(t("options.deleteFailed"));
+    } catch (err) {
+      // Already deleted elsewhere: close the sheet instead of offering a retry
+      // that can only fail again.
+      if (isAlreadyDeleted(err)) {
+        onClose();
+        onDeleted?.();
+        return;
+      }
+      setDeleteError(deleteMessage(err, t("options.deleteFailed")));
       setDeleting(false);
     }
   }

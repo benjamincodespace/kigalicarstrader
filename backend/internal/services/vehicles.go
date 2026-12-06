@@ -282,11 +282,12 @@ func (s *Service) DeleteVehicle(ctx context.Context, id, sellerID primitive.Obje
 		return err
 	}
 	// Photos live in storage as well: remove each asset so a deleted listing
-	// leaves nothing behind.
+	// leaves nothing behind. The deletes go through the background queue: a
+	// slow bucket must not hold the response open, and when the request's
+	// deadline expires halfway through the loop the remaining photos still get
+	// removed instead of being skipped.
 	for _, img := range v.Images {
-		if err := s.DeleteUpload(ctx, img.PublicID); err != nil {
-			log.Printf("delete image %s (vehicle %s): %v", img.PublicID, id.Hex(), err)
-		}
+		s.enqueueUploadDelete(img.PublicID, "vehicle "+id.Hex())
 	}
 	// The listing is already gone; clean the rows that referenced it without
 	// failing the request, but leave a trace when that cleanup breaks.

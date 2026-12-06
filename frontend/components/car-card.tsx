@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Calendar, Car, Loader2, MoreHorizontal, Trash2, X } from "lucide-react";
 import { useState } from "react";
-import { ApiError, api, isOffline } from "@/lib/api";
+import { ApiError, api, deleteMessage, isAlreadyDeleted, isOffline } from "@/lib/api";
 import { CarOptionsSheet } from "@/components/car-options-sheet";
 import { useAuth } from "@/lib/auth";
 import { saveLocalDislike } from "@/lib/dislikes";
@@ -83,8 +83,16 @@ export function CarCard({
       await api.deleteVehicle(car.id);
       setConfirmDelete(false);
       setGone(true);
-    } catch {
-      setDeleteError(t("car.deleteFailed"));
+    } catch (err) {
+      // A card can outlive its listing (another tab, the admin dashboard, the
+      // expiry sweep). Then there is nothing left to delete, which is the result
+      // the button asked for — report a failure and the retry never succeeds.
+      if (isAlreadyDeleted(err)) {
+        setConfirmDelete(false);
+        setGone(true);
+        return;
+      }
+      setDeleteError(deleteMessage(err, t("car.deleteFailed")));
       setDeleting(false);
     }
   }
