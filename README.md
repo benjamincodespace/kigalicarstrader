@@ -146,22 +146,49 @@ directly. There is no PostgreSQL anywhere — guest favourites live in the
 cd frontend
 npm ci
 npx wrangler login   # once, on your machine
+cp .env.example .env.production   # then fill it in (git-ignored)
 
-# Local Worker (workerd): the preview script builds first
-BACKEND_URL=https://api.kigalicarstrader.com NEXT_PUBLIC_SITE_URL=https://kigalicarstrader.com npm run preview
-
-# Deploy
-BACKEND_URL=https://api.kigalicarstrader.com NEXT_PUBLIC_SITE_URL=https://kigalicarstrader.com npm run deploy
+npm run preview   # build + local Worker (workerd)
+npm run deploy    # build + deploy to https://kigalicarstrader.<subdomain>.workers.dev
 ```
 
-`BACKEND_URL` and `NEXT_PUBLIC_SITE_URL` are read while building, so set them on
-every build, not just at runtime. `wrangler.jsonc` enables `nodejs_compat`,
-static assets and the self-reference binding. It deliberately has no R2 binding:
-the project stores its files in Backblaze B2, so the OpenNext incremental cache
-is not used and `sitemap.xml`, `llms.txt` and `llms-full.txt` are rebuilt on
-demand rather than cached for 900 seconds. After the first deploy, attach
-`kigalicarstrader.com` as the Worker's custom domain and add the new origin to
-the B2 CORS rule.
+Configuration lives only in `frontend/.env.production` — never in the source or
+in `wrangler.jsonc`. OpenNext reads `.env*` during the build and writes the
+values into `.open-next/cloudflare/next-env.mjs`, which the Worker imports and
+applies to `process.env` at request time. That is why the same file covers both
+halves: `BACKEND_URL` is baked into the `/api/*` rewrite, `NEXT_PUBLIC_*` is
+inlined into the browser bundle, and `lib/seo.ts` still finds `BACKEND_URL` at
+runtime for metadata, `sitemap.xml` and `llms.txt`.
+
+No domain is needed to test: `wrangler.jsonc` has no `routes` block, so the
+Worker serves on its free `workers.dev` hostname. Add a `routes` block only
+after a domain is bought and its zone is active in the same Cloudflare account.
+If you later connect the repo to Workers Builds (CI), the same values have to be
+entered as build variables there, because `.env.production` is git-ignored.
+
+`wrangler.jsonc` enables `nodejs_compat`, static assets and the
+self-reference binding. It deliberately has no R2 binding: the project stores
+its files in Backblaze B2, so the OpenNext incremental cache is not used and
+`sitemap.xml`, `llms.txt` and `llms-full.txt` are rebuilt on demand rather than
+cached for 900 seconds. After the first deploy, attach `kigalicarstrader.com` as
+the Worker's custom domain and add the new origin to the B2 CORS rule.
+
+Two settings on the API (Render) go with the Worker deploy:
+
+```env
+# The Worker is a new browser origin, and its custom domain is another one.
+FRONTEND_URL=https://kigalicarstrader.com,https://www.kigalicarstrader.com,https://<worker>.workers.dev
+# Render's load balancer already forwards X-Forwarded-For, so the API must
+# trust it to see per-visitor IPs instead of one shared proxy address.
+TRUSTED_PROXIES=0.0.0.0/0,::/0
+```
+
+`frontend/middleware.ts` copies Cloudflare's `CF-Connecting-IP` into
+`X-Forwarded-For` for `/api/*`, so rate limiting, view de-duplication and the
+contact tracker still key on the visitor. Trusting every address is what makes
+that header usable behind Render's own proxy; the cost is that a caller who
+reaches the Render URL directly can forge it, so the tighter alternative is to
+trust only the proxies that actually sit in front once their ranges are fixed.
 
 ### Image uploads (Backblaze B2)
 

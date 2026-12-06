@@ -5,16 +5,17 @@ import type { PublicUser, RatingSummary, SocialLinks, Vehicle } from "./types";
 /**
  * One place for everything search engines and AI crawlers read.
  *
- * The public address is not hard-coded: set NEXT_PUBLIC_SITE_URL (e.g.
- * https://kigalicarstrader.com) and every canonical URL, Open Graph image,
- * sitemap entry and JSON-LD @id follows automatically. Buying a domain later
- * is a one-variable change, no code edits.
+ * The public address is not hard-coded: set NEXT_PUBLIC_SITE_URL and every
+ * canonical URL, Open Graph image, sitemap entry and JSON-LD @id follows
+ * automatically. Buying a domain later is a one-variable change, no code
+ * edits. Hosts inject their own URL, and only local development falls back to
+ * localhost, so no production address lives in the source.
  */
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ||
   process.env.RENDER_EXTERNAL_URL ||
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "") ||
-  "https://kigalicarstrader.com"
+  (process.env.NODE_ENV !== "production" ? "http://localhost:3000" : "")
 ).replace(/\/+$/, "");
 
 export const SITE_NAME = "Kigali Car's Trade";

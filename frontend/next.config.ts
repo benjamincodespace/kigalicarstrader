@@ -2,8 +2,14 @@ import type { NextConfig } from "next";
 
 // The Go API is the only backend. REST calls are proxied through Next so the
 // httpOnly session cookie is same-origin; WebSockets connect directly to the API.
-const backend = process.env.BACKEND_URL ?? "http://localhost:8080";
 const dev = process.env.NODE_ENV !== "production";
+// Configuration lives in .env files only (frontend/.env.production, or
+// .env.local for development). A production build without it would proxy the
+// whole API to localhost, so fail here instead of shipping a broken deploy.
+const backend = process.env.BACKEND_URL || (dev ? "http://localhost:8080" : "");
+if (!backend) {
+  throw new Error("BACKEND_URL is required for a production build — set it in frontend/.env.production");
+}
 
 /**
  * Content-Security-Policy for the pages.
