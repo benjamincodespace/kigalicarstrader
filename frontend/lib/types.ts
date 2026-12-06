@@ -248,12 +248,36 @@ export interface B2UploadCheck {
   millis?: number;
 }
 
+// How visitors load a stored photo: straight from the bucket/CDN (the bytes
+// skip the API) or streamed by the API itself.
+export interface B2Delivery {
+  mode: "bucket" | "api" | "";
+  publicBase?: string;
+  reachable: boolean;
+  status?: number;
+  detail?: string;
+}
+
+// What the bucket answered to the CORS preflight a browser sends before a
+// direct upload. Allowed=false means uploads fall back to the API relay.
+export interface B2DirectCheck {
+  attempted: boolean;
+  origin?: string;
+  allowed: boolean;
+  status?: number;
+  allowOrigin?: string;
+  allowMethods?: string;
+  detail?: string;
+}
+
 export interface B2StorageCheck {
   configured: boolean;
   endpoint?: string;
   variables: B2Variable[];
   host: B2HostCheck;
   upload: B2UploadCheck;
+  delivery: B2Delivery;
+  direct: B2DirectCheck;
 }
 
 export interface ContactNumber {

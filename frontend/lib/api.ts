@@ -186,8 +186,14 @@ export const api = {
     request<{ items: ContactEvent[]; stats: ContactStats }>(`/admin/contact-events?limit=${limit}`),
 
   // Admin storage diagnosis: which B2 variables are set, whether the signed
-  // host resolves, and what one test write to the bucket returns.
-  b2Check: () => request<B2StorageCheck>("/admin/storage/b2"),
+  // host resolves, how photos are served, and what one test write to the bucket
+  // returns.
+  b2Check: (origin?: string) =>
+    request<B2StorageCheck>(`/admin/storage/b2${origin ? `?origin=${encodeURIComponent(origin)}` : ""}`),
+
+  // Removes one photo this account uploaded (the storage check's probe photo).
+  deleteUpload: (publicId: string) =>
+    request<void>("/uploads", { method: "DELETE", body: JSON.stringify({ publicId }) }),
 
   // Reads a pasted advert into the Add-a-car fields (Gemini runs server-side).
   parseListing: (text: string) =>

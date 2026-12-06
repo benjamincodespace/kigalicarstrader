@@ -335,14 +335,17 @@ func (h *Handler) Media(c *gin.Context) {
 		utils.Fail(c, http.StatusNotFound, "not_found", "Image not found")
 		return
 	}
-	// With a public bucket configured the API only points the browser at the
+	// With a verified public bucket the API only points the browser at the
 	// object: a redirect is a few bytes of headers, while streaming the file
 	// would put every photo back on the API instance's bandwidth and CPU. Old
 	// listings saved before this stored /api/v1/media/... links, so keeping the
-	// route (as a redirect) also fixes every existing photo for free.
+	// route (as a redirect) also moves every existing photo for free. The
+	// redirect is temporary and short-lived on purpose: a public address that
+	// stops working must fall back to streaming here, and a cached permanent
+	// redirect would keep the broken address in the visitor's browser.
 	if h.Svc.B2.PublicEnabled() {
-		c.Header("Cache-Control", "public, max-age=31536000, s-maxage=31536000, immutable")
-		c.Redirect(http.StatusMovedPermanently, h.Svc.B2.PublicURL(key))
+		c.Header("Cache-Control", "public, max-age=300")
+		c.Redirect(http.StatusFound, h.Svc.B2.PublicURL(key))
 		return
 	}
 	body, size, err := h.Svc.B2.Open(c.Request.Context(), key)

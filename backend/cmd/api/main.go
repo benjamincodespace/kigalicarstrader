@@ -58,6 +58,16 @@ func main() {
 	if !storage.Enabled() {
 		log.Println("b2: storage credentials missing — image uploads will be unavailable")
 	}
+	// A published address that does not actually serve the bucket would turn
+	// every photo into a broken image, so it is proven with one probe write and
+	// read. Until then (and if it fails) photos stay on the API's media route.
+	if storage.ConfiguredPublic() {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			storage.VerifyPublic(ctx)
+		}()
+	}
 
 	// One photo may be 5 MiB over a mobile connection, so the upload route is
 	// allowed far longer than a JSON request.

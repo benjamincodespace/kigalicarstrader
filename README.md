@@ -188,12 +188,13 @@ trust only the proxies that actually sit in front once their ranges are fixed.
 
 ### Image uploads (Backblaze B2)
 
-Photos are uploaded through the API: the frontend asks for a slot with
+Photos start from a signature: the frontend asks for a slot with
 `POST /api/v1/uploads/signature` (which names the object key and checks the
-size), then posts the bytes to `POST /api/v1/uploads`, and the Go service writes
-them to B2 with its own key. The browser therefore never contacts the storage
-endpoint, so the bucket needs no CORS rule at all. Only the API needs these
-variables — the frontend and the Worker need none of them.
+size), then PUTs the bytes straight to the presigned B2 URL. When the bucket has
+no CORS rule for the site that PUT is blocked, and the same bytes are posted to
+`POST /api/v1/uploads` so the Go service writes them with its own key. Uploads
+therefore work either way; only the direct path keeps them off the API. Only the
+API needs these variables — the frontend and the Worker need none of them.
 
 ```env
 B2_KEY_ID=           # Application Key ID, not the master key ID
@@ -208,12 +209,25 @@ scoped to the one bucket. A wrong `B2_REGION` does not raise a clear error: the
 host `<bucket>.s3.<region>.backblazeb2.com` never answers, and the upload fails
 with a storage error while the rest of the API looks healthy.
 
-Uploaded photos are served by the API at `GET /api/v1/media/<key>`, which
-streams the object with the API's own credentials and caches it for a year. The
-stored image address is that relative path, so a private bucket needs no public
-setting, no CDN and no read permission for visitors: an upload cannot succeed
-and then show a broken image. `B2_PUBLIC_URL` is unused by this path; it still
-sets the address in the presigned-upload response described below.
+Without `B2_PUBLIC_URL`, uploaded photos are served by the API at
+`GET /api/v1/media/<key>`, which streams the object with the API's own
+credentials and caches it for a year. The stored image address is that relative
+path, so a private bucket needs no public setting, no CDN and no read permission
+for visitors. The cost is bandwidth: every photo view leaves through the API.
+
+With `B2_PUBLIC_URL` set (a public bucket, or a CDN in front of it), new links
+point at that address and `/api/v1/media/<key>` answers with a redirect instead
+of the bytes, so listings saved earlier move off the API for free too.
+
+The address is never trusted blindly: at boot, and on every run of the admin
+storage check, the API writes a probe photo, reads it back through that address
+without credentials, and only then serves photos from it. If the read fails — a
+private bucket, or a URL missing its bucket path — every photo stays on
+`/api/v1/media/<key>` and the site keeps working, so a wrong setting cannot turn
+uploads into broken images; the boot log and the storage check report what the
+address answered. Both Backblaze download forms are completed for you:
+`https://fNNN.backblazeb2.com` gains `/file/<bucket>`, and
+`https://s3.<region>.backblazeb2.com` gains `/<bucket>`.
 
 The signature response still carries a presigned PUT URL, which is only needed
 by a client that uploads straight to B2 instead of posting to `/uploads`. Such a
@@ -265,6 +279,15 @@ origin and `access-control-allow-methods` containing `PUT`. When it does and the
 browser still fails, the rule is not the problem: check `B2_REGION` against the
 bucket's real region and the key's capabilities, which the admin storage check
 reports from the server side.
+
+The admin storage check (`/admin/storage`) answers both cost questions in one
+place. It says whether photos are served straight from the bucket or streamed by
+the API, by reading a probe photo back through `B2_PUBLIC_URL` without
+credentials; it sends the same preflight as above for the site's own origin; and
+its browser test PUTs a tiny photo from your phone or desktop to the signed B2
+URL, then loads the address a visitor would get. A direct upload that fails there
+is not an error in the form: the upload falls back to the API relay, which still
+works but carries the photo's bytes through Render.
 
 After rotating a key, update both `B2_KEY_ID` and `B2_APPLICATION_KEY` on the
 API and restart it; the boot log prints

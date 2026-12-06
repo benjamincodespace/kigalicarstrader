@@ -23,6 +23,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -41,6 +42,12 @@ type Service struct {
 	scheme     string
 	endpoint   string
 	client     *http.Client
+	// publicOK is set only after the public address has actually served a
+	// probe photo (at boot, or from the admin storage check). A configured
+	// address that has not proven itself must not be handed to visitors: a
+	// public URL in front of a private bucket, or one missing its bucket path,
+	// makes every photo a broken image, while the media route still works.
+	publicOK atomic.Bool
 }
 
 // New builds the client. publicBase is the address visitors load images from
@@ -54,7 +61,7 @@ func New(keyID, appKey, bucket, region, publicBase string) *Service {
 		appKey:     strings.TrimSpace(appKey),
 		bucket:     bucket,
 		region:     region,
-		publicBase: strings.TrimRight(strings.TrimSpace(publicBase), "/"),
+		publicBase: normalizePublicBase(publicBase, bucket),
 		scheme:     "https",
 		endpoint:   bucket + ".s3." + region + ".backblazeb2.com",
 		client:     &http.Client{Timeout: 20 * time.Second},
@@ -67,12 +74,75 @@ func (s *Service) Enabled() bool {
 	return s != nil && s.keyID != "" && s.appKey != "" && s.bucket != "" && s.region != ""
 }
 
+// ConfiguredPublic reports whether a public address was configured, before it
+// has been proven to serve the bucket.
+func (s *Service) ConfiguredPublic() bool {
+	return s != nil && s.publicBase != ""
+}
+
 // PublicEnabled reports whether visitors may load objects straight from the
 // bucket (or the CDN in front of it). It is true only when a public address is
-// configured: without one the bucket stays private and the API has to stream
-// the bytes itself.
+// configured and has served a probe photo: an unproven address keeps every
+// photo on the media route, which still works, instead of showing a broken
+// image wherever the address is wrong or the bucket is private.
 func (s *Service) PublicEnabled() bool {
-	return s != nil && s.publicBase != ""
+	return s.ConfiguredPublic() && s.publicOK.Load()
+}
+
+// setPublicVerified records the result of the probe photo read. The admin
+// storage check calls it on every run, so fixing the address on the API host
+// and re-running the check applies the change without a restart, and a broken
+// address falls back to the API immediately.
+func (s *Service) setPublicVerified(ok bool) {
+	if s != nil {
+		s.publicOK.Store(ok)
+	}
+}
+
+// normalizePublicBase fills in the bucket path for the two Backblaze download
+// hosts people paste by hand: the friendly host answers only under
+// "/file/<bucket>" and the S3 host only under "/<bucket>". A URL missing that
+// path 404s every photo, which looks exactly like a broken upload. A custom
+// domain, or a URL that already has a path, is left alone.
+func normalizePublicBase(raw, bucket string) string {
+	base := strings.TrimRight(strings.TrimSpace(raw), "/")
+	if base == "" || bucket == "" {
+		return base
+	}
+	parsed, err := url.Parse(base)
+	if err != nil || parsed.Host == "" {
+		return base
+	}
+	if parsed.Path != "" && parsed.Path != "/" {
+		return base
+	}
+	host := strings.ToLower(parsed.Hostname())
+	if !strings.HasSuffix(host, ".backblazeb2.com") {
+		return base
+	}
+	label := strings.TrimSuffix(host, ".backblazeb2.com")
+	switch {
+	case strings.HasPrefix(label, "s3."):
+		return base + "/" + bucket
+	case isDownloadHost(label):
+		return base + "/file/" + bucket
+	}
+	// Virtual-hosted form (https://<bucket>.s3.<region>.backblazeb2.com) needs
+	// nothing added: the bucket is already in the host.
+	return base
+}
+
+// isDownloadHost matches Backblaze's friendly hosts, f001 … f999.
+func isDownloadHost(label string) bool {
+	if len(label) < 2 || label[0] != 'f' {
+		return false
+	}
+	for _, r := range label[1:] {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 // Upload is handed to the browser, which PUTs the file to B2 directly. Headers
