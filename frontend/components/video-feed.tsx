@@ -197,13 +197,15 @@ export function VideoFeed() {
                 // Instagram draws a 54px header (avatar and logo) above the
                 // media and a "View more on Instagram" footer below it, and it
                 // fits a 9:16 reel inside a 4:5 box with bars on either side.
-                // So the window is the reel's own 9:16: the player is made 142%
-                // wide (a 4:5 embed for this window's height), shifted up by the
-                // 54px header and clipped at the sides. What is left on screen is
-                // the reel alone — no header, no footer, no bars, no edge of the
-                // clip cut off (measured: header 0–54, media 54–(54+window),
-                // footer 13px below the media).
-                <div className="relative aspect-[9/16] h-[min(100%,177.78vw)] shrink-0 overflow-hidden bg-black md:rounded-2xl md:ring-1 md:ring-white/10">
+                // The player is shifted up by that 54px header and sized from
+                // the window height (a 4:5 embed for that height), so the header,
+                // the footer and the side bars all fall outside the window.
+                //
+                // Phones fill the screen: a 9:16 clip cannot fill a 2:1 screen
+                // without giving something up, so the height is kept whole and
+                // about 9% is cropped from each side. From md up the window is
+                // the reel's own 9:16, so nothing of the clip is cut.
+                <div className="relative h-full w-screen shrink-0 overflow-hidden bg-black md:aspect-[9/16] md:h-[min(100%,177.78vw)] md:w-auto md:rounded-2xl md:ring-1 md:ring-white/10">
                   {video.playbackUrl ? (
                     // A direct video file the browser can play itself, so it
                     // auto-plays muted and advances to the next clip on end.
@@ -223,7 +225,7 @@ export function VideoFeed() {
                       scrolling="no"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                       allowFullScreen
-                      className="absolute -top-[54px] left-1/2 h-[calc(100%+54px)] w-[142.22%] -translate-x-1/2 border-0"
+                      className="absolute -top-[54px] left-1/2 h-[calc(100%+54px)] w-[80dvh] -translate-x-1/2 border-0 md:w-[142.22%]"
                     />
                   )}
                 </div>
