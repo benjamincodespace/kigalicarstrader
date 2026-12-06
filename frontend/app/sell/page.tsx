@@ -272,13 +272,13 @@ export default function SellPage() {
             rows={6}
             maxLength={4000}
             placeholder={"❌❌❌ Prius shya !!!❌❌❌\nBrand : Toyota Prius\nYear : 2011\nFuel : Hybrid\nTransmission : Automatic\nPrice: 10,5M"}
-            className="mt-2 h-[132px] w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug text-ink caret-ink outline-none placeholder:text-ink/35 md:h-auto md:min-h-[132px] md:flex-1 md:py-2.5"
+            className="mt-2 h-[132px] w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug text-ink caret-ink outline-none placeholder:text-ink/35 md:h-auto md:min-h-[132px] md:max-h-[240px] md:flex-1 md:py-2.5"
           />
           <button
             type="button"
             onClick={() => void autoFill()}
             disabled={aiBusy || aiText.trim().length < 8}
-            className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#1a73e8] text-[11.5px] font-bold text-white disabled:opacity-50"
+            className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#1a73e8] text-[11.5px] font-bold text-white disabled:opacity-50 md:mt-auto"
           >
             {aiBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
             {aiBusy ? "Reading the advert…" : "Fill the form with AI"}
