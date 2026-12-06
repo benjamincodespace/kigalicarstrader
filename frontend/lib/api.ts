@@ -40,6 +40,24 @@ export class ApiError extends Error {
   }
 }
 
+/** True when the API answered 401: the request needs a session that expired. */
+export function isSessionExpired(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 401;
+}
+
+/**
+ * The message for a failed image upload. The upload signature sits behind the
+ * session, so a 401 there means the sign-in expired, not that the photo was
+ * refused; "the photo could not be uploaded" sends people to retry a photo
+ * that was never the problem.
+ */
+export function uploadErrorMessage(err: unknown, fallback: string): string {
+  if (isSessionExpired(err)) {
+    return "Your session expired before the photo could be uploaded.";
+  }
+  return err instanceof ApiError ? err.message : fallback;
+}
+
 interface Envelope<T> {
   success: boolean;
   data: T;

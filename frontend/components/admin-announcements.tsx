@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ImagePlus, Loader2, Lock, Megaphone, Trash2, X } from "lucide-react";
-import { api, ApiError, prepareImage, uploadImage } from "@/lib/api";
+import { SessionExpiredLink } from "@/components/session-expired-link";
+import { api, ApiError, isSessionExpired, prepareImage, uploadErrorMessage, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/format";
 import type { Announcement } from "@/lib/types";
@@ -24,6 +25,7 @@ export function AdminAnnouncements() {
   const [uploading, setUploading] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState("");
+  const [signInNeeded, setSignInNeeded] = useState(false);
   const [removing, setRemoving] = useState("");
   const [confirming, setConfirming] = useState("");
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -50,6 +52,7 @@ export function AdminAnnouncements() {
     if (!file || uploading) return;
     setUploading(true);
     setError("");
+    setSignInNeeded(false);
     try {
       const smaller = await prepareImage(file);
       const { data: params } = await api.uploadSignature(
@@ -59,7 +62,8 @@ export function AdminAnnouncements() {
       );
       setImage(await uploadImage(smaller, params));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "The photo could not be uploaded. Please try again.");
+      setError(uploadErrorMessage(err, "The photo could not be uploaded. Please try again."));
+      setSignInNeeded(isSessionExpired(err));
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -188,7 +192,8 @@ export function AdminAnnouncements() {
 
           {error && (
             <p role="alert" className="mt-2 text-[10.5px] font-medium text-red-600">
-              {error}
+              {error}{" "}
+              {signInNeeded && <SessionExpiredLink next="/admin/announcements" />}
             </p>
           )}
         </section>

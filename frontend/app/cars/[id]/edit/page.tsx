@@ -13,7 +13,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { GlassSelect } from "@/components/glass-select";
-import { api, ApiError, prepareImage, uploadImage } from "@/lib/api";
+import { SessionExpiredLink } from "@/components/session-expired-link";
+import { api, ApiError, isSessionExpired, prepareImage, uploadErrorMessage, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCurrency } from "@/lib/currency";
 import { carName } from "@/lib/format";
@@ -38,6 +39,7 @@ export default function EditVehiclePage() {
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [signInNeeded, setSignInNeeded] = useState(false);
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState({
     make: "",
@@ -96,6 +98,7 @@ export default function EditVehiclePage() {
     if (!files.length) return;
     setUploading(true);
     setError("");
+    setSignInNeeded(false);
     try {
       for (const file of files.slice(0, 20 - images.length)) {
         // Shrink the photo in the browser first, so a phone upload is quick.
@@ -109,7 +112,8 @@ export default function EditVehiclePage() {
         setImages((prev) => (prev.length >= 20 ? prev : [...prev, uploaded]));
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Image upload failed. Please try again.");
+      setError(uploadErrorMessage(err, "Image upload failed. Please try again."));
+      setSignInNeeded(isSessionExpired(err));
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -365,7 +369,8 @@ export default function EditVehiclePage() {
 
           {error && (
             <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-[10.5px] font-medium text-red-600">
-              {error}
+              {error}{" "}
+              {signInNeeded && <SessionExpiredLink next={`/cars/${id}/edit`} />}
             </p>
           )}
           {notice && <p className="mt-3 text-[10.5px] font-medium text-green-700">{notice}</p>}

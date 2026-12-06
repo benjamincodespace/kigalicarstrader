@@ -19,7 +19,8 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { GlassSelect } from "@/components/glass-select";
-import { api, ApiError, prepareImage, uploadImage } from "@/lib/api";
+import { SessionExpiredLink } from "@/components/session-expired-link";
+import { api, ApiError, isSessionExpired, prepareImage, uploadErrorMessage, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCurrency } from "@/lib/currency";
 import { displayPhone, useSiteSettings } from "@/lib/site-settings";
@@ -62,6 +63,7 @@ export default function SellPage() {
   const [images, setImages] = useState<VehicleImage[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [uploadSignInNeeded, setUploadSignInNeeded] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [aiText, setAiText] = useState("");
@@ -85,6 +87,7 @@ export default function SellPage() {
     const files = Array.from(e.target.files ?? []);
     if (!files.length) return;
     setUploadError("");
+    setUploadSignInNeeded(false);
     setUploading(true);
     try {
       for (const file of files.slice(0, 20 - images.length)) {
@@ -99,11 +102,8 @@ export default function SellPage() {
         setImages((prev) => (prev.length >= 20 ? prev : [...prev, uploaded]));
       }
     } catch (err) {
-      setUploadError(
-        err instanceof ApiError
-          ? err.message
-          : "Image upload failed. Please try again.",
-      );
+      setUploadError(uploadErrorMessage(err, "Image upload failed. Please try again."));
+      setUploadSignInNeeded(isSessionExpired(err));
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -333,7 +333,12 @@ export default function SellPage() {
             </div>
           )}
 
-          {uploadError && <p className="mt-2 text-center text-[10.5px] font-medium text-red-600">{uploadError}</p>}
+          {uploadError && (
+            <p className="mt-2 text-center text-[10.5px] font-medium text-red-600">
+              {uploadError}{" "}
+              {uploadSignInNeeded && <SessionExpiredLink next="/sell" />}
+            </p>
+          )}
 
           {/* Step 2: Car Details */}
           <div className="mt-5 flex items-center gap-2">

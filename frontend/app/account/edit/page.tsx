@@ -20,7 +20,8 @@ import {
   User,
   Users,
 } from "lucide-react";
-import { api, ApiError, prepareImage, uploadImage } from "@/lib/api";
+import { SessionExpiredLink } from "@/components/session-expired-link";
+import { api, ApiError, isSessionExpired, prepareImage, uploadErrorMessage, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCurrency, CURRENCIES, type CurrencyCode } from "@/lib/currency";
 import { useI18n } from "@/lib/i18n";
@@ -36,6 +37,7 @@ export default function EditProfilePage() {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   	const [error, setError] = useState("");
+  	const [signInNeeded, setSignInNeeded] = useState(false);
 	const [saved, setSaved] = useState(false);
 	const [prefs, setPrefs] = useState<NotificationPreferences | null>(null);
 	const [prefsBusy, setPrefsBusy] = useState(false);
@@ -96,6 +98,7 @@ export default function EditProfilePage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setError("");
+    setSignInNeeded(false);
     setUploading(true);
     try {
       const photo = await prepareImage(file);
@@ -107,7 +110,8 @@ export default function EditProfilePage() {
       const uploaded = await uploadImage(photo, params);
       setAvatar(uploaded);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not upload the photo");
+      setError(uploadErrorMessage(err, "Could not upload the photo"));
+      setSignInNeeded(isSessionExpired(err));
     } finally {
       setUploading(false);
     }
@@ -116,6 +120,7 @@ export default function EditProfilePage() {
   async function save() {
     setBusy(true);
     setError("");
+    setSignInNeeded(false);
     setSaved(false);
     try {
       await api.updateMe({
@@ -261,7 +266,12 @@ export default function EditProfilePage() {
             />
           </div>
 
-          {error && <p className="mt-3 text-center text-[10.5px] font-medium text-red-600">{error}</p>}
+          {error && (
+            <p className="mt-3 text-center text-[10.5px] font-medium text-red-600">
+              {error}{" "}
+              {signInNeeded && <SessionExpiredLink next="/account/edit" />}
+            </p>
+          )}
           {saved && <p className="mt-3 text-center text-[10.5px] font-medium text-green-600">Saved</p>}
 
           <button

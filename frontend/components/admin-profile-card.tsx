@@ -2,7 +2,8 @@
 
 import { type ChangeEvent, useState } from "react";
 import { Camera, Loader2 } from "lucide-react";
-import { api, ApiError, prepareImage, uploadImage } from "@/lib/api";
+import { SessionExpiredLink } from "@/components/session-expired-link";
+import { api, isSessionExpired, prepareImage, uploadErrorMessage, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 /**
@@ -13,6 +14,7 @@ export function AdminProfileCard() {
   const { user, loading, refresh } = useAuth();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [signInNeeded, setSignInNeeded] = useState(false);
 
   const initial = (user?.name ?? "").trim().charAt(0).toUpperCase() || "A";
 
@@ -22,6 +24,7 @@ export function AdminProfileCard() {
     event.target.value = "";
     if (!file) return;
     setError("");
+    setSignInNeeded(false);
     setUploading(true);
     try {
       const photo = await prepareImage(file);
@@ -34,7 +37,8 @@ export function AdminProfileCard() {
       await api.updateMe({ avatarUrl: uploaded.url, avatarPublicId: uploaded.publicId });
       await refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not change the photo. Please try again.");
+      setError(uploadErrorMessage(err, "Could not change the photo. Please try again."));
+      setSignInNeeded(isSessionExpired(err));
     } finally {
       setUploading(false);
     }
@@ -75,7 +79,8 @@ export function AdminProfileCard() {
       </p>
       {error && (
         <p role="alert" className="mt-1.5 max-w-[280px] text-[10.5px] font-medium text-red-300">
-          {error}
+          {error}{" "}
+          {signInNeeded && <SessionExpiredLink next="/admin" className="font-bold underline underline-offset-2" />}
         </p>
       )}
     </div>
