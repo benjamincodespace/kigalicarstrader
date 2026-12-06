@@ -78,7 +78,7 @@ func Load() (*Config, error) {
 		Port:                env("PORT", "8080"),
 		MongoURI:            strings.TrimSpace(os.Getenv("MONGODB_URI")),
 		MongoDatabase:       env("MONGODB_DATABASE", "kigalicarstrader"),
-		MongoMaxPool:        uint64(envInt("MONGO_MAX_POOL_SIZE", 200)),
+		MongoMaxPool:        uint64(envInt("MONGO_MAX_POOL_SIZE", 25)),
 		RequestTimeout:      envDuration("REQUEST_TIMEOUT_SECONDS", 20*time.Second),
 		RateLimitPerMin:     envInt("RATE_LIMIT_PER_MINUTE", 600),
 		JWTSecret:           strings.TrimSpace(os.Getenv("JWT_SECRET")),

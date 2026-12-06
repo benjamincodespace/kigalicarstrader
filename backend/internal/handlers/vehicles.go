@@ -232,7 +232,9 @@ func (h *Handler) UploadSignature(c *gin.Context) {
 		"method":         upload.Method,
 		"headers":        upload.Headers,
 		"key":            upload.Key,
-		"publicUrl":      upload.PublicURL,
+		// The bucket's own address when one is configured; otherwise the media
+		// route, which is also what older saved photos already point at.
+		"publicUrl":      h.mediaURL(key),
 		"maxBytes":       h.Cfg.MaxUploadBytes,
 		"allowedFormats": []string{"jpg", "jpeg", "png", "webp"},
 	})
@@ -296,23 +298,34 @@ func (h *Handler) UploadImage(c *gin.Context) {
 	}
 	utils.Created(c, gin.H{
 		"key":       key,
-		"publicUrl": MediaPath(key),
+		"publicUrl": h.mediaURL(key),
 		"maxBytes":  max,
 	})
 }
 
-// MediaPath is the address a stored key is served from. The API streams the
-// bytes instead of pointing the browser at the bucket, which is why a private
-// bucket needs no public setting and no CORS rule. The path is relative so it
-// follows whatever origin the site is loaded from (production, a preview
-// deployment, or localhost through the Next.js proxy).
+// MediaPath is the address a stored key is served from when no public bucket
+// address is configured: the API streams the bytes itself, which is why a
+// private bucket needs no public setting and no CORS rule. The path is relative
+// so it follows whatever origin the site is loaded from.
 func MediaPath(key string) string {
 	return "/api/v1/media/" + strings.TrimPrefix(strings.TrimSpace(key), "/")
 }
 
-// Media streams one stored photo to a visitor. The key must be one the upload
-// route can create, and the object's bytes are read with the API's own
-// credentials: nothing in the bucket is public.
+// mediaURL is the address a stored key is served from. With a public bucket (or
+// a CDN in front of it) configured, that is the bucket itself, so photos never
+// touch the API's bandwidth. Without one it falls back to the media route.
+func (h *Handler) mediaURL(key string) string {
+	if h.Svc.B2.PublicEnabled() {
+		return h.Svc.B2.PublicURL(key)
+	}
+	return MediaPath(key)
+}
+
+// Media serves one stored photo. With a public bucket configured it only
+// redirects, so the bytes come from the bucket or the CDN; on a private bucket
+// it streams the object with the API's own credentials, which is why no read
+// permission is ever granted to the public. The key must be one the upload
+// route can create.
 func (h *Handler) Media(c *gin.Context) {
 	key := strings.TrimPrefix(strings.TrimSpace(c.Param("key")), "/")
 	contentType, ok := b2.ContentType(path.Ext(key))
@@ -320,6 +333,16 @@ func (h *Handler) Media(c *gin.Context) {
 		!strings.HasPrefix(key, "avatars/") &&
 		!strings.HasPrefix(key, "announcements/")) {
 		utils.Fail(c, http.StatusNotFound, "not_found", "Image not found")
+		return
+	}
+	// With a public bucket configured the API only points the browser at the
+	// object: a redirect is a few bytes of headers, while streaming the file
+	// would put every photo back on the API instance's bandwidth and CPU. Old
+	// listings saved before this stored /api/v1/media/... links, so keeping the
+	// route (as a redirect) also fixes every existing photo for free.
+	if h.Svc.B2.PublicEnabled() {
+		c.Header("Cache-Control", "public, max-age=31536000, s-maxage=31536000, immutable")
+		c.Redirect(http.StatusMovedPermanently, h.Svc.B2.PublicURL(key))
 		return
 	}
 	body, size, err := h.Svc.B2.Open(c.Request.Context(), key)

@@ -31,10 +31,13 @@ Copy `.env.example` to `.env`:
 | `PORT` | API port (default 8080) |
 | `MONGODB_URI` | MongoDB Atlas connection string |
 | `MONGODB_DATABASE` | Database name |
+| `MONGO_MAX_POOL_SIZE` | Concurrent DB connections (default 25; keep it small on a 512 MB instance) |
 | `JWT_SECRET` | 32+ char signing secret |
 | `JWT_TTL_HOURS` | Session lifetime |
 | `WS_TICKET_TTL_SECONDS` | Lifetime of the WebSocket ticket |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | image storage |
+| `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET`, `B2_REGION` | B2 uploads and deletes |
+| `B2_PUBLIC_URL` | Public URL or CDN that serves photos; set it so image bytes skip the API |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | legacy image storage |
 | `FRONTEND_URL` | comma-separated allowed browser origins |
 
 ## Run

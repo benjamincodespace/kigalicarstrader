@@ -9,12 +9,14 @@ import (
 )
 
 // Connect opens a pooled MongoDB client and verifies the deployment answers.
-// maxPool is the ceiling on concurrent database connections: the driver default
-// of 100 is smaller than the number of requests a busy API has in flight, so
-// the surplus would queue behind the pool and time out.
+// maxPool is the ceiling on concurrent database connections. It is sized for a
+// small API instance and a free Atlas cluster: every open connection costs
+// memory on both sides, and a single 512 MB instance cannot use 200 of them. A
+// free cluster also has a hard connection limit, so a small pool that queues a
+// little is far cheaper than one that gets refused.
 func Connect(ctx context.Context, uri, database string, maxPool uint64) (*mongo.Database, func(context.Context) error, error) {
 	if maxPool == 0 {
-		maxPool = 200
+		maxPool = 25
 	}
 	opts := options.Client().
 		ApplyURI(uri).
@@ -22,8 +24,10 @@ func Connect(ctx context.Context, uri, database string, maxPool uint64) (*mongo.
 		SetConnectTimeout(10 * time.Second).
 		SetRetryWrites(true).
 		SetMaxPoolSize(maxPool).
-		SetMinPoolSize(10).
-		SetMaxConnecting(20).
+		// Two warm connections keep the first request fast without holding a
+		// dozen idle sockets (and their memory) for a low-traffic site.
+		SetMinPoolSize(2).
+		SetMaxConnecting(4).
 		SetMaxConnIdleTime(5 * time.Minute)
 
 	client, err := mongo.Connect(ctx, opts)

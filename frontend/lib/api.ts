@@ -316,9 +316,13 @@ export async function prepareImage(file: File, maxBytes = 10 * 1024 * 1024): Pro
 }
 
 /**
- * Uploads one image through the API, which writes it to B2 with its own
- * credentials for the key the signature named. The browser never contacts the
- * storage endpoint, so a bucket CORS rule can no longer block an upload.
+ * Uploads one image straight to B2 with the presigned PUT the API returned, so
+ * the photo bytes (and the memory they need) never pass through the API.
+ *
+ * A bucket that has no CORS rule for this site refuses the browser's PUT, and
+ * the browser deliberately hides the reason, so any failure here falls back to
+ * the API relay: the same key, written by the API with its own credentials.
+ * That keeps uploads working until the bucket rule exists.
  */
 export async function uploadImage(file: File, params: UploadParams): Promise<{ url: string; publicId: string }> {
   if (file.size > params.maxBytes) {
@@ -328,6 +332,18 @@ export async function uploadImage(file: File, params: UploadParams): Promise<{ u
   const contentType = IMAGE_TYPES[extension];
   if (!contentType || !params.allowedFormats.includes(extension)) {
     throw new ApiError(400, "invalid_type", `Only ${params.allowedFormats.join(", ").toUpperCase()} images are allowed`);
+  }
+  try {
+    const direct = await fetch(params.uploadUrl, {
+      method: params.method,
+      headers: params.headers,
+      body: file,
+    });
+    if (!direct.ok) throw new Error(`direct upload failed with ${direct.status}`);
+    return { url: params.publicUrl || `/api/v1/media/${params.key}`, publicId: params.key };
+  } catch {
+    // No usable direct upload (usually a missing CORS rule): relay through the
+    // API for the key the signature already named.
   }
   try {
     const { data } = await request<{ key: string; publicUrl: string }>(

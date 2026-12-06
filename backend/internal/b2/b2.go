@@ -1,9 +1,11 @@
 // Package b2 talks to a Backblaze B2 bucket through its S3-compatible API.
 //
-// Listing photos are relayed through the API: the browser names an upload slot,
-// the API stores the bytes with its own key, so the bucket needs no CORS rule
-// and the application key never leaves the server. The same credentials delete
-// objects when a listing is removed.
+// The browser uploads straight to the bucket with a presigned PUT, and visitors
+// load the stored objects from the bucket's public URL or the CDN in front of
+// it, so neither the upload nor the download bytes pass through the API. Put
+// and Open back the relayed fallback used when no public address is configured
+// (and by the storage diagnostic). The same credentials delete objects when a
+// listing is removed.
 package b2
 
 import (
@@ -63,6 +65,14 @@ func New(keyID, appKey, bucket, region, publicBase string) *Service {
 // as fatal as a missing key: without them the endpoint cannot be built.
 func (s *Service) Enabled() bool {
 	return s != nil && s.keyID != "" && s.appKey != "" && s.bucket != "" && s.region != ""
+}
+
+// PublicEnabled reports whether visitors may load objects straight from the
+// bucket (or the CDN in front of it). It is true only when a public address is
+// configured: without one the bucket stays private and the API has to stream
+// the bytes itself.
+func (s *Service) PublicEnabled() bool {
+	return s != nil && s.publicBase != ""
 }
 
 // Upload is handed to the browser, which PUTs the file to B2 directly. Headers
@@ -236,10 +246,10 @@ func (s *Service) PresignPut(key, contentType string, contentLength, maxBytes in
 }
 
 // Put stores one object with the deployment's own credentials. It backs the
-// relayed upload route: the bytes travel browser -> API -> bucket, so the
-// bucket needs no CORS rule and the browser never contacts the storage
-// endpoint. Content-Type is not part of the signature here, so it can be set
-// for the stored object without a second signing pass.
+// relayed upload route, which is the fallback when the bucket has no CORS rule
+// for the site yet: the bytes travel browser -> API -> bucket. Content-Type is
+// not part of the signature here, so it can be set for the stored object
+// without a second signing pass.
 func (s *Service) Put(ctx context.Context, key, contentType string, data []byte) error {
 	if !s.Enabled() {
 		return errors.New("b2 is not configured")
