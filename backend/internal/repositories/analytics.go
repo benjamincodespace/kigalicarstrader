@@ -83,46 +83,53 @@ func (s *Store) SellerOverview(ctx context.Context, sellerID primitive.ObjectID,
 		stats.SuccessRate = float64(stats.CarsSold) / float64(stats.Vehicles) * 100
 	}
 
-	// Contact events join through the seller's vehicles.
-	contactPipeline := bson.A{
-		bson.M{"$lookup": bson.M{"from": "vehicles", "localField": "vehicleId", "foreignField": "_id", "as": "v"}},
-		bson.M{"$unwind": "$v"},
-		bson.M{"$match": bson.M{"v.sellerId": sellerID}},
-		bson.M{"$count": "n"},
-	}
-	cCur, err := s.contacts().Aggregate(ctx, contactPipeline)
-	if err == nil {
-		var contactRows []struct {
-			N int64 `bson:"n"`
-		}
-		_ = cCur.All(ctx, &contactRows)
-		cCur.Close(ctx)
-		if len(contactRows) > 0 {
-			stats.Contacts = contactRows[0].N
-		}
-	}
-
-	since := time.Now().UTC().AddDate(0, 0, -days)
-	trendPipeline := bson.A{
-		bson.M{"$lookup": bson.M{"from": "vehicles", "localField": "vehicleId", "foreignField": "_id", "as": "v"}},
-		bson.M{"$unwind": "$v"},
-		bson.M{"$match": bson.M{"v.sellerId": sellerID, "createdAt": bson.M{"$gte": since}}},
-		bson.M{"$group": bson.M{
-			"_id":   bson.M{"$dateToString": bson.M{"format": "%Y-%m-%d", "date": "$createdAt"}},
-			"count": bson.M{"$sum": 1},
-		}},
-		bson.M{"$sort": bson.M{"_id": 1}},
-	}
-	tCur, err := s.views().Aggregate(ctx, trendPipeline)
+	// Contact counts and the views trend used to $lookup every view and contact
+	// document in the database and only then filter by seller, which walks whole
+	// collections on every dashboard load. Reading the seller's own listing ids
+	// first (one indexed query) lets both counts use the vehicleId index, so the
+	// work is proportional to this seller's cars instead of the whole site.
+	idCur, err := s.vehicles().Find(ctx, bson.M{"sellerId": sellerID}, options.Find().SetProjection(bson.M{"_id": 1}))
 	if err != nil {
 		return stats, nil, nil, err
 	}
-	trend := make([]TrendPoint, 0, 16)
-	if err := tCur.All(ctx, &trend); err != nil {
-		tCur.Close(ctx)
+	var owned []struct {
+		ID primitive.ObjectID `bson:"_id"`
+	}
+	if err := idCur.All(ctx, &owned); err != nil {
+		idCur.Close(ctx)
 		return stats, nil, nil, err
 	}
-	tCur.Close(ctx)
+	idCur.Close(ctx)
+	ids := make([]primitive.ObjectID, 0, len(owned))
+	for _, row := range owned {
+		ids = append(ids, row.ID)
+	}
+
+	if n, err := s.contacts().CountDocuments(ctx, bson.M{"vehicleId": bson.M{"$in": ids}}); err == nil {
+		stats.Contacts = n
+	}
+
+	trend := make([]TrendPoint, 0, 16)
+	if len(ids) > 0 {
+		since := time.Now().UTC().AddDate(0, 0, -days)
+		trendPipeline := bson.A{
+			bson.M{"$match": bson.M{"vehicleId": bson.M{"$in": ids}, "createdAt": bson.M{"$gte": since}}},
+			bson.M{"$group": bson.M{
+				"_id":   bson.M{"$dateToString": bson.M{"format": "%Y-%m-%d", "date": "$createdAt"}},
+				"count": bson.M{"$sum": 1},
+			}},
+			bson.M{"$sort": bson.M{"_id": 1}},
+		}
+		tCur, err := s.views().Aggregate(ctx, trendPipeline)
+		if err != nil {
+			return stats, nil, nil, err
+		}
+		if err := tCur.All(ctx, &trend); err != nil {
+			tCur.Close(ctx)
+			return stats, nil, nil, err
+		}
+		tCur.Close(ctx)
+	}
 	topOpts := options.Find().SetSort(bson.M{"views": -1}).SetLimit(1)
 	topCur, err := s.vehicles().Find(ctx, bson.M{"sellerId": sellerID}, topOpts)
 	if err != nil {
