@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Megaphone, X } from "lucide-react";
+import { X } from "lucide-react";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import type { Announcement } from "@/lib/types";
@@ -146,12 +146,7 @@ export function AnnouncementFeed() {
 
   return (
     <section aria-label="Announcements" className="mt-5 md:mt-8">
-      <div className="flex items-center gap-2 px-4 text-white md:px-10 lg:pl-px lg:pr-12">
-        <Megaphone className="size-4 shrink-0" strokeWidth={2.2} />
-        <h2 className="text-[13px] font-extrabold uppercase tracking-[0.14em] md:text-[14px]">Announcements</h2>
-      </div>
-
-      <div className="mt-2.5 grid gap-3 px-4 md:grid-cols-2 md:items-start md:gap-4 md:px-10 lg:pl-px lg:pr-12">
+      <div className="grid gap-3 px-4 md:grid-cols-2 md:items-start md:gap-4 md:px-10 lg:pl-px lg:pr-12">
         {shown.map((item) => (
           <AnnouncementCard key={item.id} item={item} onDismiss={dismiss} />
         ))}
