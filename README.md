@@ -110,11 +110,6 @@ ADMIN_SUPER_KEY=
 # Gemini key for the Add-a-car AI auto-fill (server-side only; empty disables it)
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.5-flash-lite
-# Vercel monitoring for /admin/vercel-monitor (server-side only; empty disables it).
-# A personal account uses the token + project id only; VERCEL_TEAM_ID stays empty.
-VERCEL_API_TOKEN=
-VERCEL_PROJECT_ID=
-VERCEL_TEAM_ID=
 # Backblaze B2 (server-side only) serves new listing photos and avatars.
 B2_KEY_ID=
 B2_APPLICATION_KEY=

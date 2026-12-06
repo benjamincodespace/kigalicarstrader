@@ -254,9 +254,9 @@ export default function SellPage() {
       </section>
 
       <div className="px-4 pt-2 md:w-full md:px-6 md:pt-5 lg:px-10 xl:px-14">
-        <div className="md:grid md:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] md:items-start md:gap-5 lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:gap-6">
+        <div className="md:grid md:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] md:items-stretch md:gap-5 lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:gap-6">
         {/* Paste the advert: the API asks Gemini for the fields. */}
-        <div className="-mx-4 border-y border-[#1a73e8]/25 bg-[linear-gradient(135deg,#eef5ff_0%,#ffffff_65%)] px-4 py-3 text-ink md:sticky md:top-6 md:mx-0 md:rounded-2xl md:border md:px-3 md:py-3">
+        <div className="-mx-4 border-y border-[#1a73e8]/25 bg-[linear-gradient(135deg,#eef5ff_0%,#ffffff_65%)] px-4 py-3 text-ink md:mx-0 md:flex md:h-full md:flex-col md:rounded-2xl md:border md:px-3 md:py-3">
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-[#1a73e8]" />
             <div>
@@ -272,7 +272,7 @@ export default function SellPage() {
             rows={6}
             maxLength={4000}
             placeholder={"❌❌❌ Prius shya !!!❌❌❌\nBrand : Toyota Prius\nYear : 2011\nFuel : Hybrid\nTransmission : Automatic\nPrice: 10,5M"}
-            className="mt-2 h-[132px] w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug text-ink caret-ink outline-none placeholder:text-ink/35 md:h-10 md:py-2.5"
+            className="mt-2 h-[132px] w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug text-ink caret-ink outline-none placeholder:text-ink/35 md:h-auto md:min-h-[132px] md:flex-1 md:py-2.5"
           />
           <button
             type="button"

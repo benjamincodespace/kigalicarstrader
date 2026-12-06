@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity,
   CarFront,
   CirclePlus,
   Handshake,
@@ -46,7 +45,6 @@ const items: NavItem[] = [
 const adminBarLinks = [
   { href: "/admin", label: "Admin dashboard", icon: LayoutDashboard },
   { href: "/admin/calls", label: "Calls & chats", icon: Phone },
-  { href: "/admin/vercel-monitor", label: "Vercel monitor", icon: Activity },
   { href: "/admin/messages", label: "Messages & contact", icon: MessageCircle },
 ];
 

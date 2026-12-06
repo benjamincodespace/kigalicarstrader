@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  Activity,
   ArrowLeft,
   BadgeCheck,
   Car,
@@ -267,9 +266,6 @@ export function AdminDashboard() {
           <ArrowLeft className="size-5" />
         </Link>
         <h1 className="flex-1 text-center text-[16px] font-extrabold">Admin Dashboard</h1>
-        <Link href="/admin/vercel-monitor" aria-label="Open the Vercel monitor" className="grid size-8 place-items-center">
-          <Activity className="size-5" />
-        </Link>
       </header>
 
       <div className="px-3.5 pt-4 md:mx-auto md:max-w-[1120px] md:px-6 md:pt-6">
@@ -322,17 +318,6 @@ export function AdminDashboard() {
                 ? `${contactStats.callsToday} call${contactStats.callsToday === 1 ? "" : "s"} · ${contactStats.whatsappToday} WhatsApp today · ${contactStats.total} in total`
                 : "Every Call and WhatsApp tap, with the time it happened"}
             </span>
-          </span>
-          <ChevronRight className="size-4 shrink-0 text-ink/40" />
-        </Link>
-
-        <Link href="/admin/vercel-monitor" className="mt-2 flex items-center gap-3 rounded-2xl bg-white p-3.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-black text-white">
-            <Activity className="size-5" strokeWidth={2.2} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[12px] font-extrabold">Vercel monitor</span>
-            <span className="block text-[9.5px] text-ink/50">Deployments, build logs and analytics, live from Vercel</span>
           </span>
           <ChevronRight className="size-4 shrink-0 text-ink/40" />
         </Link>

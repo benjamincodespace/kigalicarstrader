@@ -5,14 +5,7 @@ import type {
   CommentItem,
   ContactEvent,
   ContactStats,
-  VercelAnalytics,
-  VercelBuildLog,
-  VercelDeployment,
-  VercelDeploymentList,
   B2StorageCheck,
-  VercelObservability,
-  VercelOverview,
-  VercelRuntimeLogs,
   Meta,
   NotificationItem,
   NotificationPreferences,
@@ -172,31 +165,6 @@ export const api = {
   },
   contactEvents: (limit = 100) =>
     request<{ items: ContactEvent[]; stats: ContactStats }>(`/admin/contact-events?limit=${limit}`),
-
-  // Vercel monitoring (admin only). Every call is a live read of the Vercel
-  // REST API through the Go backend; a manual refresh passes fresh=1.
-  vercelOverview: (fresh = false) =>
-    request<VercelOverview>(`/admin/vercel/overview${fresh ? "?fresh=1" : ""}`),
-  vercelDeployments: (params: Record<string, string | number | undefined> = {}, fresh = false) => {
-    const qs = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== "") qs.set(key, String(value));
-    });
-    if (fresh) qs.set("fresh", "1");
-    return request<VercelDeploymentList>(`/admin/vercel/deployments${qs.size ? `?${qs}` : ""}`);
-  },
-  vercelDeployment: (id: string, fresh = false) =>
-    request<VercelDeployment>(`/admin/vercel/deployments/${encodeURIComponent(id)}${fresh ? "?fresh=1" : ""}`),
-  vercelBuildLogs: (id: string, fresh = false) =>
-    request<VercelBuildLog>(`/admin/vercel/deployments/${encodeURIComponent(id)}/logs${fresh ? "?fresh=1" : ""}`),
-  vercelRuntimeLogs: (deploymentId: string, fresh = false) =>
-    request<VercelRuntimeLogs>(
-      `/admin/vercel/runtime-logs?deploymentId=${encodeURIComponent(deploymentId)}${fresh ? "&fresh=1" : ""}`,
-    ),
-  vercelAnalytics: (days = 7, fresh = false) =>
-    request<VercelAnalytics>(`/admin/vercel/analytics?days=${days}${fresh ? "&fresh=1" : ""}`),
-  vercelObservability: (fresh = false) =>
-    request<VercelObservability>(`/admin/vercel/observability${fresh ? "?fresh=1" : ""}`),
 
   // Admin storage diagnosis: which B2 variables are set, whether the signed
   // host resolves, and what one test write to the bucket returns.

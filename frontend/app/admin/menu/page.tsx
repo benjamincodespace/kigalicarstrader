@@ -3,7 +3,6 @@ import Link from "next/link";
 import { AdminProfileCard } from "@/components/admin-profile-card";
 import { AdminLogoutButton } from "@/components/admin-logout-button";
 import {
-  Activity,
   BarChart3,
   ChevronRight,
   CirclePlus,
@@ -34,7 +33,6 @@ const destinations = [
   { href: "/admin/videos", label: "Videos", hint: "YouTube, TikTok and Instagram links", icon: Video },
   { href: "/admin/music", label: "Story music", hint: "Tracks the photo story rotates through", icon: Music4 },
   { href: "/analytics", label: "Analytics", hint: "Views and enquiries", icon: BarChart3 },
-  { href: "/admin/vercel-monitor", label: "Vercel monitor", hint: "Deployments, logs and analytics", icon: Activity },
   { href: "/admin/storage", label: "Storage check", hint: "Why image uploads fail", icon: HardDrive },
   { href: "/settings", label: "Settings", hint: "Language, currency, notifications", icon: Settings },
   { href: "/account", label: "Account", hint: "Your profile", icon: User },

@@ -60,12 +60,6 @@ type Config struct {
 	GeminiAPIKey string
 	GeminiModel  string
 
-	// Vercel monitoring reads the live project through the Vercel REST API. The
-	// token stays in the API process; an empty token disables the monitor.
-	VercelToken     string
-	VercelProjectID string
-	VercelTeamID    string
-
 	FrontendURLs []string
 
 	// TrustedProxies lists the reverse proxies (the Next.js server) whose
@@ -102,9 +96,6 @@ func Load() (*Config, error) {
 		B2PublicURL:         strings.TrimSpace(os.Getenv("B2_PUBLIC_URL")),
 		GeminiAPIKey:        strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
 		GeminiModel:         env("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-		VercelToken:         strings.TrimSpace(os.Getenv("VERCEL_API_TOKEN")),
-		VercelProjectID:     strings.TrimSpace(os.Getenv("VERCEL_PROJECT_ID")),
-		VercelTeamID:        strings.TrimSpace(os.Getenv("VERCEL_TEAM_ID")),
 		FrontendURLs:        splitList(env("FRONTEND_URL", "http://localhost:3000")),
 		TrustedProxies:      splitList(env("TRUSTED_PROXIES", "127.0.0.1,::1")),
 		MaxUploadBytes:      10 << 20, // 10 MiB per image, enforced by the upload route
@@ -121,11 +112,6 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("missing or invalid configuration: %s", strings.Join(missing, ", "))
 	}
 	return cfg, nil
-}
-
-// VercelEnabled reports whether the monitoring page can reach Vercel.
-func (c *Config) VercelEnabled() bool {
-	return c.VercelToken != "" && c.VercelProjectID != ""
 }
 
 // LegacyCloudinaryEnabled reports whether the pre-B2 assets can still be deleted.
