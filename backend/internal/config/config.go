@@ -107,7 +107,7 @@ func Load() (*Config, error) {
 		VercelTeamID:        strings.TrimSpace(os.Getenv("VERCEL_TEAM_ID")),
 		FrontendURLs:        splitList(env("FRONTEND_URL", "http://localhost:3000")),
 		TrustedProxies:      splitList(env("TRUSTED_PROXIES", "127.0.0.1,::1")),
-		MaxUploadBytes:      5 << 20, // 5 MiB per image, enforced by the signature policy
+		MaxUploadBytes:      10 << 20, // 10 MiB per image, enforced by the upload route
 	}
 
 	var missing []string

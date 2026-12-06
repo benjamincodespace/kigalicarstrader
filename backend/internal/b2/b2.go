@@ -1,9 +1,9 @@
 // Package b2 talks to a Backblaze B2 bucket through its S3-compatible API.
 //
-// Listing photos are uploaded straight from the browser: the API signs a
-// short-lived PUT URL, so the application key never leaves the server and no
-// image bytes pass through this process. The same credentials delete objects
-// when a listing is removed.
+// Listing photos are relayed through the API: the browser names an upload slot,
+// the API stores the bytes with its own key, so the bucket needs no CORS rule
+// and the application key never leaves the server. The same credentials delete
+// objects when a listing is removed.
 package b2
 
 import (
@@ -128,6 +128,40 @@ func (s *Service) PublicURL(key string) string {
 // accepts; the API refuses to sign it at all.
 var ErrTooLarge = errors.New("b2: file is too large")
 
+// ErrNotFound means the bucket has no object under that key.
+var ErrNotFound = errors.New("b2: object not found")
+
+// Open reads one stored object. It backs the media route that serves photos to
+// visitors: the bucket can stay private, so no read permission ever has to be
+// granted to the public.
+func (s *Service) Open(ctx context.Context, key string) (io.ReadCloser, int64, error) {
+	if !s.Enabled() {
+		return nil, 0, errors.New("b2 is not configured")
+	}
+	key = strings.TrimPrefix(strings.TrimSpace(key), "/")
+	if key == "" {
+		return nil, 0, errors.New("b2: empty object key")
+	}
+	req, err := s.newSigned(ctx, http.MethodGet, canonicalURI(key), "")
+	if err != nil {
+		return nil, 0, err
+	}
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return nil, 0, err
+	}
+	if resp.StatusCode == http.StatusNotFound {
+		resp.Body.Close()
+		return nil, 0, ErrNotFound
+	}
+	if resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
+		resp.Body.Close()
+		return nil, 0, fmt.Errorf("b2 get %s: %s: %s", key, resp.Status, strings.TrimSpace(string(body)))
+	}
+	return resp.Body, resp.ContentLength, nil
+}
+
 // PresignPut signs one PUT for exactly contentLength bytes. The body itself is
 // unsigned (the server never sees it) but Content-Type and Content-Length are
 // signed, so B2 rejects a different length or type with a signature mismatch
@@ -194,6 +228,44 @@ func (s *Service) PresignPut(key, contentType string, contentLength, maxBytes in
 		// and refuse to let script change it. The signature covers their value.
 		Headers: map[string]string{"Content-Type": contentType},
 	}, nil
+}
+
+// Put stores one object with the deployment's own credentials. It backs the
+// relayed upload route: the bytes travel browser -> API -> bucket, so the
+// bucket needs no CORS rule and the browser never contacts the storage
+// endpoint. Content-Type is not part of the signature here, so it can be set
+// for the stored object without a second signing pass.
+func (s *Service) Put(ctx context.Context, key, contentType string, data []byte) error {
+	if !s.Enabled() {
+		return errors.New("b2 is not configured")
+	}
+	key = strings.TrimPrefix(strings.TrimSpace(key), "/")
+	if key == "" {
+		return errors.New("b2: empty object key")
+	}
+	switch contentType {
+	case "image/jpeg", "image/png", "image/webp":
+	default:
+		return errors.New("b2: unsupported content type")
+	}
+	if len(data) == 0 {
+		return errors.New("b2: empty body")
+	}
+	req, err := s.signRequest(ctx, http.MethodPut, canonicalURI(key), "", data)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", contentType)
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
+		return fmt.Errorf("b2 put %s: %s: %s", key, resp.Status, strings.TrimSpace(string(body)))
+	}
+	return nil
 }
 
 // Delete removes one object. A missing object counts as deleted, so removing a

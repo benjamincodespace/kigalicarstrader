@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { GlassSelect } from "@/components/glass-select";
-import { api, ApiError, uploadImage } from "@/lib/api";
+import { api, ApiError, prepareImage, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCurrency } from "@/lib/currency";
 import { displayPhone, useSiteSettings } from "@/lib/site-settings";
@@ -87,14 +87,16 @@ export default function SellPage() {
     setUploadError("");
     setUploading(true);
     try {
-      for (const file of files.slice(0, 8 - images.length)) {
+      for (const file of files.slice(0, 20 - images.length)) {
+        // Shrink the photo in the browser first, so a phone upload is quick.
+        const photo = await prepareImage(file);
         const { data: params } = await api.uploadSignature(
           "kigalicarstrader/vehicles",
-          file.name.split(".").pop() ?? "jpg",
-          file.size,
+          photo.name.split(".").pop() ?? "jpg",
+          photo.size,
         );
-        const uploaded = await uploadImage(file, params);
-        setImages((prev) => (prev.length >= 8 ? prev : [...prev, uploaded]));
+        const uploaded = await uploadImage(photo, params);
+        setImages((prev) => (prev.length >= 20 ? prev : [...prev, uploaded]));
       }
     } catch (err) {
       setUploadError(
@@ -108,11 +110,11 @@ export default function SellPage() {
     }
   }
 
-  // Only the brand and model are essential. The year, price and every other
-  // detail can be left empty; a listing without a price shows "Price on request".
+  // A photo is the only requirement: the brand, model, year, price and every
+  // other detail can be left empty. A listing without a price shows "Price on
+  // request".
   function validate(): string {
-    if (!form.make.trim()) return "Choose the car brand.";
-    if (!form.model.trim()) return "Enter the car model.";
+    if (images.length === 0) return "Add at least one photo of the car.";
     if (form.year.trim() !== "") {
       const year = Number(form.year.trim());
       if (!Number.isInteger(year) || year < 1950 || year > 2100) return "Enter a valid year between 1950 and 2100.";
@@ -251,9 +253,10 @@ export default function SellPage() {
         </div>
       </section>
 
-      <div className="px-4 pt-2 md:mx-auto md:max-w-[860px] md:px-6 md:pt-6">
+      <div className="px-4 pt-2 md:w-full md:px-6 md:pt-5 lg:px-10 xl:px-14">
+        <div className="md:grid md:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] md:items-start md:gap-5 lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:gap-6">
         {/* Paste the advert: the API asks Gemini for the fields. */}
-        <div className="-mx-4 border-y border-[#1a73e8]/25 bg-[linear-gradient(135deg,#eef5ff_0%,#ffffff_65%)] px-4 py-3 text-ink md:mx-0 md:rounded-2xl md:border md:px-3 md:py-3">
+        <div className="-mx-4 border-y border-[#1a73e8]/25 bg-[linear-gradient(135deg,#eef5ff_0%,#ffffff_65%)] px-4 py-3 text-ink md:sticky md:top-6 md:mx-0 md:rounded-2xl md:border md:px-3 md:py-3">
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-[#1a73e8]" />
             <div>
@@ -266,10 +269,10 @@ export default function SellPage() {
           <textarea
             value={aiText}
             onChange={(e) => setAiText(e.target.value)}
-            rows={4}
+            rows={6}
             maxLength={4000}
             placeholder={"❌❌❌ Prius shya !!!❌❌❌\nBrand : Toyota Prius\nYear : 2011\nFuel : Hybrid\nTransmission : Automatic\nPrice: 10,5M"}
-            className="mt-2 w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug text-ink caret-ink outline-none placeholder:text-ink/35"
+            className="mt-2 h-[132px] w-full resize-y rounded-xl border border-ink/15 bg-white p-3 text-[11.5px] leading-snug text-ink caret-ink outline-none placeholder:text-ink/35 md:h-10 md:py-2.5"
           />
           <button
             type="button"
@@ -291,25 +294,25 @@ export default function SellPage() {
             </p>
           )}
         </div>
-        <div className="-mx-4 mt-3 rounded-none bg-white p-4 text-ink md:mx-0 md:rounded-2xl md:p-5">
+        <div className="-mx-4 mt-3 rounded-none bg-white p-4 text-ink md:mx-0 md:mt-0 md:rounded-2xl md:p-5">
           {/* Step 1: Add Photos */}
           <div className="flex items-center gap-2">
             <ImagePlus className="size-5" strokeWidth={2.2} />
             <div>
               <h2 className="text-[17px] font-extrabold leading-none">Add Photos</h2>
-              <p className="mt-1 text-[10.5px] text-ink/55">Upload 1–8 photos of your car</p>
+              <p className="mt-1 text-[10.5px] text-ink/55">Upload 1–20 photos of your car</p>
             </div>
           </div>
 
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={onFiles} className="hidden" />
           <button
             onClick={() => fileRef.current?.click()}
-            disabled={uploading || images.length >= 8}
+            disabled={uploading || images.length >= 20}
             className="mt-3 flex w-full flex-col items-center gap-1 rounded-xl border border-dashed border-ink/25 bg-[#FAFAFA] px-4 py-5 disabled:opacity-60"
           >
             {uploading ? <Loader2 className="size-6 animate-spin" /> : <ImagePlus className="size-6" strokeWidth={2} />}
             <span className="text-[12px] font-bold">{uploading ? "Uploading…" : "Add Photos"}</span>
-            <span className="text-[10px] text-ink/50">Tap to upload (1–8 photos, max 5 MB each)</span>
+            <span className="text-[10px] text-ink/50">Tap to upload (1–20 photos, max 10 MB each)</span>
           </button>
 
           {images.length > 0 && (
@@ -337,11 +340,11 @@ export default function SellPage() {
             <Tag className="size-5" strokeWidth={2.2} />
             <div>
               <h2 className="text-[17px] font-extrabold leading-none">Car Details</h2>
-              <p className="mt-1 text-[10.5px] text-ink/55">Just a few details about your car</p>
+              <p className="mt-1 text-[10.5px] text-ink/55">Optional — add whatever you know</p>
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 2xl:grid-cols-3">
             <label className="flex h-10 items-center gap-2 rounded-full border border-ink/15 px-3">
               <Tag className="size-4 shrink-0" strokeWidth={2} />
               <GlassSelect
@@ -411,7 +414,6 @@ export default function SellPage() {
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value.replace(/[^\d]/g, "") })}
                 inputMode="numeric"
-                required
                 placeholder={`Price (${currency}) — optional`}
                 className="min-w-0 flex-1 bg-transparent text-[11.5px] font-medium outline-none placeholder:text-ink/45"
                 aria-label={`Price in ${currency}`}
@@ -419,7 +421,7 @@ export default function SellPage() {
             </label>
           </div>
 
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#F4F4F5] p-1">
+          <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#F4F4F5] p-1 md:max-w-[480px]">
             {(["used", "new"] as const).map((c) => (
               <button
                 key={c}
@@ -444,15 +446,19 @@ export default function SellPage() {
 
           {error && <p className="mt-2 text-center text-[10.5px] font-medium text-red-600">{error}</p>}
 
-          {/* Step 3: Publish Ad */}
+          {/* Step 3: Publish Ad — a photo is required, so the button waits for one. */}
           <button
             onClick={publish}
-            disabled={busy}
-            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-white disabled:opacity-50"
+            disabled={busy || uploading || images.length === 0}
+            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-white disabled:opacity-50 md:mx-auto md:max-w-[420px]"
           >
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
             {busy ? "Publishing…" : "Post My Car"}
           </button>
+          {images.length === 0 && !uploading && (
+            <p className="mt-2 text-center text-[10px] text-ink/50">Add at least one photo to publish.</p>
+          )}
+        </div>
         </div>
 
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2.5">

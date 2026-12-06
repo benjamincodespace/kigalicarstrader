@@ -22,7 +22,7 @@ import {
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { formatCompact } from "@/lib/format";
+import { carName, formatCompact } from "@/lib/format";
 import { displayPhone, useSiteSettings } from "@/lib/site-settings";
 import { useCurrency } from "@/lib/currency";
 import { prefetchVehicle } from "@/lib/prefetch";
@@ -235,7 +235,7 @@ export default function AccountPage() {
               <img src={car.images[0]?.url} alt="" className="h-20 w-28 rounded-xl object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-extrabold">
-                  {car.make} {car.model}
+                  {carName(car.make, car.model)}
                 </p>
                 <p className="text-[9.5px] text-ink/50">
                   {car.year} · {car.fuel}

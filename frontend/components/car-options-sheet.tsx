@@ -35,6 +35,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import { useCurrency } from "@/lib/currency";
 import { useI18n } from "@/lib/i18n";
+import { carName } from "@/lib/format";
 import { recordFeedback } from "@/lib/recommender";
 import { sharePage } from "@/lib/share";
 import type { Vehicle } from "@/lib/types";
@@ -131,8 +132,8 @@ export function CarOptionsSheet({
   async function share() {
     const outcome = await sharePage({
       path: `/cars/${car.id}`,
-      title: `${[car.year > 0 ? car.year : null, car.make, car.model].filter(Boolean).join(" ")} · ${formatPrice(car.priceRwf)}`,
-      text: `Check out this ${car.year} ${car.make} ${car.model} on Kigali Car's Trade — ${format(
+      title: `${[car.year > 0 ? car.year : null, carName(car.make, car.model)].filter(Boolean).join(" ")} · ${formatPrice(car.priceRwf)}`,
+      text: `Check out this ${[car.year > 0 ? car.year : null, carName(car.make, car.model)].filter(Boolean).join(" ")} on Kigali Car's Trade — ${format(
         car.priceRwf,
       )}.`,
       image: car.images[0]?.url,

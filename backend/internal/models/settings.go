@@ -27,7 +27,10 @@ type SiteSettings struct {
 	Contacts []ContactNumber `json:"contacts" bson:"contacts"`
 	// WhatsApp is the number chat buttons open; empty falls back to the first
 	// contact number.
-	WhatsApp  string      `json:"whatsapp" bson:"whatsapp"`
-	Socials   SocialLinks `json:"socials" bson:"socials"`
-	UpdatedAt time.Time   `json:"updatedAt" bson:"updatedAt"`
+	WhatsApp string      `json:"whatsapp" bson:"whatsapp"`
+	Socials  SocialLinks `json:"socials" bson:"socials"`
+	// StoryMusic are the audio links the photo story can play. One is picked at
+	// random each time a visitor opens it, so the same track is not repeated.
+	StoryMusic []string  `json:"storyMusic" bson:"storyMusic"`
+	UpdatedAt  time.Time `json:"updatedAt" bson:"updatedAt"`
 }

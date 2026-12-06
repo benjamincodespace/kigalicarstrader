@@ -2,7 +2,12 @@ package websocket
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"github.com/gorilla/websocket"
 )
 
 func TestSendToUserRoutesOnlyToThatUser(t *testing.T) {
@@ -54,7 +59,40 @@ func TestOriginAllowed(t *testing.T) {
 	if !originAllowed("http://localhost:3000", []string{"http://localhost:3000"}) {
 		t.Fatal("expected allowed origin")
 	}
+	if !originAllowed("http://localhost:3000", []string{"*"}) {
+		t.Fatal("expected wildcard to allow every origin")
+	}
 	if originAllowed("http://evil.example", []string{"http://localhost:3000"}) {
-		t.Fatal("expected origin to be rejected")
+		t.Fatal("expected origin to miss the list")
+	}
+}
+
+// A frontend origin missing from FRONTEND_URL used to fail the handshake with a
+// 403, which the browser reports only as a closed socket, so the client
+// reconnected forever. A valid ticket must connect from any origin.
+func TestServeAcceptsAValidTicketFromAnUnlistedOrigin(t *testing.T) {
+	hub := NewHub()
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, err := hub.Serve(w, r, "alice", []string{"https://kigalicarstrader.com"}); err != nil {
+			t.Errorf("Serve: %v", err)
+			return
+		}
+		<-release
+	}))
+	defer srv.Close()
+	defer close(release)
+
+	header := http.Header{"Origin": []string{"https://cars-trader.vercel.app"}}
+	conn, resp, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+"/api/v1/ws", header)
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	defer conn.Close()
+	if resp.StatusCode != http.StatusSwitchingProtocols {
+		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusSwitchingProtocols)
+	}
+	if !hub.Online("alice") {
+		t.Fatal("expected the connection to be registered")
 	}
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -18,6 +18,7 @@ import {
 import { CarCard } from "@/components/car-card";
 import { FavoriteButton } from "@/components/favorite-button";
 import { MoreFiltersPanel } from "@/components/more-filters";
+import { SearchOverlay } from "@/components/search-overlay";
 import { SellContactSheet } from "@/components/sell-contact-sheet";
 import { CarCardSkeleton, FeaturedSkeleton } from "@/components/car-skeleton";
 import { cachedFeed, feedKey, prefetchSoon, prefetchVehicle, put } from "@/lib/prefetch";
@@ -29,6 +30,7 @@ import { recentlyViewed } from "@/lib/recently-viewed";
 import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
+import { carName } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
 
 const categories: { key: MessageKey; icon: typeof CarFront; href: string }[] = [
@@ -36,6 +38,17 @@ const categories: { key: MessageKey; icon: typeof CarFront; href: string }[] = [
   { key: "home.usedCars", icon: ShieldCheck, href: "/cars?condition=used" },
   { key: "home.moreFilters", icon: SlidersHorizontal, href: "/cars?filters=1" },
 ];
+
+// The home quick actions. A minimum tile height and a label that wraps keep the
+// row equal in every language, including the longer French, Kinyarwanda and
+// Swahili names, on small Android phones and iPhones. min-w-0 stops a long word
+// from widening its grid column, and the clamp keeps the label inside the tile
+// from 320px up to 460px.
+const quickTile =
+  "flex min-h-[80px] min-w-0 touch-manipulation flex-col items-center justify-center gap-1.5 rounded-xl bg-white px-0.5 py-2 text-ink transition active:scale-[0.98] min-[360px]:px-1";
+const quickTileIcon = "size-6 shrink-0 min-[380px]:size-[26px]";
+const quickTileLabel =
+  "w-full break-words text-center text-[clamp(10px,2.9vw,11.5px)] font-bold leading-[1.15]";
 
 // Small first batch so the home page paints quickly, then one batch per scroll.
 const PAGE_SIZE = 4;
@@ -62,6 +75,8 @@ export default function HomePage() {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const [sellOpen, setSellOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const openSearch = useCallback(() => setSearchOpen(true), []);
   const isAdmin = user?.role === "admin";
   const [heroIdx, setHeroIdx] = useState(0);
   const reduceMotion = useReducedMotion();
@@ -238,6 +253,14 @@ export default function HomePage() {
           <div className="flex items-start justify-between">
             <Logo />
             <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                aria-label={t("home.searchAria")}
+                onClick={openSearch}
+                className="grid size-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur-md transition active:scale-90"
+              >
+                <Search className="size-5" strokeWidth={2.2} />
+              </button>
               <a
                 href="https://blobewebsite.blobeinc.workers.dev"
                 target="_blank"
@@ -307,40 +330,27 @@ export default function HomePage() {
         </form>
 
         {/* Quick categories are a phone affordance; tablet and desktop drop them. */}
-        <div className="mt-3 grid grid-cols-4 gap-1.5 md:hidden">
+        <div className="mt-3 grid grid-cols-4 items-stretch gap-2 md:hidden">
           {categories.map((c) => {
             const Icon = c.icon;
             return (
-              <Link
-                key={c.key}
-                href={c.href}
-                className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white px-1 py-2 text-ink transition active:scale-[0.98]"
-              >
-                <Icon className="size-5" strokeWidth={1.9} />
-                <span className="text-center text-[9px] font-bold leading-tight">
-                  {t(c.key)}
-                </span>
+              <Link key={c.key} href={c.href} className={quickTile}>
+                <Icon className={quickTileIcon} strokeWidth={1.9} />
+                <span className={quickTileLabel}>{t(c.key)}</span>
               </Link>
             );
           })}
           {/* Buyers have no listings of their own: the tile reaches the team
               instead of opening the sell form. */}
           {isAdmin ? (
-            <Link
-              href="/sell"
-              className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white px-1 py-2 text-ink transition active:scale-[0.98]"
-            >
-              <CirclePlus className="size-5" strokeWidth={1.9} />
-              <span className="text-center text-[9px] font-bold leading-tight">{t("home.sellCar")}</span>
+            <Link href="/sell" className={quickTile}>
+              <CirclePlus className={quickTileIcon} strokeWidth={1.9} />
+              <span className={quickTileLabel}>{t("home.sellCar")}</span>
             </Link>
           ) : (
-            <button
-              type="button"
-              onClick={() => setSellOpen(true)}
-              className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white px-1 py-2 text-ink transition active:scale-[0.98]"
-            >
-              <CirclePlus className="size-5" strokeWidth={1.9} />
-              <span className="text-center text-[9px] font-bold leading-tight">{t("home.sellCar")}</span>
+            <button type="button" onClick={() => setSellOpen(true)} className={quickTile}>
+              <CirclePlus className={quickTileIcon} strokeWidth={1.9} />
+              <span className={quickTileLabel}>{t("home.sellCar")}</span>
             </button>
           )}
         </div>
@@ -385,7 +395,7 @@ export default function HomePage() {
                   <motion.img
                     key={current.id}
                     src={current.images[0]?.url}
-                    alt={`${current.make} ${current.model}`}
+                    alt={carName(current.make, current.model)}
                     initial={reduceMotion ? false : { opacity: 0, scale: 1.08 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
@@ -399,7 +409,7 @@ export default function HomePage() {
                   <button
                     key={car.id}
                     type="button"
-                    aria-label={t("home.showCar", { car: `${car.make} ${car.model}` })}
+                    aria-label={t("home.showCar", { car: carName(car.make, car.model) })}
                     aria-current={i === slide % showcase.length}
                     onClick={(e) => {
                       e.preventDefault();
@@ -425,7 +435,7 @@ export default function HomePage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="truncate text-[17px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[25px]">
-                      {current.make} {current.model}
+                      {carName(current.make, current.model)}
                     </h3>
                     <FavoriteButton
                       car={current}
@@ -558,6 +568,15 @@ export default function HomePage() {
       </div>
 
       <SellContactSheet open={sellOpen} onClose={() => setSellOpen(false)} />
+
+      <SearchOverlay
+        open={searchOpen}
+        onOpen={openSearch}
+        onClose={() => setSearchOpen(false)}
+        onSubmit={(value) => {
+          router.push(value ? `/cars?q=${encodeURIComponent(value)}` : "/cars");
+        }}
+      />
     </main>
   );
 }

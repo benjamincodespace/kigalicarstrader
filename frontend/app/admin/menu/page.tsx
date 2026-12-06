@@ -10,6 +10,7 @@ import {
   HardDrive,
   LayoutDashboard,
   MessageCircle,
+  Music4,
   Phone,
   Settings,
   User,
@@ -31,6 +32,7 @@ const destinations = [
   { href: "/admin/calls", label: "Calls & chats", hint: "Every call and WhatsApp tap", icon: Phone },
   { href: "/sell", label: "Add a car", hint: "Publish a new listing", icon: CirclePlus },
   { href: "/admin/videos", label: "Videos", hint: "YouTube, TikTok and Instagram links", icon: Video },
+  { href: "/admin/music", label: "Story music", hint: "Tracks the photo story rotates through", icon: Music4 },
   { href: "/analytics", label: "Analytics", hint: "Views and enquiries", icon: BarChart3 },
   { href: "/admin/vercel-monitor", label: "Vercel monitor", hint: "Deployments, logs and analytics", icon: Activity },
   { href: "/admin/storage", label: "Storage check", hint: "Why image uploads fail", icon: HardDrive },
@@ -45,9 +47,9 @@ export default function AdminMenuPage() {
         <AdminProfileCard />
       </header>
 
-      <div className="px-3.5 pt-3 md:mx-auto md:max-w-[880px] md:px-6 md:pt-5">
+      <div className="px-3.5 pt-3 md:mx-auto md:max-w-[1120px] md:px-6 md:pt-5">
         <p className="px-1 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-ink/40">Go to</p>
-        <div className="divide-y divide-ink/5 overflow-hidden rounded-2xl bg-white md:grid md:grid-cols-2 md:gap-2 md:divide-y-0 md:overflow-visible md:rounded-none md:bg-transparent">
+        <div className="divide-y divide-ink/5 overflow-hidden rounded-2xl bg-white md:grid md:grid-cols-2 md:gap-2 md:divide-y-0 md:overflow-visible md:rounded-none md:bg-transparent lg:grid-cols-3">
           {destinations.map((destination) => {
             const Icon = destination.icon;
             return (

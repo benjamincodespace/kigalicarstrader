@@ -45,7 +45,7 @@ import { applyCarPreferences } from "@/lib/car-actions";
 import { rememberViewed } from "@/lib/recently-viewed";
 import { recordFeedback } from "@/lib/recommender";
 import { useAuth } from "@/lib/auth";
-import { formatKm, timeAgo, waLink } from "@/lib/format";
+import { carName, formatKm, timeAgo, waLink } from "@/lib/format";
 import { useCurrency } from "@/lib/currency";
 import { confirmGlass } from "@/lib/glass-dialog";
 import { sharePage } from "@/lib/share";
@@ -187,7 +187,7 @@ export default function VehiclePage() {
   }
 
   const { vehicle, seller, rating } = detail;
-  const name = `${vehicle.make} ${vehicle.model}`;
+  const name = carName(vehicle.make, vehicle.model);
   // The year is optional on a listing.
   const yearPrefix = vehicle.year > 0 ? `${vehicle.year} ` : "";
   const images = vehicle.images;
@@ -312,8 +312,8 @@ export default function VehiclePage() {
   const message = `Hello, I'm interested in your ${yearPrefix}${name} on Kigali Car's Trade.`;
 
   return (
-    <main className="app-column relative bg-white pb-28 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:pl-0 lg:pr-8 lg:pb-12 lg:pt-6">
-      <div className="lg:sticky lg:top-6 lg:overflow-hidden lg:rounded-3xl">
+    <main className="app-column relative bg-white pb-28 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:pl-0 lg:pr-8 lg:pb-12">
+      <div className="lg:sticky lg:top-0">
       <div className="relative bg-ink">
         {images[idx] ? (
           <button onClick={() => setFull(true)} className="block w-full" aria-label="View photo full screen">
@@ -374,7 +374,7 @@ export default function VehiclePage() {
       )}
       </div>
 
-      <div className="px-5 pt-4 lg:px-0 lg:pt-0">
+      <div className="px-5 pt-4 lg:px-0 lg:pt-6">
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-[27px] font-extrabold leading-tight tracking-[-0.035em] lg:text-[33px]">{name}</h1>
           {seller.verified && (
@@ -522,12 +522,14 @@ export default function VehiclePage() {
               <h2 className="flex items-center gap-2 text-[14.5px] font-extrabold">
                 <Car className="size-4" strokeWidth={2.6} /> Similar cars
               </h2>
-              <Link
-                href={`/cars?q=${encodeURIComponent(vehicle.make)}`}
-                className="inline-flex items-center gap-1 text-[9.5px] font-semibold text-ink/70"
-              >
-                See all <ArrowRight className="size-3" />
-              </Link>
+              {vehicle.make && (
+                <Link
+                  href={`/cars?q=${encodeURIComponent(vehicle.make)}`}
+                  className="inline-flex items-center gap-1 text-[9.5px] font-semibold text-ink/70"
+                >
+                  See all <ArrowRight className="size-3" />
+                </Link>
+              )}
             </div>
             <div className="-mx-5 mt-3 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1 no-scrollbar lg:mx-0 lg:px-0">
               {similar.map((car) => (

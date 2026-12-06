@@ -397,5 +397,7 @@ export interface SiteSettings {
   /** Number the chat buttons open; empty means the first contact number. */
   whatsapp?: string;
   socials: SocialLinks;
+  /** Audio links the photo story picks one of, so the track varies. */
+  storyMusic?: string[];
   updatedAt?: string;
 }

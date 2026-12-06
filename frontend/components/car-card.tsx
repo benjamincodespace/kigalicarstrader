@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { saveLocalDislike } from "@/lib/dislikes";
 import { useCurrency } from "@/lib/currency";
 import { useI18n, type MessageKey } from "@/lib/i18n";
+import { carName } from "@/lib/format";
 import { prefetchVehicle } from "@/lib/prefetch";
 import { recordFeedback, recordView } from "@/lib/recommender";
 import type { Vehicle } from "@/lib/types";
@@ -129,10 +130,10 @@ export function CarCard({
     <>
       <h3
         className={`truncate font-extrabold leading-tight tracking-[-0.01em] ${
-          wide ? "text-[17px] md:text-[19px]" : "mt-2 text-[13.5px] md:text-[15px]"
+          wide ? "text-[17px] md:text-[19px]" : "text-[13.5px] md:text-[15px]"
         }`}
       >
-        {car.make} {car.model}
+        {carName(car.make, car.model)}
       </h3>
       <div
         className={`mt-1 flex min-w-0 items-center gap-1 font-medium text-ink/55 ${
@@ -206,18 +207,22 @@ export function CarCard({
               onPointerDown={() => void prefetchVehicle(car.id)}
               onFocus={() => void prefetchVehicle(car.id)}
               className={`group relative flex h-full flex-col overflow-hidden border border-black/[0.06] bg-white text-ink shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)] ${
-                wide ? "rounded-none md:rounded-2xl" : "rounded-2xl p-2.5 md:p-3.5"
+                wide ? "rounded-none md:rounded-2xl" : "rounded-2xl"
               }`}
             >
-              <span
-                className={`absolute left-2.5 top-2.5 z-10 rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize text-white shadow-sm ${conditionTone}`}
-              >
-                {conditionKey === "new" ? t("car.new") : conditionKey === "used" ? t("car.used") : car.condition}
-              </span>
+              {/* Only a new car is called out; "used" is the norm here, so it
+                  would just be a badge on every card. */}
+              {conditionKey === "new" && (
+                <span
+                  className={`absolute left-2.5 top-2.5 z-10 rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize text-white shadow-sm ${conditionTone}`}
+                >
+                  {t("car.new")}
+                </span>
+              )}
               {isAdmin ? (
                 <button
                   type="button"
-                  aria-label={t("car.deleteAria", { car: `${car.make} ${car.model}` })}
+                  aria-label={t("car.deleteAria", { car: carName(car.make, car.model) })}
                   title={t("car.delete")}
                   onClick={openDelete}
                   className="absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full bg-white/85 text-red-600 backdrop-blur-sm transition hover:bg-red-600 hover:text-white"
@@ -227,12 +232,10 @@ export function CarCard({
               ) : (
                 <button
                   type="button"
-                  aria-label={t("car.notInterestedIn", { car: `${car.make} ${car.model}` })}
+                  aria-label={t("car.notInterestedIn", { car: carName(car.make, car.model) })}
                   title={t("car.notInterested")}
                   onClick={openDislike}
-                  className={`absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full text-ink/70 transition hover:bg-ink/10 ${
-                    wide ? "bg-white/85 backdrop-blur-sm" : ""
-                  }`}
+                  className="absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-full bg-white/85 text-ink/70 backdrop-blur-sm transition hover:bg-ink/10"
                 >
                   <X className="size-4" strokeWidth={2.4} />
                 </button>
@@ -240,14 +243,14 @@ export function CarCard({
 
               <div
                 className={`relative w-full overflow-hidden bg-muted ${
-                  wide ? "aspect-[16/9] rounded-none md:aspect-[2/1]" : "mt-6 aspect-[4/3] rounded-xl"
+                  wide ? "aspect-[16/9] rounded-none md:aspect-[2/1]" : "aspect-[4/3]"
                 }`}
               >
                 {car.images[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={car.images[0].url}
-                    alt={`${car.make} ${car.model}`}
+                    alt={carName(car.make, car.model)}
                     loading="lazy"
                     className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                   />
@@ -258,7 +261,17 @@ export function CarCard({
                 )}
               </div>
 
-              {wide ? <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5 md:px-4 md:pb-4 md:pt-3">{details}</div> : details}
+              {/* The photo runs to the card edges; only the text below it keeps
+                  the padding, so no white band is left around the image. */}
+              <div
+                className={
+                  wide
+                    ? "flex flex-1 flex-col px-3 pb-3 pt-2.5 md:px-4 md:pb-4 md:pt-3"
+                    : "flex flex-1 flex-col px-2.5 pb-2.5 pt-2 md:px-3.5"
+                }
+              >
+                {details}
+              </div>
             </Link>
           </motion.div>
         )}
@@ -290,7 +303,7 @@ export function CarCard({
               <div className="min-w-0">
                 <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-white/45">{t("car.delete")}</p>
                 <h3 className="mt-1 truncate text-[16px] font-extrabold">
-                  {car.make} {car.model}
+                  {carName(car.make, car.model)}
                 </h3>
               </div>
               <button
@@ -353,7 +366,7 @@ export function CarCard({
               <div className="min-w-0">
                 <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-white/45">{t("car.notInterested")}</p>
                 <h3 className="mt-1 truncate text-[16px] font-extrabold">
-                  {car.make} {car.model}
+                  {carName(car.make, car.model)}
                 </h3>
               </div>
               <button

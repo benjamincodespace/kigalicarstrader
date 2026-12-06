@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp, Loader2, Play } from "lucide-react";
 import { api, ApiError, isOffline } from "@/lib/api";
 import { VIDEO_PLATFORMS, videoEmbedSrc, videoTitle } from "@/lib/video-embed";
@@ -19,7 +19,6 @@ export function VideoFeed() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
-  const slides = useRef(new Map<string, HTMLElement>());
   const scroller = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -65,27 +64,78 @@ export function VideoFeed() {
       },
       { threshold: 0.6 },
     );
-    slides.current.forEach((element) => observer.observe(element));
+    // Read the slides from the DOM: a rendered order is the scroll order.
+    scroller.current?.querySelectorAll("[data-video-id]").forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, [videos]);
 
-  const registerSlide = useCallback((id: string, element: HTMLElement | null) => {
-    if (element) slides.current.set(id, element);
-    else slides.current.delete(id);
-  }, []);
+  // The last clip is not the end of the feed: one more swipe (or wheel turn)
+  // wraps back to the first video, so the shorts keep repeating.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || videos.length < 2) return;
+    let startY: number | null = null;
+    let wrapping = false;
+
+    const atEnd = () => el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+    const wrap = () => {
+      wrapping = true;
+      el.scrollTo({ top: 0, behavior: "smooth" });
+      window.setTimeout(() => {
+        wrapping = false;
+      }, 700);
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      startY = event.touches[0]?.clientY ?? null;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (wrapping || startY === null || !atEnd()) return;
+      const y = event.touches[0]?.clientY ?? startY;
+      // A finger moving up the screen is asking for the next clip.
+      if (startY - y > 24) {
+        event.preventDefault();
+        wrap();
+      }
+    };
+    const onTouchEnd = () => {
+      startY = null;
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (wrapping || event.deltaY <= 0 || !atEnd()) return;
+      event.preventDefault();
+      wrap();
+    };
+
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd, { passive: true });
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, [videos.length]);
+
+  function slideNodes(): HTMLElement[] {
+    return scroller.current ? Array.from(scroller.current.querySelectorAll<HTMLElement>("[data-video-id]")) : [];
+  }
 
   function scrollToNext() {
-    const nodes = Array.from(slides.current.values());
+    const nodes = slideNodes();
     const index = nodes.findIndex((node) => node.dataset.videoId === activeId);
-    const next = nodes[index + 1] ?? nodes[0];
+    // The last clip wraps round to the first, so the feed keeps repeating.
+    const next = index < 0 ? nodes[0] : (nodes[index + 1] ?? nodes[0]);
     next?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function scrollToPrevious() {
-    const nodes = Array.from(slides.current.values());
+    const nodes = slideNodes();
     const index = nodes.findIndex((node) => node.dataset.videoId === activeId);
-    if (index <= 0) return;
-    nodes[index - 1]?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const previous = index <= 0 ? nodes[nodes.length - 1] : nodes[index - 1];
+    previous?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   return (
@@ -131,16 +181,14 @@ export function VideoFeed() {
         </div>
       )}
 
-      {videos.map((video, index) => {
+      {videos.map((video) => {
         const active = video.id === activeId;
-        const hasPrevious = index > 0;
         const title = videoTitle(video);
         const src = videoEmbedSrc(video, { autoplay: true });
         return (
           <section
             key={video.id}
             data-video-id={video.id}
-            ref={(element) => registerSlide(video.id, element)}
             className="relative flex h-[100dvh] w-full snap-start snap-always items-center justify-center gap-10 overflow-hidden bg-black"
           >
             <div className="relative flex h-full items-center justify-center md:h-[calc(100%-8rem)]">
@@ -207,10 +255,9 @@ export function VideoFeed() {
               <button
                 type="button"
                 onClick={scrollToPrevious}
-                disabled={!hasPrevious}
                 aria-label={t("videos.previous")}
                 title={t("videos.previous")}
-                className="grid size-11 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-25"
+                className="grid size-11 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20"
               >
                 <ChevronUp className="size-5" strokeWidth={2.4} />
               </button>

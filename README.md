@@ -171,7 +171,8 @@ self-reference binding. It deliberately has no R2 binding: the project stores
 its files in Backblaze B2, so the OpenNext incremental cache is not used and
 `sitemap.xml`, `llms.txt` and `llms-full.txt` are rebuilt on demand rather than
 cached for 900 seconds. After the first deploy, attach `kigalicarstrader.com` as
-the Worker's custom domain and add the new origin to the B2 CORS rule.
+the Worker's custom domain — no storage CORS rule is involved, because photos are
+uploaded through the API.
 
 Two settings on the API (Render) go with the Worker deploy:
 
@@ -192,9 +193,12 @@ trust only the proxies that actually sit in front once their ranges are fixed.
 
 ### Image uploads (Backblaze B2)
 
-Photos never pass through the API: the Go service signs a 15-minute PUT URL and
-the browser uploads straight to B2. Only the API needs these variables — the
-frontend and the Worker need none of them.
+Photos are uploaded through the API: the frontend asks for a slot with
+`POST /api/v1/uploads/signature` (which names the object key and checks the
+size), then posts the bytes to `POST /api/v1/uploads`, and the Go service writes
+them to B2 with its own key. The browser therefore never contacts the storage
+endpoint, so the bucket needs no CORS rule at all. Only the API needs these
+variables — the frontend and the Worker need none of them.
 
 ```env
 B2_KEY_ID=           # Application Key ID, not the master key ID
@@ -205,24 +209,28 @@ B2_PUBLIC_URL=       # optional; leave empty to use the bucket's S3 address
 ```
 
 The key needs `listFiles, readFiles, writeFiles, deleteFiles` and should be
-scoped to the one bucket. A wrong `B2_REGION` does not raise an error the API can
-report: the host `<bucket>.s3.<region>.backblazeb2.com` simply never resolves,
-and the browser is the one that fails.
+scoped to the one bucket. A wrong `B2_REGION` does not raise a clear error: the
+host `<bucket>.s3.<region>.backblazeb2.com` never answers, and the upload fails
+with a storage error while the rest of the API looks healthy.
 
-`B2_PUBLIC_URL` is the base visitors load images from. Empty falls back to
-`https://<bucket>.s3.<region>.backblazeb2.com`, which only answers for a public
-bucket; set it to the bucket's public URL or a CDN in front of it otherwise.
-Without either, uploads succeed and every image link returns 403.
+Uploaded photos are served by the API at `GET /api/v1/media/<key>`, which
+streams the object with the API's own credentials and caches it for a year. The
+stored image address is that relative path, so a private bucket needs no public
+setting, no CDN and no read permission for visitors: an upload cannot succeed
+and then show a broken image. `B2_PUBLIC_URL` is unused by this path; it still
+sets the address in the presigned-upload response described below.
 
-The browser PUT is cross-origin, so the bucket needs a CORS rule that allows
-`s3_put` for every origin the site is served from. The web UI only lists native
-B2 operations, so set the S3 rule with the CLI (use the bucket type it already
-has — `allPrivate` or `allPublic`):
+The signature response still carries a presigned PUT URL, which is only needed
+by a client that uploads straight to B2 instead of posting to `/uploads`. Such a
+client makes a cross-origin PUT, so the bucket then needs a CORS rule that
+allows `s3_put` for every origin the site is served from. The web UI only lists
+native B2 operations, so set the S3 rule with the CLI (use the bucket type it
+already has — `allPrivate` or `allPublic`):
 
 ```bash
 b2 bucket update kigalicarstrader allPrivate --cors-rules '[{
   "corsRuleName": "site-upload",
-  "allowedOrigins": ["https://kigalicarstrader.com", "http://localhost:3000"],
+  "allowedOrigins": ["*"],
   "allowedOperations": ["s3_put", "s3_get", "s3_head"],
   "allowedHeaders": ["content-type"],
   "exposeHeaders": ["ETag"],
@@ -230,9 +238,39 @@ b2 bucket update kigalicarstrader allPrivate --cors-rules '[{
 }]'
 ```
 
-Add every origin you serve from, including preview domains. A missing origin is
-invisible to the API — the request never leaves the browser — so the upload form
-reports it as a blocked/unreachable storage request rather than a key problem.
+`"*"` is the practical choice for a site hosted on Vercel, where every preview
+deployment has its own origin and a fixed list breaks on the next one. It is safe
+here: the presigned URL is the only thing that authorises the write, and the
+upload sends no cookies or credentials. Because the relaying route above does not
+involve the browser in the B2 request, this rule is optional — it only matters
+for a client that PUTs to B2 itself.
+
+Two things trip people up here. The bucket settings page in the B2 web UI only
+offers the native operations (`b2_upload_file`, …) and has no `s3_put`, so a
+rule added there does not cover the presigned S3 PUT the site makes. And the key
+that runs `bucket update` / `put-bucket-cors` needs the `writeBuckets`
+capability on that bucket; a `writeFiles` key is refused, while the API's own
+key never needs to change bucket settings.
+
+To prove the rule is live, read it back and send the preflight a browser would
+send, replacing the region with your bucket's:
+
+```bash
+aws s3api get-bucket-cors --bucket kigalicarstrader \
+  --endpoint-url https://s3.<region>.backblazeb2.com
+
+curl -i -X OPTIONS "https://kigalicarstrader.s3.<region>.backblazeb2.com/" \
+  -H "Origin: https://kigalicarstrader.com" \
+  -H "Access-Control-Request-Method: PUT" \
+  -H "Access-Control-Request-Headers: content-type"
+```
+
+The preflight must answer 200 with `access-control-allow-origin` echoing that
+origin and `access-control-allow-methods` containing `PUT`. When it does and the
+browser still fails, the rule is not the problem: check `B2_REGION` against the
+bucket's real region and the key's capabilities, which the admin storage check
+reports from the server side.
+
 After rotating a key, update both `B2_KEY_ID` and `B2_APPLICATION_KEY` on the
 API and restart it; the boot log prints
 `b2: storage credentials missing — image uploads will be unavailable` while any

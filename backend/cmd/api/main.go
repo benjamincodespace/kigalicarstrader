@@ -59,6 +59,10 @@ func main() {
 		log.Println("b2: storage credentials missing — image uploads will be unavailable")
 	}
 
+	// One photo may be 5 MiB over a mobile connection, so the upload route is
+	// allowed far longer than a JSON request.
+	const uploadTimeout = 2 * time.Minute
+
 	hub := websocket.NewHub()
 	store := repositories.New(db)
 	svc := services.New(store, cfg, cloud, storage)
@@ -71,8 +75,11 @@ func main() {
 	router.Use(middleware.Security())
 	router.Use(middleware.CORS(cfg.FrontendURLs))
 	// Every request gets a deadline so a slow database frees its connection
-	// quickly instead of letting a traffic burst exhaust the pool.
-	router.Use(middleware.Timeout(cfg.RequestTimeout))
+	// quickly instead of letting a traffic burst exhaust the pool. Relayed photo
+	// uploads get longer: a phone on a slow network sends several megabytes.
+	router.Use(middleware.Timeout(cfg.RequestTimeout, map[string]time.Duration{
+		"/api/v1/uploads": uploadTimeout,
+	}))
 	router.Use(middleware.RateLimit(cfg.RateLimitPerMin, time.Minute))
 	// The Next.js server proxies every /api request, so without trusted
 	// proxies every user would share one rate-limit bucket (and one view IP).
@@ -105,10 +112,12 @@ func main() {
 		Addr:              ":" + cfg.Port,
 		Handler:           router,
 		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		// WriteTimeout sits just above the request deadline, so a stuck handler
-		// is cut off instead of holding the connection open.
-		WriteTimeout:   cfg.RequestTimeout + 10*time.Second,
+		// Reading the body may be the slow part now that photo bytes are relayed
+		// through the API; the header timeout above still guards the handshake.
+		ReadTimeout: 2 * time.Minute,
+		// WriteTimeout sits just above the longest request deadline, so a stuck
+		// handler is cut off instead of holding the connection open.
+		WriteTimeout:   uploadTimeout + 30*time.Second,
 		IdleTimeout:    120 * time.Second,
 		MaxHeaderBytes: 1 << 20,
 	}

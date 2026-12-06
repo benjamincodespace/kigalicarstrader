@@ -5,16 +5,32 @@ import type { PublicUser, RatingSummary, SocialLinks, Vehicle } from "./types";
 /**
  * One place for everything search engines and AI crawlers read.
  *
- * The public address is not hard-coded: set NEXT_PUBLIC_SITE_URL and every
- * canonical URL, Open Graph image, sitemap entry and JSON-LD @id follows
- * automatically. Buying a domain later is a one-variable change, no code
- * edits. Hosts inject their own URL, and only local development falls back to
- * localhost, so no production address lives in the source.
+ * A hard-coded domain is a trap: until DNS points at the deployment, every
+ * og:image, canonical URL and share preview names a host that does not answer,
+ * so WhatsApp, Facebook and Instagram show a shared car with no photo. The
+ * address therefore follows the host that actually serves the site, and no
+ * production address lives in the source:
+ *
+ * 1. VERCEL_PROJECT_PRODUCTION_URL — Vercel's own production domain, which is
+ *    the project's custom domain as soon as one is assigned, so a real domain
+ *    needs no code or env change.
+ * 2. NEXT_PUBLIC_SITE_URL — the explicit address for any other host, including
+ *    the Cloudflare Worker (its workers.dev hostname or custom domain).
+ * 3. RENDER_EXTERNAL_URL / VERCEL_URL — the deployment's own address.
+ * 4. localhost, for local development only: a production build without any of
+ *    the above stays empty instead of naming a host nobody serves.
  */
+function withProtocol(host?: string): string {
+  const value = host?.trim().replace(/\/+$/, "");
+  if (!value) return "";
+  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
+}
+
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  process.env.RENDER_EXTERNAL_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "") ||
+  withProtocol(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+  withProtocol(process.env.NEXT_PUBLIC_SITE_URL) ||
+  withProtocol(process.env.RENDER_EXTERNAL_URL) ||
+  withProtocol(process.env.VERCEL_URL) ||
   (process.env.NODE_ENV !== "production" ? "http://localhost:3000" : "")
 ).replace(/\/+$/, "");
 
@@ -80,9 +96,10 @@ export const SEO_KEYWORDS = [
   "car marketplace Rwanda",
 ];
 
-export function absoluteUrl(path = "/"): string {
+export function absoluteUrl(path = "/", base: string = SITE_URL): string {
   if (/^https?:\/\//i.test(path)) return path;
-  return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+  const origin = base.replace(/\/+$/, "");
+  return `${origin}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
 /**
@@ -122,17 +139,20 @@ export function privatePageMetadata({
  * Anything else (a private id, an empty string) is dropped so previews fall
  * back to the site image instead of a broken URL.
  */
-export function publicImageUrl(url?: string | null): string {
+export function publicImageUrl(url?: string | null, base: string = SITE_URL): string {
   const value = url?.trim();
   if (!value) return "";
   if (/^https?:\/\//i.test(value)) return value;
-  if (value.startsWith("/")) return absoluteUrl(value);
+  if (value.startsWith("/")) return absoluteUrl(value, base);
   return "";
 }
 
 export function vehicleTitle(v: Pick<Vehicle, "year" | "make" | "model">): string {
   // The year is optional on a listing, so it is left out when it was not given.
-  return [v.year > 0 ? v.year : null, v.make, v.model].filter(Boolean).join(" ");
+  // A car published from photos alone has no brand or model, so it gets a
+  // readable placeholder instead of an empty title.
+  const name = [v.make?.trim(), v.model?.trim()].filter(Boolean).join(" ") || "Car for sale";
+  return v.year > 0 ? `${v.year} ${name}` : name;
 }
 
 export function vehiclePath(v: Pick<Vehicle, "id">): string {

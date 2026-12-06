@@ -21,7 +21,7 @@ import {
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useRealtime } from "@/lib/realtime";
-import { timeAgo } from "@/lib/format";
+import { carName, timeAgo } from "@/lib/format";
 import { useCurrency } from "@/lib/currency";
 import type { NotificationItem } from "@/lib/types";
 
@@ -270,7 +270,8 @@ export default function NotificationsPage() {
                               <span className="mt-1 flex items-center gap-1.5 text-[9px] font-semibold text-ink/70">
                                 <Car className="size-3" />
                                 <span className="truncate">
-                                  {n.vehicle.year} {n.vehicle.make} {n.vehicle.model}
+                                  {n.vehicle.year > 0 ? `${n.vehicle.year} ` : ""}
+                                  {carName(n.vehicle.make, n.vehicle.model)}
                                 </span>
                                 <span className="text-ink/40">·</span>
                                 {formatPrice(n.vehicle.priceRwf)}

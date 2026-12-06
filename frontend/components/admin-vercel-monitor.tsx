@@ -404,7 +404,7 @@ export function AdminVercelMonitor() {
         </button>
       </header>
 
-      <div className="px-3.5 pt-3 md:mx-auto md:max-w-[1000px] md:px-6 md:pt-5">
+      <div className="px-3.5 pt-3 md:mx-auto md:max-w-[1120px] md:px-6 md:pt-5">
         <p className="flex flex-wrap items-center gap-1.5 text-[9.5px] text-ink/50">
           <Activity className="size-3" />
           Live from the Vercel API · {syncedAt ? `last sync ${new Date(syncedAt).toLocaleTimeString()}` : "not synced yet"}

@@ -189,11 +189,13 @@ export function BottomNav() {
               <span className="relative">
                 {item.center ? (
                   <span
-                    className={`grid size-[40px] place-items-center rounded-full bg-ink text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] ring-[4px] ring-white transition-transform active:scale-95 md:size-8 md:shadow-none md:ring-0 ${
+                    className={`grid size-[46px] place-items-center rounded-full text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] ring-[4px] ring-white transition-transform active:scale-95 md:size-8 md:shadow-none md:ring-0 ${
+                      shortsTab ? "bg-green-600" : "bg-ink"
+                    } ${
                       dark ? "shadow-[0_8px_20px_rgba(0,0,0,0.5)] ring-white/85 md:shadow-none md:ring-0" : ""
                     }`}
                   >
-                    <Icon className="size-5 md:hidden" strokeWidth={2} />
+                    <Icon className="size-[23px] md:hidden" strokeWidth={2} />
                     {DesktopIcon && (
                       <DesktopIcon className="hidden md:block md:size-[22px]" strokeWidth={2} />
                     )}
@@ -201,7 +203,7 @@ export function BottomNav() {
                 ) : adminTab ? (
                   <Avatar name={user?.name ?? ""} src={user?.avatarUrl} active={isActive} dark={dark} />
                 ) : (
-                  <Icon className="size-[21px] md:size-[24px]" strokeWidth={isActive ? 2.4 : 1.9} />
+                  <Icon className="size-[25px] md:size-[24px]" strokeWidth={isActive ? 2.4 : 1.9} />
                 )}
                 {adminCalls && unseenTaps > 0 && (
                   <span

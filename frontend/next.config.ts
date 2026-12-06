@@ -23,10 +23,12 @@ if (!backend) {
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
+  // Manrope is loaded from Google Fonts by a <link> in the root layout, so the
+  // stylesheet host belongs in style-src and the font files in font-src.
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "font-src 'self' data:",
+  "font-src 'self' data: https://fonts.gstatic.com",
   `connect-src 'self' https:${dev ? " ws: wss:" : " wss:"}`,
   "frame-src https://www.instagram.com https://www.youtube.com https://www.tiktok.com https://www.facebook.com https://player.vimeo.com https://platform.twitter.com",
   // The app is a standalone site, but the Freebuff preview panel shows it in an

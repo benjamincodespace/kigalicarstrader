@@ -20,7 +20,7 @@ import {
   User,
   Users,
 } from "lucide-react";
-import { api, ApiError, uploadImage } from "@/lib/api";
+import { api, ApiError, prepareImage, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCurrency, CURRENCIES, type CurrencyCode } from "@/lib/currency";
 import { useI18n } from "@/lib/i18n";
@@ -98,12 +98,13 @@ export default function EditProfilePage() {
     setError("");
     setUploading(true);
     try {
+      const photo = await prepareImage(file);
       const { data: params } = await api.uploadSignature(
         "kigalicarstrader/avatars",
-        file.name.split(".").pop() ?? "jpg",
-        file.size,
+        photo.name.split(".").pop() ?? "jpg",
+        photo.size,
       );
-      const uploaded = await uploadImage(file, params);
+      const uploaded = await uploadImage(photo, params);
       setAvatar(uploaded);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not upload the photo");

@@ -13,9 +13,10 @@ import {
   Trash2,
 } from "lucide-react";
 import { GlassSelect } from "@/components/glass-select";
-import { api, ApiError, uploadImage } from "@/lib/api";
+import { api, ApiError, prepareImage, uploadImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCurrency } from "@/lib/currency";
+import { carName } from "@/lib/format";
 import type { VehicleDetail, VehicleImage } from "@/lib/types";
 
 const FUELS = ["Petrol", "Diesel", "Hybrid", "Electric"];
@@ -96,14 +97,16 @@ export default function EditVehiclePage() {
     setUploading(true);
     setError("");
     try {
-      for (const file of files.slice(0, 8 - images.length)) {
+      for (const file of files.slice(0, 20 - images.length)) {
+        // Shrink the photo in the browser first, so a phone upload is quick.
+        const photo = await prepareImage(file);
         const { data: params } = await api.uploadSignature(
           "kigalicarstrader/vehicles",
-          file.name.split(".").pop() ?? "jpg",
-          file.size,
+          photo.name.split(".").pop() ?? "jpg",
+          photo.size,
         );
-        const uploaded = await uploadImage(file, params);
-        setImages((prev) => (prev.length >= 8 ? prev : [...prev, uploaded]));
+        const uploaded = await uploadImage(photo, params);
+        setImages((prev) => (prev.length >= 20 ? prev : [...prev, uploaded]));
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Image upload failed. Please try again.");
@@ -113,12 +116,16 @@ export default function EditVehiclePage() {
     }
   }
 
+  // Photos are the only requirement; brand, model, price and the rest are
+  // optional, so image-only listings stay editable.
   function validate(): string {
-    if (!form.make.trim() || !form.model.trim()) return "Brand and model are required.";
-    const year = Number(form.year);
-    if (!Number.isInteger(year) || year < 1950 || year > 2100) return "Enter a valid year between 1950 and 2100.";
-    const price = Number(form.price.replace(/[,\s]/g, ""));
-    if (!Number.isFinite(price) || price <= 0) return "Enter a price greater than zero.";
+    if (images.length === 0) return "Keep at least one photo on the listing.";
+    if (form.year.trim() !== "") {
+      const year = Number(form.year);
+      if (!Number.isInteger(year) || year < 1950 || year > 2100) return "Enter a valid year between 1950 and 2100.";
+    }
+    const price = Number(form.price.replace(/[,\s]/g, "") || 0);
+    if (!Number.isFinite(price) || price < 0) return "Enter a price greater than zero.";
     if (form.description.length > 2000) return "The description must be 2000 characters or fewer.";
     return "";
   }
@@ -212,7 +219,7 @@ export default function EditVehiclePage() {
       <div className="px-3.5 pt-4 md:mx-auto md:max-w-[860px] md:px-6 md:pt-6">
         <div className="rounded-2xl bg-white p-4">
           <p className="text-[12px] font-extrabold">
-            {detail.vehicle.make} {detail.vehicle.model}
+            {carName(detail.vehicle.make, detail.vehicle.model)}
           </p>
           <p className="text-[9.5px] text-ink/50">Changes are visible to buyers immediately.</p>
 
@@ -329,7 +336,7 @@ export default function EditVehiclePage() {
             />
           </label>
 
-          <p className={`${label} mt-4`}>Photos ({images.length}/8)</p>
+          <p className={`${label} mt-4`}>Photos ({images.length}/20)</p>
           <div className="mt-1.5 grid grid-cols-4 gap-2">
             {images.map((img) => (
               <div key={img.publicId ?? img.url} className="relative aspect-square overflow-hidden rounded-lg bg-[#F1F1F2]">
@@ -344,7 +351,7 @@ export default function EditVehiclePage() {
                 </button>
               </div>
             ))}
-            {images.length < 8 && (
+            {images.length < 20 && (
               <button
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading}

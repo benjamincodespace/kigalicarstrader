@@ -7,6 +7,7 @@ import { ArrowLeft, Loader2, RotateCcw, X } from "lucide-react";
 import { api, isOffline } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { mergeDislikes, readLocalDislikes, removeLocalDislike } from "@/lib/dislikes";
+import { carName } from "@/lib/format";
 import { useCurrency } from "@/lib/currency";
 import { prefetchVehicle } from "@/lib/prefetch";
 import type { DislikedVehicle } from "@/lib/types";
@@ -116,7 +117,7 @@ export default function DislikesPage() {
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={row.vehicle.images[0].url}
-                            alt={`${row.vehicle.make} ${row.vehicle.model}`}
+                            alt={carName(row.vehicle.make, row.vehicle.model)}
                             className="h-full w-full object-cover"
                           />
                         ) : null}
@@ -128,7 +129,7 @@ export default function DislikesPage() {
                             onPointerEnter={() => void prefetchVehicle(row.vehicle.id)}
                             className="truncate text-[13px] font-extrabold leading-tight"
                           >
-                            {row.vehicle.make} {row.vehicle.model}
+                            {carName(row.vehicle.make, row.vehicle.model)}
                           </Link>
                           <button
                             type="button"

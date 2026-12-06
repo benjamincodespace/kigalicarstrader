@@ -1,9 +1,13 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"path"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -230,6 +234,109 @@ func (h *Handler) UploadSignature(c *gin.Context) {
 		"maxBytes":       h.Cfg.MaxUploadBytes,
 		"allowedFormats": []string{"jpg", "jpeg", "png", "webp"},
 	})
+}
+
+// UploadImage stores one photo with the API's own B2 credentials, for the key
+// UploadSignature handed out. The bytes go browser -> API -> bucket, so the
+// bucket needs no CORS rule at all: a phone browser that cannot run a terminal
+// to configure the bucket can still upload. The object key, the size and the
+// declared image type are all re-checked here, and only the owner's own folder
+// (`vehicles/<user>` or `avatars/<user>`) is writable.
+func (h *Handler) UploadImage(c *gin.Context) {
+	if !h.Cfg.B2Enabled() {
+		utils.Fail(c, http.StatusServiceUnavailable, "b2_unconfigured",
+			"Image uploads are not configured on this deployment")
+		return
+	}
+	key := strings.TrimPrefix(strings.TrimSpace(c.Query("key")), "/")
+	owner := currentUser(c).Hex()
+	if !strings.HasPrefix(key, "vehicles/"+owner+"/") && !strings.HasPrefix(key, "avatars/"+owner+"/") {
+		utils.InvalidInput(c, "Unknown upload slot")
+		return
+	}
+	contentType, ok := b2.ContentType(path.Ext(key))
+	if !ok {
+		utils.InvalidInput(c, "Only JPG, PNG or WebP images are allowed")
+		return
+	}
+	max := h.Cfg.MaxUploadBytes
+	if c.Request.ContentLength > max {
+		utils.Fail(c, http.StatusRequestEntityTooLarge, "file_too_large",
+			fmt.Sprintf("Each photo must be smaller than %d MB", max>>20))
+		return
+	}
+	data, err := io.ReadAll(io.LimitReader(c.Request.Body, max+1))
+	if err != nil {
+		utils.InvalidInput(c, "The photo could not be read. Please try again.")
+		return
+	}
+	if int64(len(data)) > max {
+		utils.Fail(c, http.StatusRequestEntityTooLarge, "file_too_large",
+			fmt.Sprintf("Each photo must be smaller than %d MB", max>>20))
+		return
+	}
+	if len(data) == 0 {
+		utils.InvalidInput(c, "The photo is empty")
+		return
+	}
+	// The extension comes from the key, so check the bytes really are that
+	// image; otherwise the bucket would serve whatever was posted.
+	if got := http.DetectContentType(data); got != contentType {
+		utils.InvalidInput(c, "That file is not a JPG, PNG or WebP image")
+		return
+	}
+	if err := h.Svc.B2.Put(c.Request.Context(), key, contentType, data); err != nil {
+		utils.Fail(c, http.StatusBadGateway, "storage_unreachable",
+			"The image could not be saved to storage. Please try again.")
+		return
+	}
+	utils.Created(c, gin.H{
+		"key":       key,
+		"publicUrl": MediaPath(key),
+		"maxBytes":  max,
+	})
+}
+
+// MediaPath is the address a stored key is served from. The API streams the
+// bytes instead of pointing the browser at the bucket, which is why a private
+// bucket needs no public setting and no CORS rule. The path is relative so it
+// follows whatever origin the site is loaded from (production, a preview
+// deployment, or localhost through the Next.js proxy).
+func MediaPath(key string) string {
+	return "/api/v1/media/" + strings.TrimPrefix(strings.TrimSpace(key), "/")
+}
+
+// Media streams one stored photo to a visitor. The key must be one the upload
+// route can create, and the object's bytes are read with the API's own
+// credentials: nothing in the bucket is public.
+func (h *Handler) Media(c *gin.Context) {
+	key := strings.TrimPrefix(strings.TrimSpace(c.Param("key")), "/")
+	contentType, ok := b2.ContentType(path.Ext(key))
+	if !ok || (!strings.HasPrefix(key, "vehicles/") && !strings.HasPrefix(key, "avatars/")) {
+		utils.Fail(c, http.StatusNotFound, "not_found", "Image not found")
+		return
+	}
+	body, size, err := h.Svc.B2.Open(c.Request.Context(), key)
+	if err != nil {
+		if errors.Is(err, b2.ErrNotFound) {
+			utils.Fail(c, http.StatusNotFound, "not_found", "Image not found")
+			return
+		}
+		utils.Fail(c, http.StatusBadGateway, "storage_unreachable", "The image is not available right now")
+		return
+	}
+	defer body.Close()
+	c.Header("Content-Type", contentType)
+	// Keys are unique per upload, so a photo never changes: cache it for a year.
+	c.Header("Cache-Control", "public, max-age=31536000, s-maxage=31536000, immutable")
+	if size > 0 {
+		c.Header("Content-Length", strconv.FormatInt(size, 10))
+	}
+	c.Status(http.StatusOK)
+	if _, err := io.Copy(c.Writer, body); err != nil {
+		// The visitor hung up mid-download; nothing left to report.
+		return
+	}
 }
 
 func (h *Handler) DeleteUpload(c *gin.Context) {

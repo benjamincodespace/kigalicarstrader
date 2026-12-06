@@ -15,6 +15,8 @@ import {
   vehicleJsonLd,
   vehicleTitle,
 } from "@/lib/seo";
+import { requestBaseUrl } from "@/lib/request-url";
+import { carName } from "@/lib/format";
 
 type Props = {
   children: React.ReactNode;
@@ -23,6 +25,9 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
+  // Share previews must point at the host the shared link was served from, so
+  // WhatsApp and Facebook can fetch the photo instead of a dead domain.
+  const base = await requestBaseUrl();
   const data = await getVehicle(id);
   const found = data && !data.missing ? data : null;
 
@@ -31,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const title = missing ? "Car listing not found" : "Car listing";
     const description =
       "View this car listing on Kigali Car's Trade — photos, price in RWF, mileage and direct contact with the seller in Kigali, Rwanda.";
-    const url = absoluteUrl(`/cars/${id}`);
+    const url = absoluteUrl(`/cars/${id}`, base);
     return {
       title,
       description,
@@ -45,13 +50,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         locale: SITE_LOCALE,
         title,
         description,
-        images: [{ url: absoluteUrl(SITE_IMAGE), width: 1600, height: 912, alt: SITE_NAME }],
+        images: [{ url: absoluteUrl(SITE_IMAGE, base), width: 1600, height: 912, alt: SITE_NAME }],
       },
       twitter: {
         card: "summary_large_image",
         title,
         description,
-        images: [absoluteUrl(SITE_IMAGE)],
+        images: [absoluteUrl(SITE_IMAGE, base)],
       },
       ...(missing ? { robots: { index: false, follow: false } } : {}),
     };
@@ -73,40 +78,44 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Use the car's own photos; only an unphotographed listing falls back to
   // the site image. Invalid/private references are dropped by publicImageUrl.
   const images = (vehicle.images ?? [])
-    .map((img) => publicImageUrl(img?.url))
+    .map((img) => publicImageUrl(img?.url, base))
     .filter(Boolean)
     .slice(0, 4);
+
+  // A listing published from photos alone has no brand or model, so its
+  // keywords use the same placeholder name the page shows.
+  const label = carName(vehicle.make, vehicle.model);
 
   return {
     title,
     description,
     keywords: [
       vehicleTitle(vehicle),
-      `${vehicle.make} ${vehicle.model}`,
-      `${vehicle.make} ${vehicle.model} price in Rwanda`,
-      `${vehicle.make} ${vehicle.model} Kigali`,
-      `${vehicle.year} ${vehicle.make} ${vehicle.model} for sale`,
-      `used ${vehicle.make} ${vehicle.model} Rwanda`,
-      `${vehicle.make} Rwanda`,
+      label,
+      `${label} price in Rwanda`,
+      `${label} Kigali`,
+      `${vehicle.year > 0 ? `${vehicle.year} ` : ""}${label} for sale`,
+      `used ${label} Rwanda`,
+      `${vehicle.make || label} Rwanda`,
       "buy car Kigali",
     ],
-    alternates: { canonical: absoluteUrl(`/cars/${vehicle.id}`) },
+    alternates: { canonical: absoluteUrl(`/cars/${vehicle.id}`, base) },
     openGraph: {
       type: "website",
-      url: absoluteUrl(`/cars/${vehicle.id}`),
+      url: absoluteUrl(`/cars/${vehicle.id}`, base),
       siteName: SITE_NAME,
       locale: SITE_LOCALE,
       title,
       description,
       images: images.length
         ? images.map((url) => ({ url, alt: vehicleTitle(vehicle) }))
-        : [{ url: absoluteUrl(SITE_IMAGE), width: 1600, height: 912, alt: vehicleTitle(vehicle) }],
+        : [{ url: absoluteUrl(SITE_IMAGE, base), width: 1600, height: 912, alt: vehicleTitle(vehicle) }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: images.length ? images : [absoluteUrl(SITE_IMAGE)],
+      images: images.length ? images : [absoluteUrl(SITE_IMAGE, base)],
     },
     other: {
       "product:price:amount": String(vehicle.priceRwf),

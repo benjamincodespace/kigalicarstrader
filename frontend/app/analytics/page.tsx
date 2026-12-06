@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, Car, Eye, Heart, MessageCircle, Phone, Share2 } 
 import { GlassSelect } from "@/components/glass-select";
 import { api, isOffline } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { formatCompact } from "@/lib/format";
+import { carName, formatCompact } from "@/lib/format";
 import { useCurrency } from "@/lib/currency";
 import type { AnalyticsOverview } from "@/lib/types";
 
@@ -212,7 +212,7 @@ export default function AnalyticsPage() {
               <img src={data.topVehicle.image} alt="" className="h-14 w-20 rounded-xl object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[12px] font-extrabold">
-                  {data.topVehicle.make} {data.topVehicle.model}
+                  {carName(data.topVehicle.make, data.topVehicle.model)}
                 </p>
                 <p className="text-[9.5px] text-ink/50">
                   {formatCompact(data.topVehicle.views)} views · {formatPrice(data.topVehicle.priceRwf)}
