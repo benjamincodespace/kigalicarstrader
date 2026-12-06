@@ -52,6 +52,16 @@ func TestObjectKeyNamespacesByOwner(t *testing.T) {
 	if !strings.HasPrefix(avatar, "avatars/") {
 		t.Fatalf("avatar key = %q", avatar)
 	}
+
+	// Announcement photos go through the same minter; a folder it refuses turns
+	// an admin upload into a bare 500.
+	announcement, err := svc.ObjectKey("announcements", "64b7f0c2e1a2b3c4d5e6f708", "jpeg")
+	if err != nil {
+		t.Fatalf("announcements folder: %v", err)
+	}
+	if !strings.HasPrefix(announcement, "announcements/64b7f0c2e1a2b3c4d5e6f708/") {
+		t.Fatalf("announcement key = %q", announcement)
+	}
 }
 
 func TestObjectKeyRejectsWhatItCannotTrust(t *testing.T) {

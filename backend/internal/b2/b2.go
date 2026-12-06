@@ -95,7 +95,12 @@ func ContentType(ext string) (string, bool) {
 // the client never chooses the name.
 func (s *Service) ObjectKey(folder, ownerID, ext string) (string, error) {
 	folder = strings.Trim(strings.TrimSpace(folder), "/")
-	if folder != "vehicles" && folder != "avatars" {
+	// Announcement photos sit beside listing photos and avatars. A folder the
+	// API can ask for but this list does not know fails here, after the caller
+	// has already accepted the request, so it surfaces as a bare 500.
+	switch folder {
+	case "vehicles", "avatars", "announcements":
+	default:
 		return "", errors.New("b2: unsupported folder")
 	}
 	if ownerID == "" {
