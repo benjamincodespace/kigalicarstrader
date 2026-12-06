@@ -194,31 +194,36 @@ export function VideoFeed() {
             <div className="relative flex h-full items-center justify-center md:h-[calc(100%-8rem)]">
             {src ? (
               active ? (
-                // Instagram wraps every embed with its own 54px header and a
-                // "View more on Instagram" strip under the clip. The crop window
-                // hides both, so the clip alone is on screen — no black bars
-                // from Instagram around the video.
-                <div className="relative aspect-[4/5] h-full shrink-0 overflow-hidden bg-black md:rounded-2xl md:ring-1 md:ring-white/10">
+                // Instagram draws a 54px header (avatar and logo) above the
+                // media and a "View more on Instagram" footer below it, and it
+                // fits a 9:16 reel inside a 4:5 box with bars on either side.
+                // So the window is the reel's own 9:16: the player is made 142%
+                // wide (a 4:5 embed for this window's height), shifted up by the
+                // 54px header and clipped at the sides. What is left on screen is
+                // the reel alone — no header, no footer, no bars, no edge of the
+                // clip cut off (measured: header 0–54, media 54–(54+window),
+                // footer 13px below the media).
+                <div className="relative aspect-[9/16] h-[min(100%,177.78vw)] shrink-0 overflow-hidden bg-black md:rounded-2xl md:ring-1 md:ring-white/10">
                   {video.playbackUrl ? (
                     // A direct video file the browser can play itself, so it
                     // auto-plays muted and advances to the next clip on end.
                     <video
                       src={video.playbackUrl}
-                      title={title || video.title}
+                      title={title || t("videos.title")}
                       autoPlay
                       muted
                       playsInline
                       onEnded={scrollToNext}
-                      className="absolute inset-0 h-full w-full object-cover md:scale-110 xl:scale-[1.22]"
+                      className="absolute inset-0 h-full w-full object-cover"
                     />
                   ) : (
                     <iframe
                       src={src}
-                      title={video.title}
+                      title={title || t("videos.title")}
                       scrolling="no"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                       allowFullScreen
-                      className="absolute inset-x-0 -top-[54px] h-[calc(100%+54px)] w-full origin-center border-0 md:scale-110 xl:scale-[1.22]"
+                      className="absolute -top-[54px] left-1/2 h-[calc(100%+54px)] w-[142.22%] -translate-x-1/2 border-0"
                     />
                   )}
                 </div>

@@ -40,7 +40,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "5. Third-party content and links",
     body: [
-      "Clips in the Shorts tab are played from Instagram, and the Messages page links to WhatsApp, Facebook, TikTok, Telegram, X and Telegram. When you open one of those services, it may set its own cookies and see that you came from our site; their policies apply, not ours.",
+      "Clips in the Shorts tab are played from a third-party video service, and the Messages page links to WhatsApp, Facebook, TikTok, Telegram and X. That video service loads inside the tab, and it and those other services may set their own cookies and see that you came from our site; their policies apply, not ours.",
     ],
   },
   {

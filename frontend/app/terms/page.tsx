@@ -49,7 +49,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "6. Videos and third-party content",
     body: [
-      "The Shorts tab plays clips hosted on Instagram, and some pages link to WhatsApp, Facebook, TikTok, Telegram or X. Those services have their own terms and privacy policies, and the content stays the property of whoever made it.",
+      "The Shorts tab plays clips hosted by a third-party video service, and some pages link to WhatsApp, Facebook, TikTok, Telegram or X. Those services have their own terms and privacy policies, and the content stays the property of whoever made it.",
     ],
   },
   {
