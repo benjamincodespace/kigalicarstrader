@@ -4,6 +4,7 @@ import { AdminProfileCard } from "@/components/admin-profile-card";
 import { AdminLogoutButton } from "@/components/admin-logout-button";
 import {
   BarChart3,
+  Megaphone,
   ChevronRight,
   CirclePlus,
   HardDrive,
@@ -31,6 +32,7 @@ const destinations = [
   { href: "/admin/calls", label: "Calls & chats", hint: "Every call and WhatsApp tap", icon: Phone },
   { href: "/sell", label: "Add a car", hint: "Publish a new listing", icon: CirclePlus },
   { href: "/admin/videos", label: "Videos", hint: "YouTube, TikTok and Instagram links", icon: Video },
+  { href: "/admin/announcements", label: "Announcements", hint: "Post news to the home page", icon: Megaphone },
   { href: "/admin/music", label: "Story music", hint: "Tracks the photo story rotates through", icon: Music4 },
   { href: "/analytics", label: "Analytics", hint: "Views and enquiries", icon: BarChart3 },
   { href: "/admin/storage", label: "Storage check", hint: "Why image uploads fail", icon: HardDrive },

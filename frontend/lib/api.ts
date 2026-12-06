@@ -1,6 +1,7 @@
 import { getSessionToken } from "./session";
 import type {
   AdminDashboardStats,
+  Announcement,
   AnalyticsOverview,
   CommentItem,
   ContactEvent,
@@ -181,6 +182,16 @@ export const api = {
     request<Video>("/admin/videos", { method: "POST", body: JSON.stringify({ url, title, playbackUrl }) }),
   deleteVideo: (id: string) => request<{ deleted: boolean }>(`/admin/videos/${id}`, { method: "DELETE" }),
 
+  // announcements (public read, admin write)
+  announcements: () => request<Announcement[]>("/announcements"),
+  createAnnouncement: (text: string, imageUrl = "", imagePublicId = "") =>
+    request<Announcement>("/admin/announcements", {
+      method: "POST",
+      body: JSON.stringify({ text, imageUrl, imagePublicId }),
+    }),
+  deleteAnnouncement: (id: string) =>
+    request<{ deleted: boolean }>(`/admin/announcements/${id}`, { method: "DELETE" }),
+
   siteSettings: () => request<SiteSettings>("/site/settings"),
   updateSiteSettings: (settings: SiteSettings) =>
     request<SiteSettings>("/admin/site-settings", { method: "PUT", body: JSON.stringify(settings) }),
@@ -229,7 +240,7 @@ export const api = {
 
   // uploads
   uploadSignature: (
-    folder: "kigalicarstrader/vehicles" | "kigalicarstrader/avatars",
+    folder: "kigalicarstrader/vehicles" | "kigalicarstrader/avatars" | "kigalicarstrader/announcements",
     extension: string,
     size: number,
   ) =>

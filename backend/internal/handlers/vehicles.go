@@ -196,6 +196,8 @@ func (h *Handler) UploadSignature(c *gin.Context) {
 	case "", "vehicles", "kigalicarstrader/vehicles":
 	case "avatars", "kigalicarstrader/avatars":
 		folder = "avatars"
+	case "announcements", "kigalicarstrader/announcements":
+		folder = "announcements"
 	default:
 		utils.InvalidInput(c, "Unsupported upload folder")
 		return
@@ -250,7 +252,9 @@ func (h *Handler) UploadImage(c *gin.Context) {
 	}
 	key := strings.TrimPrefix(strings.TrimSpace(c.Query("key")), "/")
 	owner := currentUser(c).Hex()
-	if !strings.HasPrefix(key, "vehicles/"+owner+"/") && !strings.HasPrefix(key, "avatars/"+owner+"/") {
+	if !strings.HasPrefix(key, "vehicles/"+owner+"/") &&
+		!strings.HasPrefix(key, "avatars/"+owner+"/") &&
+		!strings.HasPrefix(key, "announcements/"+owner+"/") {
 		utils.InvalidInput(c, "Unknown upload slot")
 		return
 	}
@@ -312,7 +316,9 @@ func MediaPath(key string) string {
 func (h *Handler) Media(c *gin.Context) {
 	key := strings.TrimPrefix(strings.TrimSpace(c.Param("key")), "/")
 	contentType, ok := b2.ContentType(path.Ext(key))
-	if !ok || (!strings.HasPrefix(key, "vehicles/") && !strings.HasPrefix(key, "avatars/")) {
+	if !ok || (!strings.HasPrefix(key, "vehicles/") &&
+		!strings.HasPrefix(key, "avatars/") &&
+		!strings.HasPrefix(key, "announcements/")) {
 		utils.Fail(c, http.StatusNotFound, "not_found", "Image not found")
 		return
 	}

@@ -33,6 +33,16 @@ export interface Vehicle {
   soldAt?: string;
 }
 
+/** A post the administrator publishes on the home page: text, or text with one photo. */
+export interface Announcement {
+  id: string;
+  text: string;
+  imageUrl?: string;
+  authorName: string;
+  authorAvatarUrl?: string;
+  createdAt: string;
+}
+
 export interface Video {
   id: string;
   title: string;

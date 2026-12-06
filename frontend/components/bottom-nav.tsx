@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CarFront,
+  Megaphone,
   CirclePlus,
   Handshake,
   Home,
@@ -45,6 +46,7 @@ const items: NavItem[] = [
 const adminBarLinks = [
   { href: "/admin", label: "Admin dashboard", icon: LayoutDashboard },
   { href: "/admin/calls", label: "Calls & chats", icon: Phone },
+  { href: "/admin/announcements", label: "Announcements", icon: Megaphone },
   { href: "/admin/messages", label: "Messages & contact", icon: MessageCircle },
 ];
 

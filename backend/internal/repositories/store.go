@@ -28,6 +28,7 @@ func (s *Store) reports() *mongo.Collection       { return s.DB.Collection("repo
 func (s *Store) savedSearches() *mongo.Collection { return s.DB.Collection("saved_searches") }
 func (s *Store) adminActions() *mongo.Collection  { return s.DB.Collection("admin_actions") }
 func (s *Store) videos() *mongo.Collection        { return s.DB.Collection("videos") }
+func (s *Store) announcements() *mongo.Collection { return s.DB.Collection("announcements") }
 
 // Ping verifies the database is reachable.
 func (s *Store) Ping(ctx context.Context) error {

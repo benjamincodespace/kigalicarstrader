@@ -51,6 +51,9 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	// Video links the admin saved, played on their own platform.
 	api.GET("/videos", h.Videos)
 
+	// Announcements the administrator posts: text, or text with one photo.
+	api.GET("/announcements", h.Announcements)
+
 	// Every call and WhatsApp tap anywhere on the site, for the admin tracker.
 	api.POST("/contact-events", optional, middleware.RateLimit(60, time.Minute), h.RecordSiteContact)
 
@@ -145,6 +148,10 @@ func Register(r *gin.Engine, h *handlers.Handler, cfg *config.Config) {
 	admin.GET("/videos", h.Videos)
 	admin.POST("/videos", h.CreateVideo)
 	admin.DELETE("/videos/:id", h.DeleteVideo)
+
+	// Announcements: published straight to the home page, removable in one tap.
+	admin.POST("/announcements", h.CreateAnnouncement)
+	admin.DELETE("/announcements/:id", h.DeleteAnnouncement)
 
 	// Reads a pasted advert into the Add-a-car fields with Gemini. Five calls a
 	// minute is enough for real use and keeps the free quota safe.

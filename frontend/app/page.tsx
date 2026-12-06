@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
+import { AnnouncementFeed } from "@/components/announcements";
 import { CarCard } from "@/components/car-card";
 import { FavoriteButton } from "@/components/favorite-button";
 import { MoreFiltersPanel } from "@/components/more-filters";
@@ -361,6 +362,9 @@ export default function HomePage() {
           {t("home.offline")}
         </p>
       )}
+
+      {/* The administrator's posts: text, or text with a photo. */}
+      <AnnouncementFeed />
 
       {(showcase.length > 0 || loading) && (
       <section className="mt-6 md:mt-10">
