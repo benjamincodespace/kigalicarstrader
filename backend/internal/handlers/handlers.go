@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo"
 
 	"github.com/kigalicarstrader/backend/internal/config"
 	"github.com/kigalicarstrader/backend/internal/middleware"
@@ -56,6 +57,24 @@ func pageParams(c *gin.Context) (int, int) {
 	return utils.Pagination(c.Query("page"), c.Query("pageSize"), 12, 48)
 }
 
+// isDocumentValidation reports whether MongoDB refused the write because the
+// document broke the collection's schema validator (code 121).
+func isDocumentValidation(err error) bool {
+	var command mongo.CommandError
+	if errors.As(err, &command) && command.Code == 121 {
+		return true
+	}
+	var write mongo.WriteException
+	if errors.As(err, &write) {
+		for _, failure := range write.WriteErrors {
+			if failure.Code == 121 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // fail maps a domain error to the matching HTTP response.
 func fail(c *gin.Context, err error) {
 	switch {
@@ -67,6 +86,13 @@ func fail(c *gin.Context, err error) {
 		utils.Fail(c, http.StatusConflict, "conflict", "That record already exists")
 	case errors.Is(err, services.ErrInvalid):
 		utils.InvalidInput(c, "Please check the details you entered")
+	case isDocumentValidation(err):
+		// The collection schema refused the document. Either the API stopped
+		// validating something it writes, or a schema change was rolled out
+		// first; either way the caller sent details that cannot be stored, so it
+		// is a 400 with a log line rather than an unexplained 500.
+		log.Printf("schema rejected %s %s: %v", c.Request.Method, c.Request.URL.Path, err)
+		utils.InvalidInput(c, "Some of those details are not accepted. Please check them and try again.")
 	default:
 		// A rejected write used to leave no trace: the browser saw only
 		// "Something went wrong" and the server logs showed nothing.

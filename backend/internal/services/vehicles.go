@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"log"
 	"strings"
 	"time"
@@ -35,6 +36,12 @@ type VehicleInput struct {
 func (in *VehicleInput) validate() error {
 	in.Make = strings.TrimSpace(in.Make)
 	in.Model = strings.TrimSpace(in.Model)
+	// The collection schema caps both at 60 characters. The brand field is free
+	// text, so a longer name would be rejected by MongoDB and reach the browser
+	// as a 500 instead of a validation message.
+	if len([]rune(in.Make)) > 60 || len([]rune(in.Model)) > 60 {
+		return ErrInvalid
+	}
 	// Every detail is optional: a listing can be published from photos alone.
 	// A listing with no photo would show an empty card, so one image is required.
 	if len(in.Images) == 0 {
@@ -150,7 +157,12 @@ func (s *Service) CreateVehicle(ctx context.Context, sellerID primitive.ObjectID
 	}
 	seller, err := s.Store.UserByID(ctx, sellerID)
 	if err != nil {
-		return nil, ErrNotFound
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			return nil, ErrNotFound
+		}
+		// A database failure is not a missing seller: returning ErrNotFound
+		// here would answer 404 and hide the real cause from the logs.
+		return nil, err
 	}
 	expires := time.Now().UTC().AddDate(0, 0, 60)
 	v := &models.Vehicle{

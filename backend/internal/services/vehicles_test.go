@@ -1,6 +1,7 @@
 package services
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/kigalicarstrader/backend/internal/models"
@@ -98,6 +99,36 @@ func TestVehicleInputPhotosOnly(t *testing.T) {
 	nothing := VehicleInput{}
 	if err := nothing.validate(); err != ErrInvalid {
 		t.Fatalf("listing without a photo should be invalid, got %v", err)
+	}
+}
+
+// The brand and model fields are free text, and the collection schema allows 60
+// characters. A longer value must be refused here with a validation error rather
+// than reaching MongoDB, which answered with a bare 500.
+func TestVehicleInputRejectsOverlongBrand(t *testing.T) {
+	base := func() VehicleInput {
+		return VehicleInput{Condition: "used", Images: []models.Image{{URL: "/images/rav4-white.jpg"}}}
+	}
+
+	for _, tc := range []struct {
+		name string
+		edit func(*VehicleInput)
+	}{
+		{"brand", func(in *VehicleInput) { in.Make = strings.Repeat("a", 61) }},
+		{"model", func(in *VehicleInput) { in.Model = strings.Repeat("b", 61) }},
+	} {
+		in := base()
+		tc.edit(&in)
+		if err := in.validate(); err != ErrInvalid {
+			t.Errorf("61-character %s should be invalid, got %v", tc.name, err)
+		}
+	}
+
+	atLimit := base()
+	atLimit.Make = strings.Repeat("a", 60)
+	atLimit.Model = strings.Repeat("b", 60)
+	if err := atLimit.validate(); err != nil {
+		t.Fatalf("a brand and model of exactly 60 characters should validate, got %v", err)
 	}
 }
 

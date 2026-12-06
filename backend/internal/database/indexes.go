@@ -122,7 +122,24 @@ func indexSpecs() []indexSpec {
 // ensureValidators applies server-side schema validation so invalid documents
 // are rejected even if a client bypasses the API.
 func ensureValidators(ctx context.Context, db *mongo.Database) error {
-	validators := map[string]bson.M{
+	for col, v := range collectionValidators() {
+		err := db.RunCommand(ctx, bson.D{
+			{Key: "collMod", Value: col},
+			{Key: "validator", Value: v},
+			{Key: "validationLevel", Value: "moderate"},
+		}).Err()
+		if err != nil {
+			return fmt.Errorf("apply validator on %s: %w", col, err)
+		}
+	}
+	return nil
+}
+
+// collectionValidators is the schema each collection accepts. It is a
+// function so the tests can check a document against exactly what is
+// installed on the deployment.
+func collectionValidators() map[string]bson.M {
+	return map[string]bson.M{
 		"users": {
 			"$jsonSchema": bson.M{
 				"bsonType": "object",
@@ -149,7 +166,12 @@ func ensureValidators(ctx context.Context, db *mongo.Database) error {
 					"make":  bson.M{"bsonType": "string", "maxLength": 60},
 					"model": bson.M{"bsonType": "string", "maxLength": 60},
 					// 0 means "not specified": the API writes it, so it has to be valid.
-					"year": bson.M{"bsonType": "int", "minimum": 0, "maximum": 2100},
+					// Any other year keeps the range the API itself accepts, so a
+					// client that bypasses the API cannot store 1800 either.
+					"year": bson.M{"anyOf": []bson.M{
+						{"bsonType": "int", "minimum": 0, "maximum": 0},
+						{"bsonType": "int", "minimum": 1950, "maximum": 2100},
+					}},
 					// 0 means "price on request".
 					"priceRwf":  bson.M{"bsonType": "long", "minimum": 0},
 					"condition": bson.M{"enum": []string{"new", "used"}},
@@ -158,16 +180,4 @@ func ensureValidators(ctx context.Context, db *mongo.Database) error {
 			},
 		},
 	}
-
-	for col, v := range validators {
-		err := db.RunCommand(ctx, bson.D{
-			{Key: "collMod", Value: col},
-			{Key: "validator", Value: v},
-			{Key: "validationLevel", Value: "moderate"},
-		}).Err()
-		if err != nil {
-			return fmt.Errorf("apply validator on %s: %w", col, err)
-		}
-	}
-	return nil
 }
