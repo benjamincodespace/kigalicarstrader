@@ -39,6 +39,22 @@ const FUEL_ICONS: Record<string, typeof Zap> = {
   Petrol: Flame,
 };
 
+// Two rings of sparkles that fly out of the centre like a small firework. Fixed
+// values (no randomness) so the server and the first client render agree.
+const SPARKS = Array.from({ length: 18 }, (_, index) => {
+  const angle = (index / 18) * Math.PI * 2;
+  const radius = index % 2 === 0 ? 142 : 100;
+  return {
+    x: Math.round(Math.cos(angle) * radius),
+    // Slightly flatter than a circle, so the burst frames the text instead of
+    // flying across it.
+    y: Math.round(Math.sin(angle) * radius * 0.86),
+    delay: (index % 6) * 0.1,
+    color: index % 3 === 0 ? "text-ink/30" : index % 3 === 1 ? "text-ink/60" : "text-ink/85",
+    size: index % 2 === 0 ? "size-[22px]" : "size-[15px]",
+  };
+});
+
 const TOTAL_STEPS = 3;
 
 /**
@@ -97,7 +113,7 @@ export function TasteOnboarding() {
       // The whole catalogue, recommended rather than filtered: the answers only
       // decide who leads the list.
       router.push(TASTE_LANDING);
-    }, 1700);
+    }, 2100);
   }
 
   const canNext = step === 0 ? Boolean(condition) : step === 1 ? true : Boolean(order);
@@ -313,19 +329,90 @@ export function TasteOnboarding() {
                   )}
 
                   {step === 3 && (
-                    <div className="flex min-h-[286px] flex-col items-center justify-center text-center">
-                      <span className="relative grid size-24 place-items-center">
+                    <div className="relative flex min-h-[300px] flex-col items-center justify-center overflow-hidden text-center">
+                      {/* An expanding ring, then the sparkles flying out from the
+                          centre like a small firework. */}
+                      <motion.span
+                        aria-hidden
+                        className="pointer-events-none absolute size-24 rounded-full border-2 border-ink/25"
+                        initial={{ scale: 0.5, opacity: 0.5 }}
+                        animate={reduceMotion ? { opacity: 0.25 } : { scale: [0.5, 2.1], opacity: [0.5, 0] }}
+                        transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
+                      />
+                      <span aria-hidden className="pointer-events-none absolute inset-0 z-0 grid place-items-center">
+                        {SPARKS.map((spark, index) => (
+                          <motion.span
+                            key={index}
+                            className="absolute"
+                            initial={
+                              reduceMotion
+                                ? { opacity: 0.7, x: spark.x * 0.35, y: spark.y * 0.35 }
+                                : { opacity: 0, x: 0, y: 0, scale: 0.2, rotate: -30 }
+                            }
+                            animate={
+                              reduceMotion
+                                ? { opacity: [0.3, 0.8, 0.3] }
+                                : {
+                                    opacity: [0, 1, 0],
+                                                        x: spark.x,
+                                    y: spark.y,
+                                    scale: [0.2, 1, 0.45],
+                                    rotate: [0, 40],
+                                  }
+                            }
+                            transition={{
+                              duration: 1.6,
+                              delay: spark.delay,
+                              repeat: Infinity,
+                              repeatDelay: 0.35,
+                              ease: "easeOut",
+                            }}
+                          >
+                            <Sparkles className={`${spark.size} ${spark.color}`} strokeWidth={2} />
+                          </motion.span>
+                        ))}
+                      </span>
+
+                      <span className="relative grid size-28 place-items-center">
+                        <motion.span
+                          aria-hidden
+                          className="absolute inset-0 rounded-full bg-ink/5"
+                          animate={reduceMotion ? undefined : { scale: [1, 1.18, 1], opacity: [0.7, 0.3, 0.7] }}
+                          transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
+                        />
                         <span className="absolute inset-0 rounded-full border-[6px] border-ink/10" />
                         <motion.span
                           className="absolute inset-0 rounded-full border-[6px] border-transparent border-t-ink border-r-ink/40"
                           animate={reduceMotion ? undefined : { rotate: 360 }}
                           transition={{ repeat: Infinity, duration: 1.05, ease: "linear" }}
                         />
-                        <Sparkles className="size-8 text-ink" strokeWidth={1.8} />
+                        <motion.span
+                          className="relative text-ink"
+                          animate={
+                            reduceMotion ? undefined : { scale: [1, 1.16, 1], rotate: [0, -10, 10, 0], opacity: [0.85, 1, 0.85] }
+                          }
+                          transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}
+                        >
+                          <Sparkles className="size-10" strokeWidth={1.9} />
+                        </motion.span>
                       </span>
-                      <p className="mt-5 max-w-[260px] text-[11.5px] leading-snug text-ink/55">
+
+                      <motion.p
+                        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.25, duration: 0.4 }}
+                        className="relative z-10 mt-7 text-[24px] font-extrabold tracking-[-0.03em]"
+                      >
+                        {t("taste.welcome")}
+                      </motion.p>
+                      <motion.p
+                        initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.4, duration: 0.4 }}
+                        className="relative z-10 mt-1.5 max-w-[260px] text-[11.5px] leading-snug text-ink/55"
+                      >
                         {t("taste.preparingBody")}
-                      </p>
+                      </motion.p>
                     </div>
                   )}
                 </motion.div>
