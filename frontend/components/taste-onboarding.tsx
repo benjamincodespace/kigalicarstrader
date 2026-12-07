@@ -25,6 +25,7 @@ import {
   hasAnsweredTaste,
   loadTaste,
   saveTaste,
+  setTasteSheetOpen,
   skipTaste,
   TASTE_LANDING,
   TASTE_OPEN_EVENT,
@@ -98,6 +99,11 @@ export function TasteOnboarding() {
       if (timer.current) window.clearTimeout(timer.current);
     };
   }, []);
+
+  // Tells the install offer not to open on top of this sheet.
+  useEffect(() => {
+    setTasteSheetOpen(open);
+  }, [open]);
 
   function close() {
     if (!editing.current) skipTaste();

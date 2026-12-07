@@ -139,6 +139,18 @@ export function tasteTier(taste: Taste): TasteTier {
 /** Where the wizard lands: the full catalogue, recommended rather than filtered. */
 export const TASTE_LANDING = "/cars?recommended=1";
 
+// Whether the sheet is on screen right now. Other prompts (the install offer)
+// check this so two sheets never stack on top of each other.
+let sheetOpen = false;
+
+export function setTasteSheetOpen(value: boolean) {
+  sheetOpen = value;
+}
+
+export function isTasteSheetOpen(): boolean {
+  return sheetOpen;
+}
+
 export function matchesTaste(car: Vehicle, taste: Taste): boolean {
   if (car.condition !== taste.condition) return false;
   if (!taste.fuels.length) return true;

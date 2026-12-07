@@ -244,6 +244,10 @@ const en = {
   "filters.popular": "Popular Filters",
 
   // Settings
+  "settings.preferences": "Preferences",
+  "settings.preferencesHint": "The answers from your welcome sheet decide the order of your recommendations.",
+  "settings.preferencesEmpty": "Not set yet — the feed shows every car in the usual order.",
+  "settings.preferencesStart": "Choose my cars",
   "settings.title": "Settings",
   "settings.back": "Back",
   "settings.intro": "Changes apply immediately.",
@@ -503,6 +507,10 @@ const rw: Dictionary = {
   "filters.apply": "Koresha Ibyunguruzo",
   "filters.popular": "Ibyunguruzo Bikunzwe",
 
+  "settings.preferences": "Ibyo ukunda",
+  "settings.preferencesHint": "Ibisubizo byawe mu ifishi ni byo bitegeka urutonde rw'imodoka zikugereranyirizwa.",
+  "settings.preferencesEmpty": "Ntibirahitemwaho — urutonde rwerekana imodoka zose uko zisanzwe.",
+  "settings.preferencesStart": "Hitamo imodoka zanjye",
   "settings.title": "Igenamiterere",
   "settings.back": "Subira",
   "settings.intro": "Impinduka zikora ako kanya.",
@@ -758,6 +766,10 @@ const fr: Dictionary = {
   "filters.apply": "Appliquer les filtres",
   "filters.popular": "Filtres populaires",
 
+  "settings.preferences": "Préférences",
+  "settings.preferencesHint": "Les réponses de votre formulaire d'accueil déterminent l'ordre de vos recommandations.",
+  "settings.preferencesEmpty": "Pas encore défini — le fil affiche toutes les voitures dans l'ordre habituel.",
+  "settings.preferencesStart": "Choisir mes voitures",
   "settings.title": "Paramètres",
   "settings.back": "Retour",
   "settings.intro": "Les changements s'appliquent immédiatement.",
@@ -1013,6 +1025,10 @@ const sw: Dictionary = {
   "filters.apply": "Tumia Vichujio",
   "filters.popular": "Vichujio Maarufu",
 
+  "settings.preferences": "Mapendeleo",
+  "settings.preferencesHint": "Majibu yako ya fomu ya kukaribisha huamua mpangilio wa mapendekezo yako.",
+  "settings.preferencesEmpty": "Bado haijawekwa — orodha inaonyesha magari yote kwa mpangilio wa kawaida.",
+  "settings.preferencesStart": "Chagua magari yangu",
   "settings.title": "Mipangilio",
   "settings.back": "Rudi",
   "settings.intro": "Mabadiliko yanatumika mara moja.",

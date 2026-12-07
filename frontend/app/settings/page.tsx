@@ -13,12 +13,14 @@ import {
   Info,
   Loader2,
   Settings as SettingsIcon,
+  Sparkles,
   Wallet,
 } from "lucide-react";
 import { LANGUAGES, useI18n } from "@/lib/i18n";
 import { CURRENCIES, useCurrency, type CurrencyCode } from "@/lib/currency";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { clearTaste, loadTaste, openTasteChooser, tasteSummary, TASTE_EVENT, type Taste } from "@/lib/taste";
 import type { NotificationPreferences } from "@/lib/types";
 
 const LOCAL_NOTIFY_KEY = "kct:notify-new-cars";
@@ -34,9 +36,15 @@ export default function SettingsPage() {
   const [note, setNote] = useState("");
   // Signed-out visitors can still keep the choice on this device.
   const [localNotify, setLocalNotify] = useState(false);
+  // The answers from the welcome sheet, editable from here.
+  const [taste, setTaste] = useState<Taste | null>(null);
 
   useEffect(() => {
     setLocalNotify(window.localStorage.getItem(LOCAL_NOTIFY_KEY) === "true");
+    const sync = () => setTaste(loadTaste());
+    sync();
+    window.addEventListener(TASTE_EVENT, sync);
+    return () => window.removeEventListener(TASTE_EVENT, sync);
   }, []);
 
   useEffect(() => {
@@ -96,7 +104,39 @@ export default function SettingsPage() {
       <div className="px-3.5 pt-4 md:px-6 md:pt-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:gap-6">
         <p className="mb-3 text-center text-[9.5px] text-ink/45 md:text-left lg:col-span-2">{t("settings.intro")}</p>
 
-        <section className="rounded-2xl bg-white p-4 lg:col-start-1 lg:row-start-2 lg:min-h-[300px]">
+        <section className="mb-3 rounded-2xl bg-white p-4 lg:col-span-2 lg:row-start-2 lg:mb-0">
+          <div className="flex items-center gap-2">
+            <Sparkles className="size-4" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[13px] font-extrabold leading-none">{t("settings.preferences")}</h2>
+              <p className="mt-1 text-[9.5px] text-ink/50">{t("settings.preferencesHint")}</p>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-ink/5 pt-3">
+            <p className="min-w-0 flex-1 text-[11.5px] font-semibold text-ink/80">
+              {taste ? tasteSummary(taste, t) : t("settings.preferencesEmpty")}
+            </p>
+            <button
+              type="button"
+              onClick={openTasteChooser}
+              className="h-9 shrink-0 rounded-full bg-ink px-4 text-[11px] font-bold text-white transition active:scale-[0.98]"
+            >
+              {taste ? t("taste.change") : t("settings.preferencesStart")}
+            </button>
+            {taste && (
+              <button
+                type="button"
+                onClick={() => clearTaste()}
+                className="h-9 shrink-0 rounded-full border border-ink/20 px-4 text-[11px] font-bold text-ink/75"
+              >
+                {t("taste.clear")}
+              </button>
+            )}
+          </div>
+        </section>
+
+        <section className="rounded-2xl bg-white p-4 lg:col-start-1 lg:row-start-3 lg:min-h-[300px]">
           <div className="flex items-center gap-2">
             <Globe className="size-4" />
             <div>
@@ -134,7 +174,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="mt-3 rounded-2xl bg-white p-4 lg:col-start-2 lg:row-start-2 lg:mt-0 lg:min-h-[300px]">
+        <section className="mt-3 rounded-2xl bg-white p-4 lg:col-start-2 lg:row-start-3 lg:mt-0 lg:min-h-[300px]">
           <div className="flex items-center gap-2">
             <Wallet className="size-4" />
             <div>
@@ -172,7 +212,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="mt-3 flex flex-col rounded-2xl bg-white p-4 lg:col-start-2 lg:row-start-3 lg:mt-0 lg:min-h-[300px]">
+        <section className="mt-3 flex flex-col rounded-2xl bg-white p-4 lg:col-start-2 lg:row-start-4 lg:mt-0 lg:min-h-[300px]">
           <div className="flex items-center gap-2">
             <Info className="size-4" />
             <div>
@@ -213,7 +253,7 @@ export default function SettingsPage() {
           </dl>
         </section>
 
-        <section className="mt-3 flex flex-col rounded-2xl bg-white p-4 lg:col-start-1 lg:row-start-3 lg:mt-0 lg:min-h-[300px]">
+        <section className="mt-3 flex flex-col rounded-2xl bg-white p-4 lg:col-start-1 lg:row-start-4 lg:mt-0 lg:min-h-[300px]">
           <div className="flex items-center gap-2">
             <Bell className="size-4" />
             <div>
@@ -249,7 +289,7 @@ export default function SettingsPage() {
         {user && (
           <Link
             href="/account"
-            className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-4 lg:col-start-2 lg:row-start-4 lg:mt-0 lg:min-h-[300px]"
+            className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-4 lg:col-start-2 lg:row-start-5 lg:mt-0 lg:min-h-[300px]"
           >
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#F5F5F6]">
               <SettingsIcon className="size-4" />
