@@ -93,7 +93,10 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: SITE_NAME,
-    statusBarStyle: "black-translucent",
+    // "default" keeps iOS from drawing the page under its status bar. The
+    // translucent style needs every page to pad itself at the top, which the
+    // full-bleed heroes do not, and an installed copy then loses its header.
+    statusBarStyle: "default",
   },
   formatDetection: { telephone: false, address: false, email: false },
   ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
@@ -104,6 +107,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // The layout pads itself with env(safe-area-inset-*) for the bottom nav and
+  // every sheet, and those values are only non-zero when the page is allowed to
+  // reach the edges — without this an installed iPhone app puts the bottom nav
+  // under the home indicator.
+  viewportFit: "cover",
   themeColor: "#111214",
   colorScheme: "light dark",
 };

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { WifiOff } from "lucide-react";
+import { OfflineRetry } from "@/components/offline-retry";
 
 export const metadata: Metadata = {
   title: "You're offline",
@@ -18,12 +18,7 @@ export default function OfflinePage() {
         The connection dropped. Pages you opened before are still available, and prices refresh as soon as you are
         back online.
       </p>
-      <Link
-        href="/"
-        className="mt-6 inline-flex h-11 items-center rounded-full bg-white px-6 text-[13px] font-bold text-ink transition active:scale-[0.98]"
-      >
-        Try again
-      </Link>
+      <OfflineRetry />
     </main>
   );
 }

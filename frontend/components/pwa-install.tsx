@@ -46,7 +46,16 @@ export function PwaInstall() {
 
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+      // updateViaCache "none" keeps the browser's HTTP cache out of the check for
+      // a new worker, so a fix reaches an installed copy on the next visit
+      // instead of whenever the cached sw.js happens to expire.
+      navigator.serviceWorker
+        .register("/sw.js", { updateViaCache: "none" })
+        .then((registration) => {
+          // Check once per load as well; installed apps can stay open for days.
+          void registration.update().catch(() => undefined);
+        })
+        .catch(() => undefined);
     }
 
     if (isStandalone() || adminArea) return;
