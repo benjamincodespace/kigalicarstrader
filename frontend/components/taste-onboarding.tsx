@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
@@ -68,7 +67,6 @@ const TOTAL_STEPS = 3;
  */
 export function TasteOnboarding() {
   const { t } = useI18n();
-  const router = useRouter();
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
@@ -117,8 +115,13 @@ export function TasteOnboarding() {
     timer.current = window.setTimeout(() => {
       setOpen(false);
       // The whole catalogue, recommended rather than filtered: the answers only
-      // decide who leads the list.
-      router.push(TASTE_LANDING);
+      // decide who leads the list. A full reload (rather than a client-side
+      // navigation) rebuilds the recommendation from the answers that were just
+      // saved, and works even on the first visit or when the current page is
+      // already the recommended list, where router.push would do nothing.
+      const target = new URL(TASTE_LANDING, window.location.origin).href;
+      if (window.location.href === target) window.location.reload();
+      else window.location.assign(target);
     }, 2100);
   }
 
