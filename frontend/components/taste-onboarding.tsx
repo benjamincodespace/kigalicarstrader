@@ -107,8 +107,18 @@ export function TasteOnboarding() {
     else finish();
   };
 
-  const option =
-    "flex w-full items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left transition active:scale-[0.99]";
+    // The header states the current question, so it reads "What type of fuel
+  // are you like?" on the fuel step instead of the first step's question.
+  const stepTitle =
+    step === 0
+      ? t("taste.title")
+      : step === 1
+        ? t("taste.fuelTitle")
+        : step === 2
+          ? t("taste.priceTitle")
+          : t("taste.preparing");
+
+  const option = "flex w-full items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left transition active:scale-[0.99]";
   const optionIdle = "border-ink/10 hover:border-ink/30";
   const optionOn = "border-ink bg-ink text-white shadow-[0_10px_26px_rgba(0,0,0,0.18)]";
 
@@ -120,8 +130,10 @@ export function TasteOnboarding() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="taste-title"
+          onClick={close}
         >
           <motion.div
+            onClick={(event) => event.stopPropagation()}
             initial={reduceMotion ? false : { y: "100%", opacity: 0.6 }}
             animate={{ y: 0, opacity: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { y: "100%", opacity: 0.6 }}
@@ -130,8 +142,8 @@ export function TasteOnboarding() {
           >
             <div className="flex items-center justify-between px-5 pb-3 pt-5">
               <h2 id="taste-title" className="flex items-center gap-2 text-[19px] font-extrabold tracking-[-0.02em]">
-                <MoreHorizontal className="size-5 text-ink/50" strokeWidth={2.2} />
-                {t("taste.title")}
+                <MoreHorizontal className="size-5 shrink-0 text-ink/50" strokeWidth={2.2} />
+                <span className="min-w-0">{stepTitle}</span>
               </h2>
               <button
                 type="button"
@@ -169,8 +181,7 @@ export function TasteOnboarding() {
                 >
                   {step === 0 && (
                     <div>
-                      <p className="text-[13.5px] font-bold">{t("taste.conditionTitle")}</p>
-                      <p className="mt-1 text-[11.5px] text-ink/55">{t("taste.conditionBody")}</p>
+                      <p className="text-[11.5px] leading-snug text-ink/55">{t("taste.conditionBody")}</p>
                       <div className="mt-3.5 grid gap-2.5">
                         {(
                           [
@@ -211,8 +222,7 @@ export function TasteOnboarding() {
 
                   {step === 1 && (
                     <div>
-                      <p className="text-[13.5px] font-bold">{t("taste.fuelTitle")}</p>
-                      <p className="mt-1 text-[11.5px] text-ink/55">{t("taste.fuelBody")}</p>
+                      <p className="text-[11.5px] leading-snug text-ink/55">{t("taste.fuelBody")}</p>
                       <div className="mt-3.5 grid grid-cols-2 gap-2.5">
                         {FUEL_CHOICES.map((fuel) => {
                           const Icon = FUEL_ICONS[fuel] ?? Fuel;
@@ -262,8 +272,7 @@ export function TasteOnboarding() {
 
                   {step === 2 && (
                     <div>
-                      <p className="text-[13.5px] font-bold">{t("taste.priceTitle")}</p>
-                      <p className="mt-1 text-[11.5px] text-ink/55">{t("taste.priceBody")}</p>
+                      <p className="text-[11.5px] leading-snug text-ink/55">{t("taste.priceBody")}</p>
                       <div className="mt-3.5 grid gap-2.5">
                         {(
                           [
@@ -314,8 +323,7 @@ export function TasteOnboarding() {
                         />
                         <Sparkles className="size-8 text-ink" strokeWidth={1.8} />
                       </span>
-                      <p className="mt-5 text-[15px] font-extrabold tracking-[-0.02em]">{t("taste.preparing")}</p>
-                      <p className="mt-1.5 max-w-[260px] text-[11.5px] leading-snug text-ink/55">
+                      <p className="mt-5 max-w-[260px] text-[11.5px] leading-snug text-ink/55">
                         {t("taste.preparingBody")}
                       </p>
                     </div>
