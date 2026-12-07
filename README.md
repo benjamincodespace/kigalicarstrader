@@ -344,6 +344,31 @@ and refuses to run without B2 credentials. Objects younger than `-min-age`
 (default 24h) are never reported, because a photo is uploaded before the listing
 that uses it is saved.
 
+## Rewriting photos saved with the bucket's address
+
+Uploads used to store whatever address the upload signature answered with, and
+while the public B2 address was verified that was
+`https://<bucket>.s3.<region>.backblazeb2.com/...`. A listing carrying that
+address asks the visitor's phone to reach storage directly, so a phone whose
+network cannot reach, or does not trust, that host shows a broken photo while
+the same listing works on another phone. New uploads save the relative
+`/api/v1/media/<key>` path; this command moves the listings saved before that.
+
+It reads MongoDB with the API's environment (`B2_BUCKET` tells it which bucket
+path belongs to this deployment) and only reports by default:
+
+```bash
+cd backend
+go run ./cmd/mediabackfill            # list what would change
+go run ./cmd/mediabackfill -limit 0   # print every rewrite
+go run ./cmd/mediabackfill -apply     # rewrite the stored URLs
+```
+
+It rewrites only addresses whose key is one the upload route can create
+(`vehicles/`, `avatars/`, `announcements/`), so Cloudinary legacy photos,
+seeded `/images/...` demo photos and links on any other host are left untouched
+and counted at the end.
+
 ## Testing status
 
 Verified in this workspace against a real MongoDB 7 instance and the built frontend:
