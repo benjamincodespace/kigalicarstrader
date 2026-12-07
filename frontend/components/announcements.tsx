@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { BrokenPhoto } from "@/components/broken-photo";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import type { Announcement } from "@/lib/types";
@@ -96,18 +97,21 @@ function AnnouncementCard({ item, onDismiss }: { item: Announcement; onDismiss: 
         </button>
       )}
 
-      {item.imageUrl && !photoBroken && (
-        <div className="mt-2.5 overflow-hidden rounded-xl bg-black/5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={item.imageUrl}
-            alt=""
-            loading="lazy"
-            onError={() => setPhotoBroken(true)}
-            className="max-h-[420px] w-full object-cover md:max-h-[460px]"
-          />
-        </div>
-      )}
+      {item.imageUrl &&
+        (photoBroken ? (
+          <BrokenPhoto className="mt-2.5 h-36 w-full overflow-hidden rounded-xl" label="Photo unavailable" />
+        ) : (
+          <div className="mt-2.5 overflow-hidden rounded-xl bg-black/5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={item.imageUrl}
+              alt=""
+              loading="lazy"
+              onError={() => setPhotoBroken(true)}
+              className="max-h-[420px] w-full object-cover md:max-h-[460px]"
+            />
+          </div>
+        ))}
     </article>
   );
 }

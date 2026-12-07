@@ -35,6 +35,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { BrokenPhoto } from "@/components/broken-photo";
 import { CarCard } from "@/components/car-card";
 import { CommentsSection } from "@/components/comments";
 import { PhotoStory } from "@/components/photo-story";
@@ -332,6 +333,12 @@ export default function VehiclePage() {
               className="aspect-[4/3] w-full object-cover md:aspect-[16/10] lg:aspect-[4/3]"
             />
           </button>
+        ) : brokenPhoto ? (
+          <BrokenPhoto
+            className="aspect-[4/3] w-full md:aspect-[16/10] lg:aspect-[4/3]"
+            label="This photo could not be loaded"
+            iconClassName="size-12"
+          />
         ) : (
           <div className="grid aspect-[4/3] place-items-center text-white/40 md:aspect-[16/10] lg:aspect-[4/3]">
             <Car className="size-16" />

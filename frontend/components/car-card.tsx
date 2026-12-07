@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Calendar, Car, Loader2, MoreHorizontal, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { ApiError, api, deleteMessage, isAlreadyDeleted, isOffline } from "@/lib/api";
+import { BrokenPhoto } from "@/components/broken-photo";
 import { CarOptionsSheet } from "@/components/car-options-sheet";
 import { useAuth } from "@/lib/auth";
 import { saveLocalDislike } from "@/lib/dislikes";
@@ -267,6 +268,8 @@ export function CarCard({
                     onError={() => setPhotoBroken(true)}
                     className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                   />
+                ) : photoBroken ? (
+                  <BrokenPhoto className="absolute inset-0" />
                 ) : (
                   <div className="flex h-full items-center justify-center text-ink/40">
                     <Car className="size-8" />
