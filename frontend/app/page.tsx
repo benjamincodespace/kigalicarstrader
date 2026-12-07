@@ -14,6 +14,7 @@ import {
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { AnnouncementFeed } from "@/components/announcements";
 import { CarCard } from "@/components/car-card";
@@ -22,6 +23,7 @@ import { MoreFiltersPanel } from "@/components/more-filters";
 import { SearchOverlay } from "@/components/search-overlay";
 import { SellContactSheet } from "@/components/sell-contact-sheet";
 import { CarCardSkeleton, FeaturedSkeleton } from "@/components/car-skeleton";
+import { TasteExtras } from "@/components/taste-extras";
 import { cachedFeed, feedKey, prefetchSoon, prefetchVehicle, put } from "@/lib/prefetch";
 import { Logo } from "@/components/logo";
 import { api, isOffline } from "@/lib/api";
@@ -32,6 +34,15 @@ import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { carName } from "@/lib/format";
+import {
+  clearTaste,
+  loadTaste,
+  openTasteChooser,
+  tasteQuery,
+  tasteSummary,
+  TASTE_EVENT,
+  type Taste,
+} from "@/lib/taste";
 import type { Vehicle } from "@/lib/types";
 
 const categories: { key: MessageKey; icon: typeof CarFront; href: string }[] = [
@@ -72,6 +83,21 @@ export default function HomePage() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(() => !cachedFeed());
+  // The buyer's first-visit answers (new/used, fuels, price order). Read after
+  // mount so the server render and the first client render agree, and watched
+  // so changing them re-orders the feed without a reload.
+  const [taste, setTaste] = useState<Taste | null>(null);
+  const [tasteReady, setTasteReady] = useState(false);
+  useEffect(() => {
+    const sync = () => {
+      setTaste(loadTaste());
+      setPage(1);
+      setTasteReady(true);
+    };
+    sync();
+    window.addEventListener(TASTE_EVENT, sync);
+    return () => window.removeEventListener(TASTE_EVENT, sync);
+  }, []);
   const [offline, setOffline] = useState(false);
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -112,17 +138,25 @@ export default function HomePage() {
   // Fetch one small batch at a time (no total count) so the first screen comes
   // back fast; the next batch starts only when the list end scrolls into view.
   useEffect(() => {
+    // Wait for the saved answers so a returning buyer never sees the generic
+    // newest list flash before the chosen cars replace it.
+    if (!tasteReady) return;
     let active = true;
     setLoading(true);
     api
-      .vehicles({ page, pageSize: PAGE_SIZE, sort: "newest", count: false })
+      .vehicles(
+        taste
+          ? { ...tasteQuery(taste), page, pageSize: PAGE_SIZE, count: false }
+          : { page, pageSize: PAGE_SIZE, sort: "newest", count: false },
+      )
       .then(({ data }) => {
         if (!active) return;
-        // Rank this batch only, then append it. Re-sorting everything each
-        // time another page lands is what made cards jump while scrolling.
-        const batch = applyCarPreferences(data);
+        // With answers the API already filters and orders the batch; otherwise
+        // rank this batch on its own, then append it (re-sorting everything
+        // each time another page lands is what made cards jump while scrolling).
+        const batch = taste ? data : applyCarPreferences(data);
         if (page === 1 && batch.length) {
-          put(feedKey, batch);
+          if (!taste) put(feedKey, batch);
           prefetchSoon(batch.map((car) => car.id));
         }
         setCars((prev) => {
@@ -146,7 +180,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [page]);
+  }, [page, taste, tasteReady]);
 
   useEffect(() => {
     const node = sentinel.current;
@@ -366,7 +400,7 @@ export default function HomePage() {
       {/* The administrator's posts: text, or text with a photo. */}
       <AnnouncementFeed />
 
-      {(showcase.length > 0 || loading) && (
+      {!taste && (showcase.length > 0 || loading) && (
       <section className="mt-6 md:mt-10">
           <div className="flex items-end justify-between px-4 md:px-10 lg:pl-px lg:pr-12">
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[23px]">
@@ -507,12 +541,34 @@ export default function HomePage() {
         <div className="flex items-end justify-between px-4 md:px-0">
           <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[23px]">
             <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
-            {t("home.available")}
+            {taste ? t("taste.picked") : t("home.available")}
           </h2>
           <Link href="/cars" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-white/90 md:text-[12.5px]">
             {t("home.seeAll")} <ArrowRight className="size-3.5" />
           </Link>
         </div>
+        {taste && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 px-4 md:px-0">
+            <span className="min-w-0 truncate rounded-full bg-white/10 px-3 py-1.5 text-[10.5px] font-semibold text-white/85">
+              {tasteSummary(taste, t)}
+            </span>
+            <button
+              type="button"
+              onClick={openTasteChooser}
+              className="rounded-full border border-white/25 px-3 py-1.5 text-[10.5px] font-bold text-white transition active:scale-95"
+            >
+              {t("taste.change")}
+            </button>
+            <button
+              type="button"
+              onClick={() => clearTaste()}
+              aria-label={t("taste.clear")}
+              className="grid size-7 place-items-center rounded-full bg-white/10 text-white/70 transition active:scale-90"
+            >
+              <X className="size-3.5" strokeWidth={2.4} />
+            </button>
+          </div>
+        )}
         <div className="mt-3 grid grid-cols-1 gap-3 px-4 md:mt-4 md:grid-cols-2 md:gap-4 md:px-0 xl:grid-cols-3">
           {available.map((car) => (
             <CarCard key={car.id} car={car} wide showDescription showOptions onRemove={dropCard} />
@@ -523,6 +579,14 @@ export default function HomePage() {
             ))}
           <div ref={sentinel} aria-hidden className="h-1" />
         </div>
+
+        {/* The buyer's picks have run out: keep the page useful with cars that
+            come close to what they asked for. */}
+        {taste && !loading && !hasMore && (
+          <div className="px-4 pt-1 md:px-0">
+            <TasteExtras excludeIds={cars.map((car) => car.id)} variant="home" />
+          </div>
+        )}
 
         {/* Kept inside the results column so the sticky filter panel stays
             pinned all the way to the bottom of the page. */}

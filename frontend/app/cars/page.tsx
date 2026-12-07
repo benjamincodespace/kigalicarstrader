@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpDown, Bell, CarFront, ChevronDown, Loader2, RefreshCw, Search, SlidersHorizontal, Tag, User, X } from "lucide-react";
+import { ArrowUpDown, Bell, CarFront, ChevronDown, Loader2, RefreshCw, Search, SlidersHorizontal, Sparkles, Tag, User, X } from "lucide-react";
 import { CarCard } from "@/components/car-card";
 import { CarCardSkeleton } from "@/components/car-skeleton";
+import { TasteExtras } from "@/components/taste-extras";
 import { GlassSelect } from "@/components/glass-select";
 import { MoreFiltersPanel } from "@/components/more-filters";
 import { SearchOverlay } from "@/components/search-overlay";
@@ -18,6 +19,7 @@ import { FUEL_OPTIONS, LOCATION_OPTIONS, POPULAR_FILTERS, PRICE_MAX, YEAR_OPTION
 import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
+import { loadTaste, openTasteChooser, tasteSummary, TASTE_EVENT, type Taste } from "@/lib/taste";
 import type { Vehicle } from "@/lib/types";
 
 // One batch per request, all batches on one page. Small enough that the API
@@ -62,6 +64,9 @@ function CarsView() {
   const maxPrice = params.get("maxPrice") ?? "";
   const minPrice = params.get("minPrice") ?? "";
   const mine = params.get("mine") === "true";
+  // Set by the first-visit wizard: this list is the buyer's own picks, so the
+  // end of it offers more cars instead of a dead "all cars loaded" line.
+  const recommended = params.get("recommended") === "1";
   // The order lives in the URL like every other filter, so a shared or
   // bookmarked search opens in the same order.
   const requestedSort = params.get("sort") ?? "";
@@ -91,6 +96,14 @@ function CarsView() {
 
   const [hidden, setHidden] = useState<string[]>([]);
   const [offline, setOffline] = useState(false);
+  // The saved answers, for the "Picked for you" strip above the results.
+  const [taste, setTaste] = useState<Taste | null>(null);
+  useEffect(() => {
+    const sync = () => setTaste(loadTaste());
+    sync();
+    window.addEventListener(TASTE_EVENT, sync);
+    return () => window.removeEventListener(TASTE_EVENT, sync);
+  }, []);
   const [search, setSearch] = useState(q);
   // "More Filters" on the home screen lands here with the filter sheet open.
   const [sheet, setSheet] = useState(params.get("filters") === "1");
@@ -497,6 +510,25 @@ function CarsView() {
           </aside>
 
           <div className="min-w-0">
+        {recommended && taste && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-ink/10 bg-white px-3 py-2">
+            <Sparkles className="size-4 shrink-0 text-ink/70" strokeWidth={2} />
+            <span className="min-w-0 flex-1 truncate text-[10.5px] font-semibold text-ink/70">
+              {tasteSummary(taste, t)}
+            </span>
+            <button
+              type="button"
+              onClick={openTasteChooser}
+              className="shrink-0 rounded-full border border-ink/20 px-3 py-1 text-[10.5px] font-bold text-ink"
+            >
+              {t("taste.change")}
+            </button>
+            <Link href="/cars" className="shrink-0 rounded-full bg-ink px-3 py-1 text-[10.5px] font-bold text-white">
+              {t("cars.all")}
+            </Link>
+          </div>
+        )}
+
         {offline && (
           <p className="mt-3 rounded-full bg-white px-3 py-1.5 text-center text-[9.5px] text-ink/60">
             {t("cars.offline")}
@@ -534,8 +566,12 @@ function CarsView() {
               ))}
             </div>
           )}
-          {!listing.hasMore && visible.length > 0 && (
+          {!listing.hasMore && visible.length > 0 && !recommended && (
             <p className="mt-4 text-center text-[10.5px] font-medium text-ink/40">All cars loaded</p>
+          )}
+          {/* The picks have run out: offer cars that come close to them. */}
+          {recommended && !listing.loading && !listing.hasMore && (
+            <TasteExtras excludeIds={visible.map((car) => car.id)} variant="list" />
           )}
           </div>
         </div>

@@ -1,0 +1,364 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CarFront,
+  Check,
+  Flame,
+  Fuel,
+  Leaf,
+  Minus,
+  MoreHorizontal,
+  Sparkles,
+  TrendingDown,
+  TrendingUp,
+  X,
+  Zap,
+} from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import {
+  FUEL_CHOICES,
+  hasAnsweredTaste,
+  loadTaste,
+  saveTaste,
+  skipTaste,
+  tasteQuery,
+  TASTE_OPEN_EVENT,
+  type TasteCondition,
+  type TasteOrder,
+} from "@/lib/taste";
+
+const FUEL_ICONS: Record<string, typeof Zap> = {
+  Electric: Zap,
+  Hybrid: Leaf,
+  Diesel: Fuel,
+  Petrol: Flame,
+};
+
+const TOTAL_STEPS = 3;
+
+/**
+ * The first-visit wizard ("What cars are you like?").
+ *
+ * It opens by itself once on a new device, saves the answers in localStorage
+ * and opens the listing already filtered and ordered by them. The same sheet
+ * reopens from the feed's "Picked for you" chip when the buyer wants to change
+ * their mind.
+ */
+export function TasteOnboarding() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const reduceMotion = useReducedMotion();
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState(0);
+  const [condition, setCondition] = useState<TasteCondition | null>(null);
+  const [fuels, setFuels] = useState<string[]>([]);
+  const [order, setOrder] = useState<TasteOrder | null>(null);
+  // A saved profile reopened for editing: closing must not count as skipping.
+  const editing = useRef(false);
+  const timer = useRef<number | null>(null);
+
+  useEffect(() => {
+    const start = () => {
+      const saved = loadTaste();
+      editing.current = Boolean(saved);
+      setCondition(saved?.condition ?? null);
+      setFuels(saved?.fuels ?? []);
+      setOrder(saved?.order ?? null);
+      setStep(0);
+      setOpen(true);
+    };
+
+    window.addEventListener(TASTE_OPEN_EVENT, start);
+    let auto: number | undefined;
+    if (!hasAnsweredTaste()) auto = window.setTimeout(start, 900);
+    return () => {
+      window.removeEventListener(TASTE_OPEN_EVENT, start);
+      if (auto) window.clearTimeout(auto);
+      if (timer.current) window.clearTimeout(timer.current);
+    };
+  }, []);
+
+  function close() {
+    if (!editing.current) skipTaste();
+    setOpen(false);
+  }
+
+  function finish() {
+    if (!condition || !order) return;
+    const taste = saveTaste({ condition, fuels, order });
+    setStep(3);
+    timer.current = window.setTimeout(() => {
+      setOpen(false);
+      const qs = new URLSearchParams(tasteQuery(taste));
+      router.push(`/cars?${qs.toString()}`);
+    }, 1700);
+  }
+
+  const canNext = step === 0 ? Boolean(condition) : step === 1 ? true : Boolean(order);
+
+  const next = () => {
+    if (step < 2) setStep(step + 1);
+    else finish();
+  };
+
+  const option =
+    "flex w-full items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left transition active:scale-[0.99]";
+  const optionIdle = "border-ink/10 hover:border-ink/30";
+  const optionOn = "border-ink bg-ink text-white shadow-[0_10px_26px_rgba(0,0,0,0.18)]";
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <div
+          className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="taste-title"
+        >
+          <motion.div
+            initial={reduceMotion ? false : { y: "100%", opacity: 0.6 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { y: "100%", opacity: 0.6 }}
+            transition={{ type: "spring", stiffness: 330, damping: 32, mass: 0.85 }}
+            className="w-full max-w-[470px] overflow-hidden rounded-t-[26px] border border-white/60 bg-[#f6f6f6] text-ink shadow-[0_-14px_48px_rgba(0,0,0,0.45)] md:rounded-[26px]"
+          >
+            <div className="flex items-center justify-between px-5 pb-3 pt-5">
+              <h2 id="taste-title" className="flex items-center gap-2 text-[19px] font-extrabold tracking-[-0.02em]">
+                <MoreHorizontal className="size-5 text-ink/50" strokeWidth={2.2} />
+                {t("taste.title")}
+              </h2>
+              <button
+                type="button"
+                aria-label={t("car.close")}
+                onClick={close}
+                className="grid size-9 place-items-center rounded-full text-ink transition hover:bg-ink/10"
+              >
+                <X className="size-5" strokeWidth={2.2} />
+              </button>
+            </div>
+            <div className="h-px bg-ink/15" />
+
+            {step < 3 && (
+              <div className="flex gap-1.5 px-5 pt-3.5" aria-label={t("taste.step", { n: step + 1, total: TOTAL_STEPS })}>
+                {Array.from({ length: TOTAL_STEPS }).map((_, index) => (
+                  <span
+                    key={index}
+                    className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
+                      index <= step ? "bg-ink" : "bg-ink/15"
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+
+            <div className="max-h-[72dvh] overflow-y-auto overscroll-contain px-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={step}
+                  initial={reduceMotion ? false : { opacity: 0, x: 24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, x: -24 }}
+                  transition={{ duration: 0.22, ease: "easeOut" }}
+                  className="min-h-[286px] py-4"
+                >
+                  {step === 0 && (
+                    <div>
+                      <p className="text-[13.5px] font-bold">{t("taste.conditionTitle")}</p>
+                      <p className="mt-1 text-[11.5px] text-ink/55">{t("taste.conditionBody")}</p>
+                      <div className="mt-3.5 grid gap-2.5">
+                        {(
+                          [
+                            { value: "new" as const, icon: Sparkles, title: t("taste.new"), hint: t("taste.newHint") },
+                            { value: "used" as const, icon: CarFront, title: t("taste.used"), hint: t("taste.usedHint") },
+                          ] satisfies { value: TasteCondition; icon: typeof Sparkles; title: string; hint: string }[]
+                        ).map((row) => {
+                          const Icon = row.icon;
+                          const active = condition === row.value;
+                          return (
+                            <button
+                              key={row.value}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setCondition(row.value)}
+                              className={`${option} ${active ? optionOn : optionIdle}`}
+                            >
+                              <span
+                                className={`grid size-10 shrink-0 place-items-center rounded-full ${
+                                  active ? "bg-white/15 text-white" : "bg-ink/5 text-ink"
+                                }`}
+                              >
+                                <Icon className="size-5" strokeWidth={1.9} />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[13px] font-bold">{row.title}</span>
+                                <span className={`mt-0.5 block text-[11px] ${active ? "text-white/70" : "text-ink/55"}`}>
+                                  {row.hint}
+                                </span>
+                              </span>
+                              {active && <Check className="size-4 shrink-0" strokeWidth={2.6} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {step === 1 && (
+                    <div>
+                      <p className="text-[13.5px] font-bold">{t("taste.fuelTitle")}</p>
+                      <p className="mt-1 text-[11.5px] text-ink/55">{t("taste.fuelBody")}</p>
+                      <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+                        {FUEL_CHOICES.map((fuel) => {
+                          const Icon = FUEL_ICONS[fuel] ?? Fuel;
+                          const active = fuels.includes(fuel);
+                          return (
+                            <button
+                              key={fuel}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() =>
+                                setFuels((current) =>
+                                  current.includes(fuel) ? current.filter((row) => row !== fuel) : [...current, fuel],
+                                )
+                              }
+                              className={`flex flex-col items-start gap-2 rounded-2xl border bg-white p-3 text-left transition active:scale-[0.98] ${
+                                active ? "border-ink bg-ink text-white" : "border-ink/10 hover:border-ink/30"
+                              }`}
+                            >
+                              <span className="flex w-full items-center justify-between">
+                                <Icon className="size-5" strokeWidth={2} />
+                                {active && <Check className="size-4" strokeWidth={2.8} />}
+                              </span>
+                              <span className="text-[12.5px] font-bold">{fuel}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <button
+                        type="button"
+                        aria-pressed={fuels.length === 0}
+                        onClick={() => setFuels([])}
+                        className={`mt-2.5 flex h-11 w-full items-center gap-2.5 rounded-full border px-4 text-left text-[12px] font-bold transition ${
+                          fuels.length === 0 ? "border-ink bg-ink text-white" : "border-ink/15 bg-white text-ink/75"
+                        }`}
+                      >
+                        <Minus className="size-4 shrink-0" strokeWidth={2.4} />
+                        <span className="flex-1">
+                          {t("taste.anyFuel")}
+                          <span className={`ml-1.5 text-[10.5px] font-medium ${fuels.length === 0 ? "text-white/65" : "text-ink/45"}`}>
+                            {t("taste.anyFuelHint")}
+                          </span>
+                        </span>
+                        {fuels.length === 0 && <Check className="size-4 shrink-0" strokeWidth={2.6} />}
+                      </button>
+                    </div>
+                  )}
+
+                  {step === 2 && (
+                    <div>
+                      <p className="text-[13.5px] font-bold">{t("taste.priceTitle")}</p>
+                      <p className="mt-1 text-[11.5px] text-ink/55">{t("taste.priceBody")}</p>
+                      <div className="mt-3.5 grid gap-2.5">
+                        {(
+                          [
+                            { value: "price_asc" as const, icon: TrendingDown, title: t("taste.lowToHigh"), hint: t("taste.lowToHighHint") },
+                            { value: "price_desc" as const, icon: TrendingUp, title: t("taste.highToLow"), hint: t("taste.highToLowHint") },
+                            { value: "any" as const, icon: Minus, title: t("taste.anyPrice"), hint: t("taste.anyPriceHint") },
+                          ] satisfies { value: TasteOrder; icon: typeof Sparkles; title: string; hint: string }[]
+                        ).map((row) => {
+                          const Icon = row.icon;
+                          const active = order === row.value;
+                          return (
+                            <button
+                              key={row.value}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setOrder(row.value)}
+                              className={`${option} ${active ? optionOn : optionIdle}`}
+                            >
+                              <span
+                                className={`grid size-10 shrink-0 place-items-center rounded-full ${
+                                  active ? "bg-white/15 text-white" : "bg-ink/5 text-ink"
+                                }`}
+                              >
+                                <Icon className="size-5" strokeWidth={2.1} />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[13px] font-bold">{row.title}</span>
+                                <span className={`mt-0.5 block text-[11px] ${active ? "text-white/70" : "text-ink/55"}`}>
+                                  {row.hint}
+                                </span>
+                              </span>
+                              {active && <Check className="size-4 shrink-0" strokeWidth={2.6} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {step === 3 && (
+                    <div className="flex min-h-[286px] flex-col items-center justify-center text-center">
+                      <span className="relative grid size-24 place-items-center">
+                        <span className="absolute inset-0 rounded-full border-[6px] border-ink/10" />
+                        <motion.span
+                          className="absolute inset-0 rounded-full border-[6px] border-transparent border-t-ink border-r-ink/40"
+                          animate={reduceMotion ? undefined : { rotate: 360 }}
+                          transition={{ repeat: Infinity, duration: 1.05, ease: "linear" }}
+                        />
+                        <Sparkles className="size-8 text-ink" strokeWidth={1.8} />
+                      </span>
+                      <p className="mt-5 text-[15px] font-extrabold tracking-[-0.02em]">{t("taste.preparing")}</p>
+                      <p className="mt-1.5 max-w-[260px] text-[11.5px] leading-snug text-ink/55">
+                        {t("taste.preparingBody")}
+                      </p>
+                    </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+
+              {step < 3 && (
+                <div className="flex items-center gap-2 border-t border-ink/10 pt-3">
+                  {step > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setStep(step - 1)}
+                      aria-label={t("taste.back")}
+                      className="grid size-12 shrink-0 place-items-center rounded-full border border-ink/15 bg-white text-ink"
+                    >
+                      <ArrowLeft className="size-4" strokeWidth={2.4} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!canNext}
+                    onClick={next}
+                    className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-ink text-[13px] font-extrabold text-white transition active:scale-[0.99] disabled:opacity-40"
+                  >
+                    {step === 2 ? t("taste.finish") : t("taste.next")}
+                    <ArrowRight className="size-4" strokeWidth={2.4} />
+                  </button>
+                </div>
+              )}
+
+              {step < 3 && step === 0 && !editing.current && (
+                <button
+                  type="button"
+                  onClick={close}
+                  className="mx-auto mt-2 block text-[11px] font-semibold text-ink/45 underline-offset-2 hover:underline"
+                >
+                  {t("taste.skip")}
+                </button>
+              )}
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}

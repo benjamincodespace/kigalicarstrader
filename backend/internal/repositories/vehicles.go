@@ -3,6 +3,7 @@ package repositories
 import (
 	"context"
 	"regexp"
+	"strings"
 	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -57,7 +58,24 @@ func (f VehicleFilter) bson() bson.M {
 		filter["condition"] = f.Condition
 	}
 	if f.Fuel != "" {
-		filter["fuel"] = f.Fuel
+		// The first-visit wizard lets a buyer pick more than one fuel; the
+		// choices arrive comma-separated ("Electric,Hybrid") and match any of
+		// them. A single value keeps the exact stored string, as before.
+		choices := strings.Split(f.Fuel, ",")
+		if len(choices) == 1 {
+			filter["fuel"] = f.Fuel
+		} else {
+			any := bson.A{}
+			for _, choice := range choices {
+				choice = strings.TrimSpace(choice)
+				if choice != "" {
+					any = append(any, primitive.Regex{Pattern: "^" + regexp.QuoteMeta(choice) + "$", Options: "i"})
+				}
+			}
+			if len(any) > 0 {
+				filter["fuel"] = bson.M{"$in": any}
+			}
+		}
 	}
 	if f.Transmission != "" {
 		filter["transmission"] = f.Transmission

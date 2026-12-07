@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Download, Plus, Share, Smartphone, X } from "lucide-react";
+import { hasAnsweredTaste, TASTE_EVENT } from "@/lib/taste";
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -79,9 +80,20 @@ export function PwaInstall() {
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
 
-    const timer = window.setTimeout(() => setOpen(true), SHOW_DELAY);
+    // The first-visit "What cars are you like?" sheet comes first. Showing the
+    // install offer on top of it stacks two sheets on a brand-new visitor, so
+    // this waits until that one is answered (or dismissed).
+    let timer = 0;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setOpen(true), SHOW_DELAY);
+    };
+    if (hasAnsweredTaste()) schedule();
+    else window.addEventListener(TASTE_EVENT, schedule, { once: true });
+
     return () => {
       window.clearTimeout(timer);
+      window.removeEventListener(TASTE_EVENT, schedule);
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };

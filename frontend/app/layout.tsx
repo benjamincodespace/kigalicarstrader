@@ -8,6 +8,7 @@ import { BottomNav } from "@/components/bottom-nav";
 import { ContactTracker } from "@/components/contact-tracker";
 import { PwaInstall } from "@/components/pwa-install";
 import { SiteFooter } from "@/components/site-footer";
+import { TasteOnboarding } from "@/components/taste-onboarding";
 import { GlassDialogHost } from "@/lib/glass-dialog";
 import {
   SEO_KEYWORDS,
@@ -260,6 +261,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <BottomNav />
               <ContactTracker />
               <PwaInstall />
+              <TasteOnboarding />
               <GlassDialogHost />
               {/* Server-rendered text links: crawlers (and AI readers that do
                   not run JavaScript) get a complete map of the public site. */}
