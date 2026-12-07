@@ -122,6 +122,27 @@ export function openTasteChooser() {
 }
 
 /** The API query that shows the buyer's chosen cars, in the chosen order. */
+/**
+ * The spending league the answers put the buyer in. The site recommends cars
+ * inside that league: a buyer who wants the highest prices first is treated as
+ * a premium (rich) buyer and shown premium cars, a buyer who wants the lowest
+ * prices first is treated as value-minded and shown affordable cars.
+ */
+export type TasteTier = "value" | "balanced" | "premium";
+
+/** RWF bounds that define each league. Balanced sees every price. */
+export const TIER_BAND: Record<TasteTier, { minPrice?: number; maxPrice?: number }> = {
+  value: { maxPrice: 20_000_000 },
+  balanced: {},
+  premium: { minPrice: 25_000_000 },
+};
+
+export function tasteTier(taste: Taste): TasteTier {
+  if (taste.order === "price_asc") return "value";
+  if (taste.order === "price_desc") return "premium";
+  return "balanced";
+}
+
 export function tasteQuery(taste: Taste): Record<string, string> {
   const query: Record<string, string> = {
     condition: taste.condition,
@@ -129,6 +150,9 @@ export function tasteQuery(taste: Taste): Record<string, string> {
     recommended: "1",
   };
   if (taste.fuels.length) query.fuel = taste.fuels.join(",");
+  const band = TIER_BAND[tasteTier(taste)];
+  if (band.minPrice) query.minPrice = String(band.minPrice);
+  if (band.maxPrice) query.maxPrice = String(band.maxPrice);
   return query;
 }
 
@@ -155,17 +179,24 @@ export function tasteAffinity(car: Vehicle, taste: Taste): number {
     score += 0.2;
   }
 
+  const tier = tasteTier(taste);
   const millions = Math.max(0, car.priceRwf) / 1_000_000;
-  if (taste.order === "price_asc") {
-    // Value buyer: the closer to a small budget, the better.
-    score += Math.max(0, 1 - millions / 40) * 1.8;
-  } else if (taste.order === "price_desc") {
-    // Premium buyer: dearer and newer cars lead, electric above the rest.
-    score += Math.min(millions / 80, 1) * 1.8;
-    const age = Math.max(0, new Date().getFullYear() - car.year);
-    score += Math.max(0, 1 - age / 10) * 0.6;
-    if (fuel === "electric") score += 0.4;
-    else if (fuel === "hybrid") score += 0.25;
+  const age = Math.max(0, new Date().getFullYear() - car.year);
+  if (tier === "premium") {
+    // Rich buyer: only the premium league counts, then dearer, newer cars win,
+    // with electric above the rest.
+    score += Math.min(millions / 25, 1) * 2;
+    score += Math.min(millions / 90, 1) * 0.9;
+    score += Math.max(0, 1 - age / 8) * 0.7;
+    if (fuel === "electric") score += 0.5;
+    else if (fuel === "hybrid") score += 0.3;
+  } else if (tier === "value") {
+    // Value-minded buyer: an affordable car always beats an expensive one, and
+    // even inside the league the cheapest leads.
+    score += Math.max(0, 1 - millions / 20) * 2;
+    score += Math.max(0, 1 - age / 12) * 0.2;
+  } else {
+    score += 0.5;
   }
 
   if (car.featured) score += 0.2;

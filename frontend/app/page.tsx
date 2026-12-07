@@ -40,6 +40,7 @@ import {
   openTasteChooser,
   tasteQuery,
   tasteSummary,
+  tasteTier,
   TASTE_EVENT,
   type Taste,
 } from "@/lib/taste";
@@ -88,6 +89,9 @@ export default function HomePage() {
   // so changing them re-orders the feed without a reload.
   const [taste, setTaste] = useState<Taste | null>(null);
   const [tasteReady, setTasteReady] = useState(false);
+  // True when the picks had to be widened because the garage had nothing in
+  // the buyer's price league yet.
+  const [relaxed, setRelaxed] = useState(false);
   useEffect(() => {
     const sync = () => {
       setTaste(loadTaste());
@@ -143,14 +147,31 @@ export default function HomePage() {
     if (!tasteReady) return;
     let active = true;
     setLoading(true);
-    api
-      .vehicles(
-        taste
-          ? { ...tasteQuery(taste), page, pageSize: PAGE_SIZE, count: false }
-          : { page, pageSize: PAGE_SIZE, sort: "newest", count: false },
-      )
-      .then(({ data }) => {
+
+    // The buyer's own league first (a rich buyer sees premium cars, an
+    // affordable one sees affordable cars). If the garage has nothing in that
+    // league yet, widen the money band, then the filters, rather than showing
+    // an empty page; the note above the feed says the picks were widened.
+    async function feed() {
+      if (!taste) {
+        const all = await api.vehicles({ page, pageSize: PAGE_SIZE, sort: "newest", count: false });
+        return { data: all.data, relaxed: false };
+      }
+      const picked = await api.vehicles({ ...tasteQuery(taste), page, pageSize: PAGE_SIZE, count: false });
+      if (page !== 1 || picked.data.length) return { data: picked.data, relaxed: false };
+      const wider = { ...tasteQuery(taste) };
+      delete wider.minPrice;
+      delete wider.maxPrice;
+      const anyPrice = await api.vehicles({ ...wider, page, pageSize: PAGE_SIZE, count: false });
+      if (anyPrice.data.length) return { data: anyPrice.data, relaxed: true };
+      const all = await api.vehicles({ page, pageSize: PAGE_SIZE, sort: "newest", count: false });
+      return { data: all.data, relaxed: true };
+    }
+
+    feed()
+      .then(({ data, relaxed }) => {
         if (!active) return;
+        setRelaxed(relaxed);
         // With answers the API already filters and orders the batch; otherwise
         // rank this batch on its own, then append it (re-sorting everything
         // each time another page lands is what made cards jump while scrolling).
@@ -541,7 +562,15 @@ export default function HomePage() {
         <div className="flex items-end justify-between px-4 md:px-0">
           <h2 className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] md:text-[21px] lg:text-[23px]">
             <span className="h-4 w-[3px] rounded-full bg-white md:h-5" />
-            {taste ? t("taste.picked") : t("home.available")}
+            {taste
+              ? t(
+                  tasteTier(taste) === "premium"
+                    ? "taste.pickedPremium"
+                    : tasteTier(taste) === "value"
+                      ? "taste.pickedValue"
+                      : "taste.picked",
+                )
+              : t("home.available")}
           </h2>
           <Link href="/cars" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-white/90 md:text-[12.5px]">
             {t("home.seeAll")} <ArrowRight className="size-3.5" />
@@ -568,6 +597,9 @@ export default function HomePage() {
               <X className="size-3.5" strokeWidth={2.4} />
             </button>
           </div>
+        )}
+        {taste && relaxed && (
+          <p className="mt-1 px-4 text-[10px] font-medium text-white/50 md:px-0">{t("taste.relaxed")}</p>
         )}
         <div className="mt-3 grid grid-cols-1 gap-3 px-4 md:mt-4 md:grid-cols-2 md:gap-4 md:px-0 xl:grid-cols-3">
           {available.map((car) => (
