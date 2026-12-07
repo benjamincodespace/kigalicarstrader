@@ -19,7 +19,8 @@ import { FUEL_OPTIONS, LOCATION_OPTIONS, POPULAR_FILTERS, PRICE_MAX, YEAR_OPTION
 import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { loadTaste, openTasteChooser, rankForTaste, tasteSummary, TASTE_EVENT, type Taste } from "@/lib/taste";
+import { loadTaste, openTasteChooser, tasteSummary, TASTE_EVENT, type Taste } from "@/lib/taste";
+import { recommendVehicles } from "@/lib/rank";
 import type { Vehicle } from "@/lib/types";
 
 // One batch per request, all batches on one page. Small enough that the API
@@ -203,15 +204,7 @@ function CarsView() {
         // Nothing is filtered out by the answers: with "newest" (the order the
         // wizard lands on) the cars that match them lead and the rest follow by
         // how near they come. An order the buyer picked explicitly is kept.
-        const batch =
-          sort === "newest"
-            ? taste
-              ? (() => {
-                  const { matches, others } = rankForTaste(data, taste);
-                  return [...matches, ...others];
-                })()
-              : applyCarPreferences(data)
-            : data;
+        const batch = sort === "newest" ? (taste ? recommendVehicles(data, taste) : applyCarPreferences(data)) : data;
         if (page === 1) {
           put(cacheKey, { cars: batch, meta: null });
           prefetchSoon(batch.map((car) => car.id));

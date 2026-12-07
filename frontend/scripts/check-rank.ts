@@ -1,0 +1,95 @@
+// A quick, dependency-free ordering check for the recommendation engine.
+// Run it with: node_modules/.bin/esbuild scripts/check-rank.ts --bundle --platform=node --format=esm --outfile=/tmp/check-rank.mjs && node /tmp/check-rank.mjs
+import { recommendVehicles, scoreVehicle } from "../lib/rank";
+import type { Taste } from "../lib/taste";
+import type { Vehicle } from "../lib/types";
+
+let failures = 0;
+function check(label: string, ok: boolean, detail?: unknown) {
+  if (!ok) failures += 1;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${label}${ok ? "" : `\n      ${JSON.stringify(detail)}`}`);
+}
+
+function car(partial: Partial<Vehicle> & { id: string; make: string; model: string }): Vehicle {
+  return {
+    sellerId: "s",
+    year: 2022,
+    priceRwf: 10_000_000,
+    condition: "used",
+    fuel: "Petrol",
+    images: [],
+    status: "active",
+    views: 0,
+    favoritesCount: 0,
+    createdAt: new Date().toISOString(),
+    ...partial,
+  };
+}
+
+const pool: Vehicle[] = [
+  car({ id: "cheap-used-petrol", make: "Toyota", model: "Vitz", priceRwf: 4_000_000, fuel: "Petrol", condition: "used" }),
+  car({ id: "cheap-used-diesel", make: "Toyota", model: "Hilux", priceRwf: 18_000_000, fuel: "Diesel", condition: "used" }),
+  car({ id: "value-used-electric", make: "Nissan", model: "Leaf", priceRwf: 12_000_000, fuel: "Electric", condition: "used" }),
+  car({ id: "new-electric", make: "BYD", model: "Atto 3", priceRwf: 45_000_000, fuel: "Electric", condition: "new" }),
+  car({ id: "premium-used-electric", make: "Tesla", model: "Model 3", priceRwf: 55_000_000, fuel: "Electric", condition: "used" }),
+  car({ id: "luxury-new-electric", make: "Mercedes", model: "EQS", priceRwf: 95_000_000, fuel: "Electric", condition: "new" }),
+  car({ id: "new-petrol", make: "Suzuki", model: "Swift", priceRwf: 25_000_000, fuel: "Petrol", condition: "new" }),
+];
+
+const taste = (partial: Partial<Taste>): Taste => ({
+  version: 1,
+  condition: "used",
+  fuels: ["Electric"],
+  order: "price_desc",
+  at: "",
+  ...partial,
+});
+
+// Rich buyer who only wants electric: the chosen electric cars come first,
+// dearest first inside the premium league.
+const rich = taste({});
+const richOrder = recommendVehicles(pool, rich).map((c) => c.id);
+check("rich electric: matches lead", richOrder.slice(0, 2).every((id) => id.includes("electric")), richOrder);
+check("rich electric: dearest match first", richOrder[0] === "premium-used-electric" || richOrder[0] === "luxury-new-electric", richOrder);
+check("rich electric: never hides a car", new Set(richOrder).size === pool.length, richOrder);
+
+// Value buyer: cheap cars lead even when the fuel matches.
+const value = taste({ fuels: [], order: "price_asc" });
+const valueOrder = recommendVehicles(pool, value).map((c) => c.id);
+check("value buyer: cheapest first", valueOrder[0] === "cheap-used-petrol", valueOrder);
+check(
+  "value buyer: affordable before expensive",
+  valueOrder.indexOf("cheap-used-petrol") < valueOrder.indexOf("luxury-new-electric"),
+  valueOrder,
+);
+
+// New-car buyer: every new car ranks above every used one.
+const newBuyer = taste({ condition: "new", fuels: ["Electric"], order: "price_desc" });
+const newOrder = recommendVehicles(pool, newBuyer).map((c) => c.id);
+const firstUsed = newOrder.findIndex((id) => id.startsWith("premium-used") || id.startsWith("cheap-used") || id.startsWith("value-used"));
+const lastNew = Math.max(newOrder.indexOf("new-electric"), newOrder.indexOf("luxury-new-electric"), newOrder.indexOf("new-petrol"));
+check("new buyer: new cars lead", lastNew < firstUsed, newOrder);
+
+// Same make repeated many times must not fill the top three slots.
+const repetition = Array.from({ length: 6 }, (_, i) =>
+  car({ id: `toyota-${i}`, make: "Toyota", model: `Model ${i}`, priceRwf: 50_000_000 + i * 1_000_000, fuel: "Electric" }),
+).concat([car({ id: "other", make: "Kia", model: "EV6", priceRwf: 48_000_000, fuel: "Electric" })]);
+const spread = recommendVehicles(repetition, rich).map((c) => c.make);
+// With only two makes in the pool the runs cannot be perfect, but the other
+// make must still be pulled up into the top three instead of sitting last.
+check("diversity: another make appears near the top", spread.indexOf("Kia") < 3, spread);
+
+// Popularity and freshness lift two otherwise equal cars.
+const plain = car({ id: "plain", make: "Kia", model: "Sportage", priceRwf: 55_000_000, fuel: "Electric" });
+const popular = car({ id: "popular", make: "Kia", model: "Sportage", priceRwf: 55_000_000, fuel: "Electric", views: 900, favoritesCount: 6 });
+const favOrder = recommendVehicles([plain, popular], rich).map((c) => c.id);
+check("engagement: the car people look at leads", favOrder[0] === "popular", favOrder);
+
+const base = { actions: { lessLike: [], mutedTopics: [], priceInterest: [], favoriteSellers: [], saved: [], reported: [], weights: {}, feedback: [] }, model: { version: 1 as const, bias: 0, weights: {}, events: [], trainedAt: "", steps: 0 }, trained: false };
+check(
+  "score is finite for a car without fuel or views",
+  Number.isFinite(scoreVehicle(car({ id: "bare", make: "Fiat", model: "500", fuel: undefined }), rich, base)),
+);
+
+console.log(failures ? `\n${failures} check(s) failed` : "\nall checks passed");
+process.exit(failures ? 1 : 0);

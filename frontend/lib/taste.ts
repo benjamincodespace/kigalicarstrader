@@ -146,69 +146,6 @@ export function matchesTaste(car: Vehicle, taste: Taste): boolean {
   return taste.fuels.some((choice) => choice.toLowerCase() === fuel);
 }
 
-/**
- * How well a car fits the answers. The price direction is the buyer's own
- * preference: cheapest-first looks for value, highest-first for premium cars,
- * and "any" leaves both open.
- */
-export function tasteAffinity(car: Vehicle, taste: Taste): number {
-  let score = 0;
-  if (car.condition === taste.condition) score += 2.4;
-
-  const fuel = (car.fuel ?? "").toLowerCase();
-  if (taste.fuels.length) {
-    if (taste.fuels.some((choice) => choice.toLowerCase() === fuel)) score += 2.2;
-  } else {
-    score += 0.2;
-  }
-
-  const tier = tasteTier(taste);
-  const millions = Math.max(0, car.priceRwf) / 1_000_000;
-  const age = Math.max(0, new Date().getFullYear() - car.year);
-  if (tier === "premium") {
-    // Rich buyer: only the premium league counts, then dearer, newer cars win,
-    // with electric above the rest.
-    score += Math.min(millions / 25, 1) * 2;
-    score += Math.min(millions / 90, 1) * 0.9;
-    score += Math.max(0, 1 - age / 8) * 0.7;
-    if (fuel === "electric") score += 0.5;
-    else if (fuel === "hybrid") score += 0.3;
-  } else if (tier === "value") {
-    // Value-minded buyer: an affordable car always beats an expensive one, and
-    // even inside the league the cheapest leads.
-    score += Math.max(0, 1 - millions / 20) * 2;
-    score += Math.max(0, 1 - age / 12) * 0.2;
-  } else {
-    score += 0.5;
-  }
-
-  if (car.featured) score += 0.2;
-  return score;
-}
-
-/**
- * Splits a batch into the cars the buyer chose and the rest, each already in
- * the right order: the chosen ones by the chosen price direction, the rest by
- * how near they come to the answers.
- */
-export function rankForTaste(cars: Vehicle[], taste: Taste): { matches: Vehicle[]; others: Vehicle[] } {
-  const matches: Vehicle[] = [];
-  const others: Vehicle[] = [];
-  for (const car of cars) {
-    if (matchesTaste(car, taste)) matches.push(car);
-    else others.push(car);
-  }
-  const byPrice = (a: Vehicle, b: Vehicle) =>
-    taste.order === "price_desc" ? b.priceRwf - a.priceRwf : a.priceRwf - b.priceRwf;
-  if (taste.order === "any") {
-    matches.sort((a, b) => tasteAffinity(b, taste) - tasteAffinity(a, taste));
-  } else {
-    matches.sort(byPrice);
-  }
-  others.sort((a, b) => tasteAffinity(b, taste) - tasteAffinity(a, taste));
-  return { matches, others };
-}
-
 /** One-line summary for the chip above the feed, e.g. "New, Electric · Lowest price first". */
 export function tasteSummary(taste: Taste, translate: (key: MessageKey) => string): string {
   const condition = taste.condition === "new" ? translate("taste.new") : translate("taste.used");

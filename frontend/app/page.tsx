@@ -34,11 +34,11 @@ import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { carName } from "@/lib/format";
+import { recommendVehicles } from "@/lib/rank";
 import {
   clearTaste,
   loadTaste,
   openTasteChooser,
-  rankForTaste,
   tasteSummary,
   tasteTier,
   TASTE_EVENT,
@@ -153,12 +153,7 @@ export default function HomePage() {
         // by how near each car comes to the answers. Ranking per arriving batch
         // (instead of re-sorting the whole list) keeps cards from jumping while
         // the buyer scrolls.
-        const batch = taste
-          ? (() => {
-              const { matches, others } = rankForTaste(data, taste);
-              return [...matches, ...others];
-            })()
-          : applyCarPreferences(data);
+        const batch = taste ? recommendVehicles(data, taste) : applyCarPreferences(data);
         if (page === 1 && batch.length) {
           if (!taste) put(feedKey, batch);
           prefetchSoon(batch.map((car) => car.id));

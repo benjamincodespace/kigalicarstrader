@@ -7,7 +7,8 @@ import { CarCard } from "@/components/car-card";
 import { CarCardSkeleton } from "@/components/car-skeleton";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { loadTaste, rankForTaste } from "@/lib/taste";
+import { loadTaste } from "@/lib/taste";
+import { recommendVehicles } from "@/lib/rank";
 import type { Vehicle } from "@/lib/types";
 
 /**
@@ -34,7 +35,7 @@ export function TasteExtras({ excludeIds, variant = "home" }: { excludeIds: stri
         if (!active) return;
         const skip = new Set(excludeIds);
         const pool = data.filter((car) => car.status === "active" && !skip.has(car.id));
-        const ranked = taste ? [...rankForTaste(pool, taste).matches, ...rankForTaste(pool, taste).others] : pool;
+        const ranked = taste ? recommendVehicles(pool, taste) : pool;
         setCars(ranked.slice(0, 4));
       })
       .catch(() => {
