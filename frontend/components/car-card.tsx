@@ -54,6 +54,10 @@ export function CarCard({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  // A photo that fails to load (slow mobile data, storage unreachable) falls
+  // back to the same placeholder as a listing with no photo, instead of the
+  // browser's broken-image icon with the car's name beside it.
+  const [photoBroken, setPhotoBroken] = useState(false);
 
   // New cars are green, used cars are blue, anything else keeps the neutral ink badge.
   const conditionKey = (car.condition || "").toLowerCase();
@@ -254,12 +258,13 @@ export function CarCard({
                   wide ? "aspect-[16/9] rounded-none md:aspect-[2/1]" : "aspect-[4/3]"
                 }`}
               >
-                {car.images[0] ? (
+                {car.images[0] && !photoBroken ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={car.images[0].url}
                     alt={carName(car.make, car.model)}
                     loading="lazy"
+                    onError={() => setPhotoBroken(true)}
                     className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                   />
                 ) : (

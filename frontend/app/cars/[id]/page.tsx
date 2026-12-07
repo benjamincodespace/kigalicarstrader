@@ -70,6 +70,9 @@ export default function VehiclePage() {
   const [loading, setLoading] = useState(() => !cachedVehicle(id));
   const [notFound, setNotFound] = useState(false);
   const [idx, setIdx] = useState(0);
+  // A photo whose bytes never arrive (storage unreachable, slow data) shows
+  // the same car placeholder as a listing without photos, not a broken frame.
+  const [brokenPhoto, setBrokenPhoto] = useState<string | null>(null);
   const [full, setFull] = useState(false);
   const [liked, setLiked] = useState(false);
   const [notice, setNotice] = useState("");
@@ -319,10 +322,15 @@ export default function VehiclePage() {
     <main className="app-column relative bg-white pb-28 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:pl-0 lg:pr-8 lg:pb-12">
       <div className="lg:sticky lg:top-0">
       <div className="relative bg-ink">
-        {images[idx] ? (
+        {images[idx] && brokenPhoto !== images[idx]!.url ? (
           <button onClick={() => setFull(true)} className="block w-full" aria-label="View photo full screen">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={images[idx]!.url} alt={name} className="aspect-[4/3] w-full object-cover md:aspect-[16/10] lg:aspect-[4/3]" />
+            <img
+              src={images[idx]!.url}
+              alt={name}
+              onError={() => setBrokenPhoto(images[idx]!.url)}
+              className="aspect-[4/3] w-full object-cover md:aspect-[16/10] lg:aspect-[4/3]"
+            />
           </button>
         ) : (
           <div className="grid aspect-[4/3] place-items-center text-white/40 md:aspect-[16/10] lg:aspect-[4/3]">

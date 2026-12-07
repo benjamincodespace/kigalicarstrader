@@ -235,10 +235,10 @@ func (h *Handler) UploadSignature(c *gin.Context) {
 		return
 	}
 	utils.OK(c, gin.H{
-		"uploadUrl":      upload.URL,
-		"method":         upload.Method,
-		"headers":        upload.Headers,
-		"key":            upload.Key,
+		"uploadUrl": upload.URL,
+		"method":    upload.Method,
+		"headers":   upload.Headers,
+		"key":       upload.Key,
 		// The bucket's own address when one is configured; otherwise the media
 		// route, which is also what older saved photos already point at.
 		"publicUrl":      h.mediaURL(key),
@@ -318,13 +318,17 @@ func MediaPath(key string) string {
 	return "/api/v1/media/" + strings.TrimPrefix(strings.TrimSpace(key), "/")
 }
 
-// mediaURL is the address a stored key is served from. With a public bucket (or
-// a CDN in front of it) configured, that is the bucket itself, so photos never
-// touch the API's bandwidth. Without one it falls back to the media route.
+// mediaURL is the address a stored key is served from, and it is always the
+// site's own media route. Saving the bucket's address here used to point a
+// listing at Backblaze itself, so a phone whose network could not reach, or did
+// not trust, that host showed a broken photo while the same listing worked on
+// another phone — and nothing on the site could fix the stored link. One
+// relative address per photo means one place to look and one place to fix.
+//
+// Bandwidth is still saved: when the public address has proved it serves the
+// bucket, the media route answers with a short redirect to it, so the bytes
+// never pass through the API and a wrong address falls back to streaming.
 func (h *Handler) mediaURL(key string) string {
-	if h.Svc.B2.PublicEnabled() {
-		return h.Svc.B2.PublicURL(key)
-	}
 	return MediaPath(key)
 }
 
@@ -351,7 +355,10 @@ func (h *Handler) Media(c *gin.Context) {
 	// stops working must fall back to streaming here, and a cached permanent
 	// redirect would keep the broken address in the visitor's browser.
 	if h.Svc.B2.PublicEnabled() {
-		c.Header("Cache-Control", "public, max-age=300")
+		// Never stored by the browser or a CDN: the decision is made again on
+		// every request, so an address that stops working goes back to
+		// streaming instead of staying a remembered dead end on a device.
+		c.Header("Cache-Control", "no-store")
 		c.Redirect(http.StatusFound, h.Svc.B2.PublicURL(key))
 		return
 	}

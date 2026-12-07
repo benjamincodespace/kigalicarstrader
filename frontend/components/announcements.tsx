@@ -28,6 +28,10 @@ function dismissedIDs(): string[] {
 function AnnouncementCard({ item, onDismiss }: { item: Announcement; onDismiss: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const [clipped, setClipped] = useState(false);
+  // A photo that cannot be loaded simply disappears; a post must not be a
+  // broken-image icon when its text is the point.
+  const [photoBroken, setPhotoBroken] = useState(false);
+  const [avatarBroken, setAvatarBroken] = useState(false);
   const textRef = useRef<HTMLParagraphElement | null>(null);
 
   useLayoutEffect(() => {
@@ -57,11 +61,12 @@ function AnnouncementCard({ item, onDismiss }: { item: Announcement; onDismiss: 
       </button>
 
       <div className="flex items-center gap-2.5 pr-8">
-        {item.authorAvatarUrl ? (
+        {item.authorAvatarUrl && !avatarBroken ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={item.authorAvatarUrl}
             alt=""
+            onError={() => setAvatarBroken(true)}
             className="size-8 shrink-0 rounded-full border border-ink/10 object-cover"
           />
         ) : (
@@ -91,13 +96,14 @@ function AnnouncementCard({ item, onDismiss }: { item: Announcement; onDismiss: 
         </button>
       )}
 
-      {item.imageUrl && (
+      {item.imageUrl && !photoBroken && (
         <div className="mt-2.5 overflow-hidden rounded-xl bg-black/5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={item.imageUrl}
             alt=""
             loading="lazy"
+            onError={() => setPhotoBroken(true)}
             className="max-h-[420px] w-full object-cover md:max-h-[460px]"
           />
         </div>
