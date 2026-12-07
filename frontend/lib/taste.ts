@@ -123,19 +123,12 @@ export function openTasteChooser() {
 
 /** The API query that shows the buyer's chosen cars, in the chosen order. */
 /**
- * The spending league the answers put the buyer in. The site recommends cars
- * inside that league: a buyer who wants the highest prices first is treated as
- * a premium (rich) buyer and shown premium cars, a buyer who wants the lowest
- * prices first is treated as value-minded and shown affordable cars.
+ * The spending league the answers put the buyer in. It never hides a car: it
+ * only decides who ranks first, so a buyer who wants the highest prices first
+ * is treated as premium (rich) and sees premium cars at the top, while the
+ * lowest-price-first buyer sees the affordable cars at the top.
  */
 export type TasteTier = "value" | "balanced" | "premium";
-
-/** RWF bounds that define each league. Balanced sees every price. */
-export const TIER_BAND: Record<TasteTier, { minPrice?: number; maxPrice?: number }> = {
-  value: { maxPrice: 20_000_000 },
-  balanced: {},
-  premium: { minPrice: 25_000_000 },
-};
 
 export function tasteTier(taste: Taste): TasteTier {
   if (taste.order === "price_asc") return "value";
@@ -143,18 +136,8 @@ export function tasteTier(taste: Taste): TasteTier {
   return "balanced";
 }
 
-export function tasteQuery(taste: Taste): Record<string, string> {
-  const query: Record<string, string> = {
-    condition: taste.condition,
-    sort: taste.order === "any" ? "newest" : taste.order,
-    recommended: "1",
-  };
-  if (taste.fuels.length) query.fuel = taste.fuels.join(",");
-  const band = TIER_BAND[tasteTier(taste)];
-  if (band.minPrice) query.minPrice = String(band.minPrice);
-  if (band.maxPrice) query.maxPrice = String(band.maxPrice);
-  return query;
-}
+/** Where the wizard lands: the full catalogue, recommended rather than filtered. */
+export const TASTE_LANDING = "/cars?recommended=1";
 
 export function matchesTaste(car: Vehicle, taste: Taste): boolean {
   if (car.condition !== taste.condition) return false;

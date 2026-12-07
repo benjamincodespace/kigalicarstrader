@@ -38,7 +38,7 @@ import {
   clearTaste,
   loadTaste,
   openTasteChooser,
-  tasteQuery,
+  rankForTaste,
   tasteSummary,
   tasteTier,
   TASTE_EVENT,
@@ -89,9 +89,6 @@ export default function HomePage() {
   // so changing them re-orders the feed without a reload.
   const [taste, setTaste] = useState<Taste | null>(null);
   const [tasteReady, setTasteReady] = useState(false);
-  // True when the picks had to be widened because the garage had nothing in
-  // the buyer's price league yet.
-  const [relaxed, setRelaxed] = useState(false);
   useEffect(() => {
     const sync = () => {
       setTaste(loadTaste());
@@ -148,34 +145,20 @@ export default function HomePage() {
     let active = true;
     setLoading(true);
 
-    // The buyer's own league first (a rich buyer sees premium cars, an
-    // affordable one sees affordable cars). If the garage has nothing in that
-    // league yet, widen the money band, then the filters, rather than showing
-    // an empty page; the note above the feed says the picks were widened.
-    async function feed() {
-      if (!taste) {
-        const all = await api.vehicles({ page, pageSize: PAGE_SIZE, sort: "newest", count: false });
-        return { data: all.data, relaxed: false };
-      }
-      const picked = await api.vehicles({ ...tasteQuery(taste), page, pageSize: PAGE_SIZE, count: false });
-      if (page !== 1 || picked.data.length) return { data: picked.data, relaxed: false };
-      const wider = { ...tasteQuery(taste) };
-      delete wider.minPrice;
-      delete wider.maxPrice;
-      const anyPrice = await api.vehicles({ ...wider, page, pageSize: PAGE_SIZE, count: false });
-      if (anyPrice.data.length) return { data: anyPrice.data, relaxed: true };
-      const all = await api.vehicles({ page, pageSize: PAGE_SIZE, sort: "newest", count: false });
-      return { data: all.data, relaxed: true };
-    }
-
-    feed()
-      .then(({ data, relaxed }) => {
+    api
+      .vehicles({ page, pageSize: PAGE_SIZE, sort: "newest", count: false })
+      .then(({ data }) => {
         if (!active) return;
-        setRelaxed(relaxed);
-        // With answers the API already filters and orders the batch; otherwise
-        // rank this batch on its own, then append it (re-sorting everything
-        // each time another page lands is what made cards jump while scrolling).
-        const batch = taste ? data : applyCarPreferences(data);
+        // The answers never hide a car: this batch is ordered chosen-first, then
+        // by how near each car comes to the answers. Ranking per arriving batch
+        // (instead of re-sorting the whole list) keeps cards from jumping while
+        // the buyer scrolls.
+        const batch = taste
+          ? (() => {
+              const { matches, others } = rankForTaste(data, taste);
+              return [...matches, ...others];
+            })()
+          : applyCarPreferences(data);
         if (page === 1 && batch.length) {
           if (!taste) put(feedKey, batch);
           prefetchSoon(batch.map((car) => car.id));
@@ -598,9 +581,7 @@ export default function HomePage() {
             </button>
           </div>
         )}
-        {taste && relaxed && (
-          <p className="mt-1 px-4 text-[10px] font-medium text-white/50 md:px-0">{t("taste.relaxed")}</p>
-        )}
+
         <div className="mt-3 grid grid-cols-1 gap-3 px-4 md:mt-4 md:grid-cols-2 md:gap-4 md:px-0 xl:grid-cols-3">
           {available.map((car) => (
             <CarCard key={car.id} car={car} wide showDescription showOptions onRemove={dropCard} />

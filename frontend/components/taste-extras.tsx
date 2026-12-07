@@ -7,7 +7,7 @@ import { CarCard } from "@/components/car-card";
 import { CarCardSkeleton } from "@/components/car-skeleton";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { loadTaste, rankForTaste, tasteTier, TIER_BAND } from "@/lib/taste";
+import { loadTaste, rankForTaste } from "@/lib/taste";
 import type { Vehicle } from "@/lib/types";
 
 /**
@@ -24,20 +24,13 @@ export function TasteExtras({ excludeIds, variant = "home" }: { excludeIds: stri
     let active = true;
     const taste = loadTaste();
     const sort = taste?.order === "price_desc" ? "price_desc" : taste?.order === "price_asc" ? "price_asc" : "newest";
-    const band = taste ? TIER_BAND[tasteTier(taste)] : {};
 
-    // Keep the same spending league as the picks: a premium buyer gets other
-    // premium cars, a value buyer other affordable cars. If the garage has
-    // nothing in that league, widen to every price instead of showing nothing.
-    async function load() {
-      const inLeague = await api.vehicles({ pageSize: 12, sort, ...band });
-      if (inLeague.data.length) return inLeague.data;
-      const anything = await api.vehicles({ pageSize: 12, sort });
-      return anything.data;
-    }
-
-    load()
-      .then((data) => {
+    // Nothing is filtered out: every listing stays reachable here, ordered by
+    // how near it comes to the answers (a rich buyer's near misses are dearer
+    // cars, a value buyer's are cheaper ones).
+    api
+      .vehicles({ pageSize: 12, sort })
+      .then(({ data }) => {
         if (!active) return;
         const skip = new Set(excludeIds);
         const pool = data.filter((car) => car.status === "active" && !skip.has(car.id));

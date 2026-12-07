@@ -26,7 +26,7 @@ import {
   loadTaste,
   saveTaste,
   skipTaste,
-  tasteQuery,
+  TASTE_LANDING,
   TASTE_OPEN_EVENT,
   type TasteCondition,
   type TasteOrder,
@@ -90,12 +90,13 @@ export function TasteOnboarding() {
 
   function finish() {
     if (!condition || !order) return;
-    const taste = saveTaste({ condition, fuels, order });
+    saveTaste({ condition, fuels, order });
     setStep(3);
     timer.current = window.setTimeout(() => {
       setOpen(false);
-      const qs = new URLSearchParams(tasteQuery(taste));
-      router.push(`/cars?${qs.toString()}`);
+      // The whole catalogue, recommended rather than filtered: the answers only
+      // decide who leads the list.
+      router.push(TASTE_LANDING);
     }, 1700);
   }
 

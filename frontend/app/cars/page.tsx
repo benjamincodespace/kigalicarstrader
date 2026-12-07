@@ -19,7 +19,7 @@ import { FUEL_OPTIONS, LOCATION_OPTIONS, POPULAR_FILTERS, PRICE_MAX, YEAR_OPTION
 import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { loadTaste, openTasteChooser, tasteSummary, TASTE_EVENT, type Taste } from "@/lib/taste";
+import { loadTaste, openTasteChooser, rankForTaste, tasteSummary, TASTE_EVENT, type Taste } from "@/lib/taste";
 import type { Vehicle } from "@/lib/types";
 
 // One batch per request, all batches on one page. Small enough that the API
@@ -200,7 +200,18 @@ function CarsView() {
         // Rank each batch on its own and append it: re-sorting the whole list
         // every time a later page lands is what moved cards the buyer had
         // already scrolled past. An explicit sort keeps the API order.
-        const batch = sort === "newest" ? applyCarPreferences(data) : data;
+        // Nothing is filtered out by the answers: with "newest" (the order the
+        // wizard lands on) the cars that match them lead and the rest follow by
+        // how near they come. An order the buyer picked explicitly is kept.
+        const batch =
+          sort === "newest"
+            ? taste
+              ? (() => {
+                  const { matches, others } = rankForTaste(data, taste);
+                  return [...matches, ...others];
+                })()
+              : applyCarPreferences(data)
+            : data;
         if (page === 1) {
           put(cacheKey, { cars: batch, meta: null });
           prefetchSoon(batch.map((car) => car.id));
@@ -239,7 +250,7 @@ function CarsView() {
     return () => {
       active = false;
     };
-  }, [listing.key, listing.page, q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, sort, cacheKey]);
+  }, [listing.key, listing.page, q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, sort, cacheKey, taste]);
 
   const sentinel = useRef<HTMLDivElement | null>(null);
 
