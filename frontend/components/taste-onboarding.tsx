@@ -134,9 +134,16 @@ export function TasteOnboarding() {
           ? t("taste.priceTitle")
           : t("taste.preparing");
 
-  const option = "flex w-full items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left transition active:scale-[0.99]";
-  const optionIdle = "border-ink/10 hover:border-ink/30";
-  const optionOn = "border-ink bg-ink text-white shadow-[0_10px_26px_rgba(0,0,0,0.18)]";
+  // The background lives in these two states only: a `bg-white` on the shared
+  // class would fight the selected `bg-green-*` and leave white text on a white
+  // card, which is why a chosen card used to look empty.
+  const option = "flex w-full items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left transition active:scale-[0.99]";
+  const optionIdle = "border-ink/10 bg-white text-ink hover:border-ink/30";
+  const optionOn = "border-green-600 bg-green-50 text-green-900 shadow-[0_10px_26px_rgba(22,163,74,0.20)] ring-1 ring-green-600";
+  const iconOn = "bg-green-600 text-white";
+  const iconIdle = "bg-ink/5 text-ink";
+  const hintOn = "text-green-800/75";
+  const hintIdle = "text-ink/55";
 
   return (
     <AnimatePresence>
@@ -217,18 +224,18 @@ export function TasteOnboarding() {
                             >
                               <span
                                 className={`grid size-10 shrink-0 place-items-center rounded-full ${
-                                  active ? "bg-white/15 text-white" : "bg-ink/5 text-ink"
+                                  active ? iconOn : iconIdle
                                 }`}
                               >
                                 <Icon className="size-5" strokeWidth={1.9} />
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-[13px] font-bold">{row.title}</span>
-                                <span className={`mt-0.5 block text-[11px] ${active ? "text-white/70" : "text-ink/55"}`}>
+                                <span className={`mt-0.5 block text-[11px] ${active ? hintOn : hintIdle}`}>
                                   {row.hint}
                                 </span>
                               </span>
-                              {active && <Check className="size-4 shrink-0" strokeWidth={2.6} />}
+                              {active && <Check className="size-4 shrink-0 text-green-600" strokeWidth={2.8} />}
                             </button>
                           );
                         })}
@@ -253,13 +260,13 @@ export function TasteOnboarding() {
                                   current.includes(fuel) ? current.filter((row) => row !== fuel) : [...current, fuel],
                                 )
                               }
-                              className={`flex flex-col items-start gap-2 rounded-2xl border bg-white p-3 text-left transition active:scale-[0.98] ${
-                                active ? "border-ink bg-ink text-white" : "border-ink/10 hover:border-ink/30"
+                              className={`flex flex-col items-start gap-2 rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
+                                active ? optionOn : optionIdle
                               }`}
                             >
                               <span className="flex w-full items-center justify-between">
-                                <Icon className="size-5" strokeWidth={2} />
-                                {active && <Check className="size-4" strokeWidth={2.8} />}
+                                <Icon className={`size-5 ${active ? "text-green-700" : ""}`} strokeWidth={2} />
+                                {active && <Check className="size-4 text-green-600" strokeWidth={2.8} />}
                               </span>
                               <span className="text-[12.5px] font-bold">{fuel}</span>
                             </button>
@@ -271,17 +278,19 @@ export function TasteOnboarding() {
                         aria-pressed={fuels.length === 0}
                         onClick={() => setFuels([])}
                         className={`mt-2.5 flex h-11 w-full items-center gap-2.5 rounded-full border px-4 text-left text-[12px] font-bold transition ${
-                          fuels.length === 0 ? "border-ink bg-ink text-white" : "border-ink/15 bg-white text-ink/75"
+                          fuels.length === 0
+                            ? "border-green-600 bg-green-50 text-green-900 ring-1 ring-green-600"
+                            : "border-ink/15 bg-white text-ink/75"
                         }`}
                       >
                         <Minus className="size-4 shrink-0" strokeWidth={2.4} />
                         <span className="flex-1">
                           {t("taste.anyFuel")}
-                          <span className={`ml-1.5 text-[10.5px] font-medium ${fuels.length === 0 ? "text-white/65" : "text-ink/45"}`}>
+                          <span className={`ml-1.5 text-[10.5px] font-medium ${fuels.length === 0 ? "text-green-800/70" : "text-ink/45"}`}>
                             {t("taste.anyFuelHint")}
                           </span>
                         </span>
-                        {fuels.length === 0 && <Check className="size-4 shrink-0" strokeWidth={2.6} />}
+                        {fuels.length === 0 && <Check className="size-4 shrink-0 text-green-600" strokeWidth={2.8} />}
                       </button>
                     </div>
                   )}
@@ -309,18 +318,18 @@ export function TasteOnboarding() {
                             >
                               <span
                                 className={`grid size-10 shrink-0 place-items-center rounded-full ${
-                                  active ? "bg-white/15 text-white" : "bg-ink/5 text-ink"
+                                  active ? iconOn : iconIdle
                                 }`}
                               >
                                 <Icon className="size-5" strokeWidth={2.1} />
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-[13px] font-bold">{row.title}</span>
-                                <span className={`mt-0.5 block text-[11px] ${active ? "text-white/70" : "text-ink/55"}`}>
+                                <span className={`mt-0.5 block text-[11px] ${active ? hintOn : hintIdle}`}>
                                   {row.hint}
                                 </span>
                               </span>
-                              {active && <Check className="size-4 shrink-0" strokeWidth={2.6} />}
+                              {active && <Check className="size-4 shrink-0 text-green-600" strokeWidth={2.8} />}
                             </button>
                           );
                         })}
