@@ -8,7 +8,6 @@ import {
   ArrowRight,
   CarFront,
   Handshake,
-  CirclePlus,
   Headphones,
   Leaf,
   MapPin,
@@ -66,11 +65,14 @@ const categories: { key: MessageKey; icon: typeof CarFront; href: string }[] = [
 // Swahili names, on small Android phones and iPhones. min-w-0 stops a long word
 // from widening its grid column, and the clamp keeps the label inside the tile
 // from 320px up to 460px.
+// A quick action is an icon and its name straight over the hero, with no card
+// behind them: the icon is white and the label bold white under it. Nothing is
+// fixed in width, so the row fits every phone down to 320px.
 const quickTile =
-  "flex min-h-[76px] min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-xl bg-white px-0.5 py-2 text-ink transition active:scale-[0.98]";
-const quickTileIcon = "size-5 shrink-0";
+  "flex min-h-[62px] min-w-0 touch-manipulation flex-col items-center justify-start gap-1.5 px-0.5 py-1.5 text-white transition active:scale-[0.96]";
+const quickTileIcon = "size-6 shrink-0";
 const quickTileLabel =
-  "w-full break-words text-center text-[clamp(8.5px,2.35vw,10.5px)] font-bold leading-[1.1]";
+  "w-full break-words text-center text-[clamp(8.5px,2.4vw,10.5px)] font-bold leading-[1.12] text-white";
 
 // Small first batch so the home page paints quickly, then one batch per scroll.
 const PAGE_SIZE = 4;
@@ -398,29 +400,16 @@ export default function HomePage() {
         </form>
 
         {/* Quick categories are a phone affordance; tablet and desktop drop them. */}
-        <div className="mt-3 grid grid-cols-6 items-stretch gap-1.5 md:hidden">
+        <div className="mt-3.5 grid grid-cols-5 items-start gap-1 md:hidden">
           {categories.map((c) => {
             const Icon = c.icon;
             return (
               <Link key={c.key} href={c.href} className={quickTile}>
-                <Icon className={quickTileIcon} strokeWidth={1.9} />
+                <Icon className={quickTileIcon} strokeWidth={2} />
                 <span className={quickTileLabel}>{t(c.key)}</span>
               </Link>
             );
           })}
-          {/* Buyers have no listings of their own: the tile reaches the team
-              instead of opening the sell form. */}
-          {isAdmin ? (
-            <Link href="/sell" className={quickTile}>
-              <CirclePlus className={quickTileIcon} strokeWidth={1.9} />
-              <span className={quickTileLabel}>{t("home.sellCar")}</span>
-            </Link>
-          ) : (
-            <button type="button" onClick={() => setSellOpen(true)} className={quickTile}>
-              <CirclePlus className={quickTileIcon} strokeWidth={1.9} />
-              <span className={quickTileLabel}>{t("home.sellCar")}</span>
-            </button>
-          )}
         </div>
       </div>
 
