@@ -10,7 +10,9 @@ import {
   Handshake,
   CirclePlus,
   Headphones,
+  Leaf,
   MapPin,
+  PlugZap,
   Search,
   ShieldCheck,
   SlidersHorizontal,
@@ -49,6 +51,11 @@ import {
 import type { Vehicle } from "@/lib/types";
 
 const categories: { key: MessageKey; icon: typeof CarFront; href: string }[] = [
+  // The fuel tiles simply open the listing with that fuel applied, so they need
+  // no page of their own: /cars already filters on the same values the filter
+  // sheet offers (see lib/filters.ts).
+  { key: "home.electric", icon: PlugZap, href: "/cars?fuel=Electric" },
+  { key: "home.hybrid", icon: Leaf, href: "/cars?fuel=Hybrid" },
   { key: "home.newCars", icon: CarFront, href: "/cars?condition=new" },
   { key: "home.usedCars", icon: ShieldCheck, href: "/cars?condition=used" },
   { key: "home.moreFilters", icon: SlidersHorizontal, href: "/cars?filters=1" },
@@ -60,10 +67,10 @@ const categories: { key: MessageKey; icon: typeof CarFront; href: string }[] = [
 // from widening its grid column, and the clamp keeps the label inside the tile
 // from 320px up to 460px.
 const quickTile =
-  "flex min-h-[80px] min-w-0 touch-manipulation flex-col items-center justify-center gap-1.5 rounded-xl bg-white px-0.5 py-2 text-ink transition active:scale-[0.98] min-[360px]:px-1";
-const quickTileIcon = "size-6 shrink-0 min-[380px]:size-[26px]";
+  "flex min-h-[76px] min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-xl bg-white px-0.5 py-2 text-ink transition active:scale-[0.98]";
+const quickTileIcon = "size-5 shrink-0";
 const quickTileLabel =
-  "w-full break-words text-center text-[clamp(10px,2.9vw,11.5px)] font-bold leading-[1.15]";
+  "w-full break-words text-center text-[clamp(8.5px,2.35vw,10.5px)] font-bold leading-[1.1]";
 
 // Small first batch so the home page paints quickly, then one batch per scroll.
 const PAGE_SIZE = 4;
@@ -391,7 +398,7 @@ export default function HomePage() {
         </form>
 
         {/* Quick categories are a phone affordance; tablet and desktop drop them. */}
-        <div className="mt-3 grid grid-cols-4 items-stretch gap-2 md:hidden">
+        <div className="mt-3 grid grid-cols-6 items-stretch gap-1.5 md:hidden">
           {categories.map((c) => {
             const Icon = c.icon;
             return (
