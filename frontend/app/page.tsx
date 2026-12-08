@@ -385,31 +385,34 @@ export default function HomePage() {
       {/* Everything below the hero lines up with the Affordable Cars block: 1px
           from the left edge on desktop, so the page reads as one column. */}
       <div className="px-4 pt-1 md:px-10 md:pt-2 lg:pl-px lg:pr-12">
-        <form action="/cars" className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.35)] md:max-w-[720px] md:p-2 md:pl-5">
-          <Search className="size-5 shrink-0 text-ink/70" strokeWidth={2.4} />
-          <input
-            name="q"
-            aria-label={t("home.searchAria")}
-            placeholder={t("home.searchPlaceholder")}
-            maxLength={60}
-            className="min-w-0 flex-1 bg-transparent py-2 text-[13.5px] outline-none placeholder:text-ink/55"
-          />
-          <button type="submit" aria-label={t("home.search")} className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-white">
-            <SlidersHorizontal className="size-4" strokeWidth={2} />
-          </button>
-        </form>
+        {/* Phone stacks the search over the shortcuts; from md they share one
+            row, the field kept narrow on the left and the shortcuts beside it. */}
+        <div className="md:flex md:items-start md:gap-6 lg:gap-10">
+          <form action="/cars" className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.35)] md:w-[300px] md:flex-none md:p-2 md:pl-5 lg:w-[420px]">
+            <Search className="size-5 shrink-0 text-ink/70" strokeWidth={2.4} />
+            <input
+              name="q"
+              aria-label={t("home.searchAria")}
+              placeholder={t("home.searchPlaceholder")}
+              maxLength={60}
+              className="min-w-0 flex-1 bg-transparent py-2 text-[13.5px] outline-none placeholder:text-ink/55"
+            />
+            <button type="submit" aria-label={t("home.search")} className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-white">
+              <SlidersHorizontal className="size-4" strokeWidth={2} />
+            </button>
+          </form>
 
-        {/* Quick categories are a phone affordance; tablet and desktop drop them. */}
-        <div className="mt-3.5 grid grid-cols-5 items-start gap-1 md:hidden">
-          {categories.map((c) => {
-            const Icon = c.icon;
-            return (
-              <Link key={c.key} href={c.href} className={quickTile}>
-                <Icon className={quickTileIcon} strokeWidth={2} />
-                <span className={quickTileLabel}>{t(c.key)}</span>
-              </Link>
-            );
-          })}
+          <div className="mt-3.5 grid grid-cols-5 items-start gap-1 md:mt-0 lg:mt-1 md:flex md:min-w-0 md:flex-1 md:justify-start md:gap-6 lg:gap-12">
+            {categories.map((c) => {
+              const Icon = c.icon;
+              return (
+                <Link key={c.key} href={c.href} className={quickTile}>
+                  <Icon className={quickTileIcon} strokeWidth={2} />
+                  <span className={`${quickTileLabel} md:text-[11px]`}>{t(c.key)}</span>
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </div>
 
