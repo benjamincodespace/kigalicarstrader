@@ -52,7 +52,7 @@ function sigmoid(z: number): number {
   return e / (1 + e);
 }
 
-function priceBucket(priceRwf: number): string {
+export function priceBucket(priceRwf: number): string {
   const millions = priceRwf / 1_000_000;
   if (millions < 5) return "under5m";
   if (millions < 10) return "5to10m";
@@ -62,7 +62,7 @@ function priceBucket(priceRwf: number): string {
   return "80mplus";
 }
 
-function ageBucket(year: number): string {
+export function ageBucket(year: number): string {
   const age = new Date().getFullYear() - year;
   if (age <= 2) return "0to2";
   if (age <= 5) return "3to5";
@@ -154,12 +154,21 @@ function rawScore(model: RecModel, features: Record<string, number>): number {
   return z;
 }
 
+/** A signal this old counts for this much; taste moves, so training does too. */
+const EVENT_HALF_LIFE_DAYS = 30;
+
+function eventWeight(event: RecEvent): number {
+  const parsed = Date.parse(event.at);
+  const days = Number.isFinite(parsed) ? Math.max(0, (Date.now() - parsed) / 86_400_000) : 0;
+  return event.weight * Math.pow(0.5, days / EVENT_HALF_LIFE_DAYS);
+}
+
 /** Weighted SGD pass over the stored events. */
 function train(model: RecModel) {
   for (let epoch = 0; epoch < EPOCHS; epoch++) {
     for (const event of model.events) {
       const probability = sigmoid(rawScore(model, event.features));
-      const gradient = (probability - event.label) * event.weight;
+      const gradient = (probability - event.label) * eventWeight(event);
       model.bias = Math.max(-MAX_WEIGHT, Math.min(MAX_WEIGHT, model.bias - LEARNING_RATE * gradient));
       for (const [key, value] of Object.entries(event.features)) {
         const current = model.weights[key] ?? 0;

@@ -13,6 +13,7 @@ import { useCurrency } from "@/lib/currency";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { carName } from "@/lib/format";
 import { prefetchVehicle } from "@/lib/prefetch";
+import { recordClick } from "@/lib/profile";
 import { recordFeedback, recordView } from "@/lib/recommender";
 import type { Vehicle } from "@/lib/types";
 
@@ -216,7 +217,11 @@ export function CarCard({
           >
             <Link
               href={`/cars/${car.id}`}
-              onClick={() => recordView(car)}
+              onClick={() => {
+                recordView(car);
+                // The impression worked: stop holding it against this listing.
+                recordClick(car.id);
+              }}
               onPointerEnter={() => void prefetchVehicle(car.id)}
               onPointerDown={() => void prefetchVehicle(car.id)}
               onFocus={() => void prefetchVehicle(car.id)}

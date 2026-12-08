@@ -1,6 +1,8 @@
 // A quick, dependency-free ordering check for the recommendation engine.
 // Run it with: node_modules/.bin/esbuild scripts/check-rank.ts --bundle --platform=node --format=esm --outfile=/tmp/check-rank.mjs && node /tmp/check-rank.mjs
 import { rankKeepingSeen, recommendVehicles, scoreVehicle } from "../lib/rank";
+import { affinity, buildProfile, priceFit } from "../lib/profile";
+import { carFeatures } from "../lib/recommender";
 import type { Taste } from "../lib/taste";
 import type { Vehicle } from "../lib/types";
 
@@ -113,6 +115,48 @@ check(
   joined,
 );
 check("whole list: without seen cards it is the plain recommendation", JSON.stringify(rankKeepingSeen(pool, rich, new Set()).map((c) => c.id)) === JSON.stringify(richOrder), null);
+
+
+// --- personalisation -------------------------------------------------------
+const noActions = {
+  lessLike: [],
+  mutedTopics: [],
+  priceInterest: [],
+  favoriteSellers: [],
+  saved: [],
+  reported: [],
+  weights: {},
+  feedback: [],
+};
+const now = new Date().toISOString();
+const liked = car({ id: "liked", make: "Toyota", model: "Vitz", priceRwf: 8_000_000, fuel: "Petrol" });
+const stranger = car({ id: "stranger", make: "Kia", model: "Rio", priceRwf: 8_000_000, fuel: "Petrol" });
+const profile = buildProfile(
+  [0, 1, 2, 3].map((i) => ({ id: `e${i}`, features: carFeatures(liked), label: 1, weight: 2, at: now })),
+  noActions,
+);
+check("profile: opening the same car builds a make affinity", (profile.topics["make:Toyota"] ?? 0) > 0, profile.topics);
+check("profile: the liked make beats an unknown one", affinity(liked, profile) > affinity(stranger, profile), {
+  liked: affinity(liked, profile),
+  stranger: affinity(stranger, profile),
+});
+check(
+  "profile: the learned price target fits the cars they opened",
+  (priceFit(8_000_000, profile) ?? 0) > (priceFit(40_000_000, profile) ?? 0),
+);
+check(
+  "personalised: the liked make leads its group",
+  scoreVehicle(liked, rich, { ...base, profile }) > scoreVehicle(stranger, rich, { ...base, profile }),
+);
+const rejected = buildProfile(
+  [0, 1].map((i) => ({ id: `n${i}`, features: carFeatures(liked), label: 0, weight: 3, at: now })),
+  noActions,
+);
+check("profile: rejections become a negative affinity", affinity(liked, rejected) < 0, rejected.topics);
+check(
+  "personalised: a rejected make drops below an unknown one",
+  scoreVehicle(liked, rich, { ...base, profile: rejected }) < scoreVehicle(stranger, rich, { ...base, profile: rejected }),
+);
 
 console.log(failures ? `\n${failures} check(s) failed` : "\nall checks passed");
 process.exit(failures ? 1 : 0);

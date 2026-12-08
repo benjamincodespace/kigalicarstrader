@@ -34,6 +34,7 @@ import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { carName } from "@/lib/format";
+import { recordImpressions } from "@/lib/profile";
 import { rankKeepingSeen } from "@/lib/rank";
 import { useSeenCards } from "@/lib/seen";
 import {
@@ -110,6 +111,8 @@ export default function HomePage() {
   // Cards that have reached the screen are held in place when a later batch
   // lands, so only what is still below the fold gets re-ordered.
   const [feedRef, seen, markVisible] = useSeenCards();
+  // Counted once per session, as a feed does: shown and not tapped is a signal.
+  const impressed = useRef<Set<string>>(new Set());
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const [sellOpen, setSellOpen] = useState(false);
@@ -181,6 +184,11 @@ export default function HomePage() {
           prefetchSoon(batch.map((car) => car.id));
         }
         carsRef.current = batch;
+        const fresh = batch.filter((car) => !impressed.current.has(car.id));
+        if (fresh.length) {
+          fresh.forEach((car) => impressed.current.add(car.id));
+          recordImpressions(fresh.map((car) => car.id));
+        }
         setCars(batch);
         setHasMore(data.length === PAGE_SIZE);
         setOffline(false);

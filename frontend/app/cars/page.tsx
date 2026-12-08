@@ -20,6 +20,7 @@ import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { loadTaste, openTasteChooser, tasteSummary, TASTE_EVENT, type Taste } from "@/lib/taste";
+import { recordImpressions } from "@/lib/profile";
 import { rankKeepingSeen } from "@/lib/rank";
 import { useSeenCards } from "@/lib/seen";
 import type { Vehicle } from "@/lib/types";
@@ -105,6 +106,9 @@ function CarsView() {
   // The results grid: the cards that reached it are held in place when a later
   // batch lands, so only what is still below the fold gets re-ordered.
   const [resultsRef, seen, markVisible] = useSeenCards();
+  // Every listing that reaches this session is counted once as an impression;
+  // showing the same car again and again without a tap is a real negative.
+  const impressed = useRef<Set<string>>(new Set());
 
   const [hidden, setHidden] = useState<string[]>([]);
   const [offline, setOffline] = useState(false);
@@ -236,6 +240,11 @@ function CarsView() {
           prefetchSoon(cars.map((car) => car.id));
         }
         loadedRef.current = cars;
+        const fresh = cars.filter((car) => !impressed.current.has(car.id));
+        if (fresh.length) {
+          fresh.forEach((car) => impressed.current.add(car.id));
+          recordImpressions(fresh.map((car) => car.id));
+        }
         setListing((prev) =>
           prev.key === key ? { ...prev, cars, hasMore: data.length === PAGE_SIZE, loading: false } : prev,
         );
