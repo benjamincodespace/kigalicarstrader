@@ -34,7 +34,8 @@ import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { carName } from "@/lib/format";
-import { recommendVehicles } from "@/lib/rank";
+import { rankKeepingSeen } from "@/lib/rank";
+import { useSeenCards } from "@/lib/seen";
 import {
   clearTaste,
   loadTaste,
@@ -100,6 +101,15 @@ export default function HomePage() {
     return () => window.removeEventListener(TASTE_EVENT, sync);
   }, []);
   const [offline, setOffline] = useState(false);
+  // The feed as last rendered, so an arriving batch is merged with what is on
+  // screen before the whole list is ordered again.
+  const carsRef = useRef<Vehicle[]>(cars);
+  useEffect(() => {
+    carsRef.current = cars;
+  }, [cars]);
+  // Cards that have reached the screen are held in place when a later batch
+  // lands, so only what is still below the fold gets re-ordered.
+  const [feedRef, seen, markVisible] = useSeenCards();
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const [sellOpen, setSellOpen] = useState(false);
@@ -149,20 +159,29 @@ export default function HomePage() {
       .vehicles({ page, pageSize: PAGE_SIZE, sort: "newest", count: false })
       .then(({ data }) => {
         if (!active) return;
-        // The answers never hide a car: this batch is ordered chosen-first, then
-        // by how near each car comes to the answers. Ranking per arriving batch
-        // (instead of re-sorting the whole list) keeps cards from jumping while
-        // the buyer scrolls.
-        const batch = taste ? recommendVehicles(data, taste) : applyCarPreferences(data);
+        // The batch is merged into the feed already on screen and the whole
+        // list is ranked in one pass: ranking each batch on its own let a great
+        // car from a later page sit below weaker cars from the first. The
+        // answers never hide a car, and the cards already scrolled past keep
+        // their places (see rankKeepingSeen).
+        const known = page === 1 ? [] : carsRef.current;
+        const merged = [...known, ...data.filter((car) => !known.some((row) => row.id === car.id))];
+        let batch: Vehicle[];
+        if (taste) {
+          markVisible();
+          batch = rankKeepingSeen(merged, taste, seen.current);
+        }
+        else if (page === 1) batch = applyCarPreferences(data);
+        else {
+          const ranked = applyCarPreferences(data);
+          batch = [...known, ...ranked.filter((car) => !known.some((row) => row.id === car.id))];
+        }
         if (page === 1 && batch.length) {
           if (!taste) put(feedKey, batch);
           prefetchSoon(batch.map((car) => car.id));
         }
-        setCars((prev) => {
-          if (page === 1) return batch;
-          const known = new Set(prev.map((c) => c.id));
-          return [...prev, ...batch.filter((c) => !known.has(c.id))];
-        });
+        carsRef.current = batch;
+        setCars(batch);
         setHasMore(data.length === PAGE_SIZE);
         setOffline(false);
       })
@@ -179,7 +198,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [page, taste, tasteReady]);
+  }, [page, taste, tasteReady, seen, markVisible]);
 
   useEffect(() => {
     const node = sentinel.current;
@@ -577,7 +596,7 @@ export default function HomePage() {
           </div>
         )}
 
-        <div className="mt-3 grid grid-cols-1 gap-3 px-4 md:mt-4 md:grid-cols-2 md:gap-4 md:px-0 xl:grid-cols-3">
+        <div ref={feedRef} className="mt-3 grid grid-cols-1 gap-3 px-4 md:mt-4 md:grid-cols-2 md:gap-4 md:px-0 xl:grid-cols-3">
           {available.map((car) => (
             <CarCard key={car.id} car={car} wide showDescription showOptions onRemove={dropCard} />
           ))}

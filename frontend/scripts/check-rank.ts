@@ -1,6 +1,6 @@
 // A quick, dependency-free ordering check for the recommendation engine.
 // Run it with: node_modules/.bin/esbuild scripts/check-rank.ts --bundle --platform=node --format=esm --outfile=/tmp/check-rank.mjs && node /tmp/check-rank.mjs
-import { recommendVehicles, scoreVehicle } from "../lib/rank";
+import { rankKeepingSeen, recommendVehicles, scoreVehicle } from "../lib/rank";
 import type { Taste } from "../lib/taste";
 import type { Vehicle } from "../lib/types";
 
@@ -90,6 +90,29 @@ check(
   "score is finite for a car without fuel or views",
   Number.isFinite(scoreVehicle(car({ id: "bare", make: "Fiat", model: "500", fuel: undefined }), rich, base)),
 );
+
+// The whole loaded list is ranked, not one batch at a time: a strong car that
+// arrives on a later page climbs above the weaker unseen cars from the first,
+// while the cards already scrolled past keep their places.
+const firstPage = [
+  car({ id: "unseen-weak-a", make: "Toyota", model: "Vitz", priceRwf: 30_000_000, fuel: "Petrol", condition: "used" }),
+  car({ id: "read-weak", make: "Toyota", model: "Corolla", priceRwf: 28_000_000, fuel: "Petrol", condition: "used" }),
+  car({ id: "read-good", make: "Kia", model: "EV6", priceRwf: 60_000_000, fuel: "Electric", condition: "used" }),
+  car({ id: "unseen-weak-b", make: "Suzuki", model: "Swift", priceRwf: 26_000_000, fuel: "Petrol", condition: "used" }),
+];
+const laterPage = [
+  car({ id: "late-star", make: "Nissan", model: "Leaf", priceRwf: 62_000_000, fuel: "Electric", condition: "used" }),
+];
+const seenIds = new Set(["read-weak", "read-good"]);
+const joined = rankKeepingSeen([...firstPage, ...laterPage], rich, seenIds).map((c) => c.id);
+check("whole list: a later-page favourite climbs above unseen weak cars", joined.indexOf("late-star") < joined.indexOf("unseen-weak-a"), joined);
+check("whole list: nothing is lost or duplicated", joined.length === 5 && new Set(joined).size === 5, joined);
+check(
+  "whole list: the cards already read keep their places",
+  joined.indexOf("read-weak") === 1 && joined.indexOf("read-good") === 2,
+  joined,
+);
+check("whole list: without seen cards it is the plain recommendation", JSON.stringify(rankKeepingSeen(pool, rich, new Set()).map((c) => c.id)) === JSON.stringify(richOrder), null);
 
 console.log(failures ? `\n${failures} check(s) failed` : "\nall checks passed");
 process.exit(failures ? 1 : 0);

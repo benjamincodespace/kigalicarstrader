@@ -145,3 +145,22 @@ export function recommendVehicles(cars: Vehicle[], taste: Taste): Vehicle[] {
 
   return diversify([...chosen, ...nearMisses].map((row) => row.car));
 }
+
+/**
+ * The recommended order for a list that has already been partly read.
+ *
+ * Feeds load one batch at a time; ranking only the arriving batch lets a great
+ * car on a later page sit below weaker cars from the first. Ranking the whole
+ * loaded list fixes that, but moving cards the buyer has already scrolled past
+ * would be worse than a slightly wrong order, so those keep their exact places
+ * and the unseen cars fill the rest in recommended order.
+ */
+export function rankKeepingSeen(cars: Vehicle[], taste: Taste, seen: ReadonlySet<string>): Vehicle[] {
+  if (!seen.size) return recommendVehicles(cars, taste);
+  const slots: (Vehicle | undefined)[] = cars.map((car) => (seen.has(car.id) ? car : undefined));
+  const ranked = recommendVehicles(
+    cars.filter((car) => !seen.has(car.id)),
+    taste,
+  );
+  return slots.map((car) => car ?? ranked.shift()!) as Vehicle[];
+}

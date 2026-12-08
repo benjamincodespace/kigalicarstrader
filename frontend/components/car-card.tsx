@@ -209,6 +209,7 @@ export function CarCard({
             key="card"
             layout
             initial={false}
+            data-car-id={car.id}
             exit={{ opacity: 0, scale: 0.9, y: -12, height: 0, marginTop: 0, marginBottom: 0 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="h-full overflow-hidden"

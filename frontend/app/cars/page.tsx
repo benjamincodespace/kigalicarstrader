@@ -20,7 +20,8 @@ import { useCurrency } from "@/lib/currency";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { loadTaste, openTasteChooser, tasteSummary, TASTE_EVENT, type Taste } from "@/lib/taste";
-import { recommendVehicles } from "@/lib/rank";
+import { rankKeepingSeen } from "@/lib/rank";
+import { useSeenCards } from "@/lib/seen";
 import type { Vehicle } from "@/lib/types";
 
 // One batch per request, all batches on one page. Small enough that the API
@@ -94,6 +95,16 @@ function CarsView() {
     const cached = cachedList(cacheKey);
     setListing({ key: cacheKey, page: 1, cars: cached?.cars ?? [], hasMore: true, loading: !cached });
   }
+
+  // The list as last rendered, so an arriving batch is merged with what is on
+  // screen before the whole list is ordered again.
+  const loadedRef = useRef<Vehicle[]>(listing.cars);
+  useEffect(() => {
+    loadedRef.current = listing.cars;
+  }, [listing.cars]);
+  // The results grid: the cards that reached it are held in place when a later
+  // batch lands, so only what is still below the fold gets re-ordered.
+  const [resultsRef, seen, markVisible] = useSeenCards();
 
   const [hidden, setHidden] = useState<string[]>([]);
   const [offline, setOffline] = useState(false);
@@ -198,25 +209,36 @@ function CarsView() {
       })
       .then(({ data }) => {
         if (!active || request !== requestRef.current) return;
-        // Rank each batch on its own and append it: re-sorting the whole list
-        // every time a later page lands is what moved cards the buyer had
-        // already scrolled past. An explicit sort keeps the API order.
-        // Nothing is filtered out by the answers: with "newest" (the order the
-        // wizard lands on) the cars that match them lead and the rest follow by
-        // how near they come. An order the buyer picked explicitly is kept.
-        const batch = sort === "newest" ? (taste ? recommendVehicles(data, taste) : applyCarPreferences(data)) : data;
-        if (page === 1) {
-          put(cacheKey, { cars: batch, meta: null });
-          prefetchSoon(batch.map((car) => car.id));
+        // The latest batch is merged into the list already on screen, and the
+        // whole list is ordered in one pass: ranking each batch by itself left a
+        // great car on a later page below weaker cars from the first. An
+        // explicit sort keeps the API order, and the cards the buyer has already
+        // scrolled past keep their places (see rankKeepingSeen). Nothing is
+        // filtered out by the answers: with "newest" (the order the wizard lands
+        // on) the cars that match them lead and the rest follow by how near they
+        // come.
+        const known = page === 1 ? [] : loadedRef.current;
+        const merged = [...known, ...data.filter((car) => !known.some((row) => row.id === car.id))];
+        let cars = merged;
+        if (sort === "newest") {
+          if (taste) {
+            markVisible();
+            cars = rankKeepingSeen(merged, taste, seen.current);
+          }
+          else if (page === 1) cars = applyCarPreferences(data);
+          else {
+            const ranked = applyCarPreferences(data);
+            cars = [...known, ...ranked.filter((car) => !known.some((row) => row.id === car.id))];
+          }
         }
-        setListing((prev) => {
-          if (prev.key !== key) return prev;
-          const cars =
-            page === 1
-              ? batch
-              : [...prev.cars, ...batch.filter((car) => !prev.cars.some((known) => known.id === car.id))];
-          return { ...prev, cars, hasMore: data.length === PAGE_SIZE, loading: false };
-        });
+        if (page === 1) {
+          put(cacheKey, { cars, meta: null });
+          prefetchSoon(cars.map((car) => car.id));
+        }
+        loadedRef.current = cars;
+        setListing((prev) =>
+          prev.key === key ? { ...prev, cars, hasMore: data.length === PAGE_SIZE, loading: false } : prev,
+        );
         setOffline(false);
       })
       .catch((err) => {
@@ -243,7 +265,7 @@ function CarsView() {
     return () => {
       active = false;
     };
-  }, [listing.key, listing.page, q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, sort, cacheKey, taste]);
+  }, [listing.key, listing.page, q, condition, fuel, year, location, transmission, bodyType, minPrice, maxPrice, mine, sort, cacheKey, taste, seen, markVisible]);
 
   const sentinel = useRef<HTMLDivElement | null>(null);
 
@@ -546,7 +568,7 @@ function CarsView() {
             ))}
           </div>
         ) : visible.length ? (
-          <div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
+          <div ref={resultsRef} className="mt-3 grid grid-cols-2 gap-2.5 md:mt-5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
             {visible.map((c) => (
               <CarCard key={c.id} car={c} onRemove={dropCard} />
             ))}
