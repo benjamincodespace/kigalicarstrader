@@ -319,9 +319,15 @@ export default function VehiclePage() {
   }
 
   // The chat message carries the listing's own link, so WhatsApp shows the car's
-  // photo next to the text (see lib/whatsapp.ts). The domain comes from the
-  // page's server render, so it is the one the buyer is actually on.
-  const message = carChatMessage(vehicle, carShareLink(vehicle.id), `Hello, I'm interested in your ${yearPrefix}${name} on Kigali Car's Trade.`);
+  // photo next to the text, and then the photo's own link so it can be opened
+  // directly (see lib/whatsapp.ts). The domain comes from the page's server
+  // render, so it is the one the buyer is actually on.
+  const message = carChatMessage(
+    vehicle,
+    carShareLink(vehicle.id),
+    `Hello, I'm interested in your ${yearPrefix}${name} on Kigali Car's Trade.`,
+    images[0]?.url,
+  );
 
   return (
     <main className="app-column relative bg-white pb-28 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:pl-0 lg:pr-8 lg:pb-12">

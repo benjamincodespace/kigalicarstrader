@@ -7,16 +7,30 @@ import type { Vehicle } from "./types";
  *
  * WhatsApp only turns a URL in the text into a card with a picture when the
  * page behind it advertises an image (Open Graph / og:image), so the message
- * carries the listing's own link. `/api/og/car/<id>` serves that card with the
- * car's photo, and falls back to the listing's own page for anything it cannot
- * draw. We never rely on putting a raw image URL in the text: WhatsApp shows
- * that as plain text on desktop and does not fetch it for privacy.
+ * leads with the listing's own link and the card draws the car's photo. The
+ * photo's own link follows on a separate line so the picture can also be
+ * opened on its own; WhatsApp previews the first link only, so the card stays
+ * the listing, not a bare image.
  */
 
-/** `link` is the absolute listing URL, the thing WhatsApp builds the card from. */
-export function carChatMessage(car: Vehicle, link: string, note?: string): string {
+/** A photo reference as a link WhatsApp will open, resolved against the listing's origin. */
+function photoLink(photo: string | null | undefined, origin: string): string {
+  const value = photo?.trim();
+  if (!value) return "";
+  if (/^https?:\/\//i.test(value)) return value;
+  if (value.startsWith("/") && origin) return `${origin}${value}`;
+  return "";
+}
+
+/**
+ * `link` is the absolute listing URL, the thing WhatsApp builds the card from;
+ * `photo` is the car's photo, added on its own line when it is linkable.
+ */
+export function carChatMessage(car: Vehicle, link: string, note?: string, photo?: string | null): string {
   const intro = note ?? `Hello, I'm interested in your ${carName(car.make, car.model)} on Kigali Car's Trade.`;
-  return `${intro}\n${link}`;
+  const origin = /^https?:\/\//i.test(link) ? link.replace(/\/+$/, "").replace(/^(https?:\/\/[^/]+).*$/i, "$1") : "";
+  const image = photoLink(photo, origin);
+  return image ? `${intro}\n${link}\n${image}` : `${intro}\n${link}`;
 }
 
 /**
