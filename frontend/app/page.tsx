@@ -65,14 +65,16 @@ const categories: { key: MessageKey; icon: typeof CarFront; href: string }[] = [
 // Swahili names, on small Android phones and iPhones. min-w-0 stops a long word
 // from widening its grid column, and the clamp keeps the label inside the tile
 // from 320px up to 460px.
-// A quick action is an icon and its name straight over the hero, with no card
-// behind them: the icon is white and the label bold white under it. Nothing is
-// fixed in width, so the row fits every phone down to 320px.
+// A quick action sits on its own card so it reads as a button at a glance, with
+// the icon on a soft chip, and the heading above the row says what to do with
+// them. Nothing is fixed in width, so the row fits every phone down to 320px.
 const quickTile =
-  "flex min-h-[62px] min-w-0 touch-manipulation flex-col items-center justify-start gap-1.5 px-0.5 py-1.5 text-white transition active:scale-[0.96]";
-const quickTileIcon = "size-6 shrink-0";
+  "flex min-h-[76px] min-w-0 touch-manipulation flex-col items-center justify-center gap-1.5 rounded-2xl bg-white px-0.5 py-2 text-ink shadow-[0_6px_18px_rgba(0,0,0,0.28)] transition hover:bg-white/95 active:scale-[0.97]";
+const quickTileIcon = "size-[18px] shrink-0";
+const quickTileChip =
+  "grid size-[30px] shrink-0 place-items-center rounded-full bg-ink/[0.07] text-ink";
 const quickTileLabel =
-  "w-full break-words text-center text-[clamp(8.5px,2.4vw,10.5px)] font-bold leading-[1.12] text-white";
+  "w-full break-words text-center text-[clamp(8.5px,2.4vw,10px)] font-bold leading-[1.12]";
 
 // Small first batch so the home page paints quickly, then one batch per scroll.
 const PAGE_SIZE = 4;
@@ -387,8 +389,8 @@ export default function HomePage() {
       <div className="px-4 pt-1 md:px-10 md:pt-2 lg:pl-px lg:pr-12">
         {/* Phone stacks the search over the shortcuts; from md they share one
             row, the field kept narrow on the left and the shortcuts beside it. */}
-        <div className="md:flex md:items-start md:gap-6 lg:gap-10">
-          <form action="/cars" className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.35)] md:w-[300px] md:flex-none md:p-2 md:pl-5 lg:w-[420px]">
+        <div className="md:flex md:items-start md:gap-6 lg:gap-8">
+          <form action="/cars" className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.35)] md:mt-5 md:w-[300px] md:flex-none md:p-2 md:pl-5 lg:w-[400px]">
             <Search className="size-5 shrink-0 text-ink/70" strokeWidth={2.4} />
             <input
               name="q"
@@ -402,16 +404,23 @@ export default function HomePage() {
             </button>
           </form>
 
-          <div className="mt-3.5 grid grid-cols-5 items-start gap-1 md:mt-0 lg:mt-1 md:flex md:min-w-0 md:flex-1 md:justify-start md:gap-6 lg:gap-12">
-            {categories.map((c) => {
-              const Icon = c.icon;
-              return (
-                <Link key={c.key} href={c.href} className={quickTile}>
-                  <Icon className={quickTileIcon} strokeWidth={2} />
-                  <span className={`${quickTileLabel} md:text-[11px]`}>{t(c.key)}</span>
-                </Link>
-              );
-            })}
+          <div className="md:min-w-0 md:flex-1">
+            <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.16em] text-white/60 md:mt-0">
+              {t("home.chooseCategory")}
+            </p>
+            <div className="mt-2 grid grid-cols-5 items-stretch gap-1.5 md:grid-cols-[repeat(5,64px)] md:gap-2 lg:grid-cols-[repeat(5,92px)]">
+              {categories.map((c) => {
+                const Icon = c.icon;
+                return (
+                  <Link key={c.key} href={c.href} className={quickTile}>
+                    <span className={quickTileChip}>
+                      <Icon className={quickTileIcon} strokeWidth={2.1} />
+                    </span>
+                    <span className={`${quickTileLabel} md:text-[9.5px] lg:text-[10.5px]`}>{t(c.key)}</span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
