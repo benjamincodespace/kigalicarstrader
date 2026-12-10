@@ -5,30 +5,18 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Download, Plus, Share, Smartphone, X } from "lucide-react";
 import { hasAnsweredTaste, isTasteSheetOpen, TASTE_EVENT } from "@/lib/taste";
-
-interface InstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
-}
+import {
+  getInstallPrompt,
+  isIos,
+  isStandalone,
+  startInstallWatch,
+  subscribeInstallPrompt,
+  type InstallPromptEvent,
+} from "@/lib/pwa";
 
 const DISMISS_KEY = "kct:install-dismissed";
 const DISMISS_DAYS = 5;
 const SHOW_DELAY = 3500;
-
-function isStandalone(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
-
-function isIos(): boolean {
-  if (typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent;
-  const iphoneLike = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  return iphoneLike;
-}
 
 /**
  * Registers the service worker and asks the buyer to install the app with an
@@ -59,8 +47,13 @@ export function PwaInstall() {
         .catch(() => undefined);
     }
 
+    // The browser's one install event is shared with the footer install card.
+    startInstallWatch();
+
     if (isStandalone() || adminArea) return;
     setIos(isIos());
+    setPromptEvent(getInstallPrompt());
+    const unsubscribe = subscribeInstallPrompt(setPromptEvent);
 
     try {
       const dismissedAt = Number(window.localStorage.getItem(DISMISS_KEY) || 0);
@@ -69,15 +62,10 @@ export function PwaInstall() {
       /* storage blocked: still offer the install sheet */
     }
 
-    const onPrompt = (event: Event) => {
-      event.preventDefault();
-      setPromptEvent(event as InstallPromptEvent);
-    };
     const onInstalled = () => {
       remember();
       setOpen(false);
     };
-    window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
 
     // The first-visit "What cars are you like?" sheet comes first. Showing the
@@ -102,8 +90,8 @@ export function PwaInstall() {
 
     return () => {
       window.clearTimeout(timer);
+      unsubscribe();
       window.removeEventListener(TASTE_EVENT, schedule);
-      window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, [adminArea]);

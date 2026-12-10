@@ -226,7 +226,7 @@ export function CarCard({
               onPointerDown={() => void prefetchVehicle(car.id)}
               onFocus={() => void prefetchVehicle(car.id)}
               className={`group relative flex h-full flex-col overflow-hidden border border-black/[0.06] bg-white text-ink shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)] ${
-                wide ? "rounded-none md:rounded-2xl" : "rounded-2xl"
+                wide ? "rounded-xl md:rounded-2xl" : "rounded-2xl"
               }`}
             >
               {/* Only a new car is called out; "used" is the norm here, so it

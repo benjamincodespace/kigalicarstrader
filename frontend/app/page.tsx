@@ -618,7 +618,7 @@ export default function HomePage() {
           ))}
           {loading &&
             (cars.length === 0 ? [0, 1, 2] : [0]).map((i) => (
-              <CarCardSkeleton key={`skeleton-${i}`} wide />
+              <CarCardSkeleton key={`skeleton-${i}`} wide light />
             ))}
           <div ref={sentinel} aria-hidden className="h-1" />
         </div>

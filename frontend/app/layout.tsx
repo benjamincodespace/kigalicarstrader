@@ -6,6 +6,7 @@ import { LanguageProvider } from "@/lib/i18n";
 import { SiteSettingsProvider } from "@/lib/site-settings";
 import { BottomNav } from "@/components/bottom-nav";
 import { ContactTracker } from "@/components/contact-tracker";
+import { InstallAppCard } from "@/components/install-app-card";
 import { PwaInstall } from "@/components/pwa-install";
 import { SiteFooter } from "@/components/site-footer";
 import { TasteOnboarding } from "@/components/taste-onboarding";
@@ -258,6 +259,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <CurrencyProvider>
               {children}
               <SiteFooter />
+              {/* Always at the end of every page, so the install option is there
+                  even after the visitor scrolled to the bottom. */}
+              <InstallAppCard />
               <BottomNav />
               <ContactTracker />
               <PwaInstall />
