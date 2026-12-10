@@ -10,6 +10,7 @@ import { InstallAppCard } from "@/components/install-app-card";
 import { PwaInstall } from "@/components/pwa-install";
 import { SiteFooter } from "@/components/site-footer";
 import { TasteOnboarding } from "@/components/taste-onboarding";
+import { UpdatePrompt } from "@/components/update-prompt";
 import { GlassDialogHost } from "@/lib/glass-dialog";
 import {
   DEVELOPER_NAME,
@@ -276,6 +277,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <BottomNav />
               <ContactTracker />
               <PwaInstall />
+              <UpdatePrompt />
               <TasteOnboarding />
               <GlassDialogHost />
               {/* Server-rendered text links: crawlers (and AI readers that do

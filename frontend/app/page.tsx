@@ -206,10 +206,14 @@ export default function HomePage() {
         setOffline(false);
       })
       .catch((err) => {
-        if (!active || !isOffline(err)) return;
+        if (!active) return;
+        // One failure is enough. Asking again for the next page is what walked
+        // the feed to page 164, 165, 166 when the API kept refusing, so the feed
+        // stops here and the visitor keeps the cars already on screen.
+        setHasMore(false);
+        if (!isOffline(err)) return;
         // Nothing invented: the feed stays empty until the API answers.
         setCars((prev) => (page === 1 ? [] : prev));
-        setHasMore(false);
         setOffline(true);
       })
       .finally(() => {

@@ -285,6 +285,9 @@ const en = {
     "This site was designed and built by Blobe Inc, a software development company that makes websites, mobile apps, desktop software and smartwatch apps.",
   "footer.version": "v{version}",
   "footer.backToTop": "Back to top",
+  "update.title": "New version ready",
+  "update.reload": "Reload",
+  "update.later": "Later",
   "settings.signIn": "Sign in",
   "footer.tagline":
     "Buy, sell and trade cars in Kigali, Rwanda — real prices in RWF, verified sellers and instant WhatsApp contact.",
@@ -562,6 +565,9 @@ const rw: Dictionary = {
     "Uru rubuga rwateguwe kandi rwakozwe na Blobe Inc, isosiyete ikora websites, porogaramu za telefoni, za mudasobwa na za smartwatch.",
   "footer.version": "v{version}",
   "footer.backToTop": "Subira hejuru",
+  "update.title": "Verisiyo nshya iriho",
+  "update.reload": "Ongera ufungure",
+  "update.later": "Nyuma",
   "settings.signIn": "Injira",
   "footer.tagline":
     "Gura, gurisha kandi uhindure imodoka i Kigali, u Rwanda — ibiciro nyakuri mu RWF, abacuruzi bemejwe n'itumanaho rya WhatsApp ako kanya.",
@@ -835,6 +841,9 @@ const fr: Dictionary = {
     "Ce site a été conçu et réalisé par Blobe Inc, une société de développement logiciel qui crée des sites web, des applications mobiles, des logiciels de bureau et des applications pour montre connectée.",
   "footer.version": "v{version}",
   "footer.backToTop": "Retour en haut",
+  "update.title": "Nouvelle version prête",
+  "update.reload": "Recharger",
+  "update.later": "Plus tard",
   "settings.signIn": "Se connecter",
   "footer.tagline":
     "Achetez, vendez et échangez des voitures à Kigali, au Rwanda — prix réels en RWF, vendeurs vérifiés et contact WhatsApp immédiat.",
@@ -1108,6 +1117,9 @@ const sw: Dictionary = {
     "Tovuti hii ilibuniwa na kujengwa na Blobe Inc, kampuni ya kutengeneza programu za tovuti, simu, kompyuta na saa janja.",
   "footer.version": "v{version}",
   "footer.backToTop": "Rudi juu",
+  "update.title": "Toleo jipya liko tayari",
+  "update.reload": "Pakia upya",
+  "update.later": "Baadaye",
   "settings.signIn": "Ingia",
   "footer.tagline":
     "Nunua, uza na kubadilishana magari jijini Kigali, Rwanda — bei halisi kwa RWF, wauzaji waliothibitishwa na mawasiliano ya papo hapo ya WhatsApp.",

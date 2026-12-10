@@ -1,7 +1,9 @@
 /* Kigali Car's Trade service worker — app shell, visited pages, offline fallback. */
 // Bumped whenever these rules change: activating deletes every cache that is
-// not this one, so an installed copy never runs a mix of two versions.
-const CACHE = "kct-pwa-v5";
+// not this one, so an installed copy never runs a mix of two versions. Bump it
+// in every release too: an unchanged sw.js never updates, and then the "New
+// version ready" bar cannot appear.
+const CACHE = "kct-pwa-v7";
 const OFFLINE_URL = "/offline";
 const PRECACHE = [
   "/",
