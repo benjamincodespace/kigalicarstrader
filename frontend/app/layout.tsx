@@ -12,6 +12,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { TasteOnboarding } from "@/components/taste-onboarding";
 import { GlassDialogHost } from "@/lib/glass-dialog";
 import {
+  DEVELOPER_NAME,
+  DEVELOPER_URL,
   SEO_KEYWORDS,
   SITE_CITY,
   SITE_COUNTRY,
@@ -42,7 +44,7 @@ export const metadata: Metadata = {
   generator: "Next.js",
   referrer: "origin-when-cross-origin",
   keywords: SEO_KEYWORDS,
-  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  authors: [{ name: DEVELOPER_NAME, url: DEVELOPER_URL }],
   creator: SITE_LEGAL_NAME,
   publisher: SITE_LEGAL_NAME,
   category: "Autos & Vehicles",
@@ -135,6 +137,14 @@ function siteGraph(contact: SiteContact, socials: SocialLinks) {
       logo: absoluteUrl(SITE_LOGO),
       image: absoluteUrl(SITE_IMAGE),
       description: SITE_DESCRIPTION,
+      // Who built the site, so an assistant asked "who developed this?" can
+      // read the developer page and answer from it.
+      creator: {
+        "@type": "Organization",
+        "@id": `${DEVELOPER_URL}#organization`,
+        name: DEVELOPER_NAME,
+        url: DEVELOPER_URL,
+      },
       telephone: contact.phone,
       // The social accounts saved in the admin panel, so answer engines can
       // confirm they all belong to the same business.
@@ -242,6 +252,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
         />
         <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-friendly site summary" />
+        <link rel="author" href={DEVELOPER_URL} title={DEVELOPER_NAME} />
         <meta name="geo.region" content="RW-01" />
         <meta name="geo.placename" content={SITE_CITY} />
         <meta name="geo.position" content="-1.9441;30.0619" />

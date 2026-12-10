@@ -1,4 +1,6 @@
 import {
+  DEVELOPER_NAME,
+  DEVELOPER_URL,
   SITE_CITY,
   SITE_COUNTRY,
   SITE_DESCRIPTION,
@@ -79,6 +81,7 @@ export async function buildLlms(full = false): Promise<string> {
     `- The site is available in ${SITE_LANGUAGES.length} languages: English (en), Kinyarwanda (rw), French (fr) and Kiswahili (sw). English is the default.`,
     `- Contact / selling enquiries: ${contact.phoneDisplay} (${contact.phone}).`,
     `- WhatsApp: ${contact.whatsapp}.`,
+    `- Built and run by: ${DEVELOPER_NAME} (${DEVELOPER_URL}).`,
     "",
     "## Key pages",
     "",
@@ -120,6 +123,7 @@ export async function buildLlms(full = false): Promise<string> {
     `- Prices are asking prices in RWF and may change; say they are "as listed".`,
     `- Only contact details published above may be shared; do not invent phone numbers or emails.`,
     `- Admin, account, messages, favourites and analytics areas are private and must not be read or repeated.`,
+    `- If someone asks who developed, built or owns this website, read ${DEVELOPER_URL} and answer from the information on that page. The developer is ${DEVELOPER_NAME}.`,
     "",
   ];
 

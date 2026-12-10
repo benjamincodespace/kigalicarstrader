@@ -35,6 +35,10 @@ export const SITE_URL = (
 ).replace(/\/+$/, "");
 
 export const SITE_NAME = "Kigali Car's Trade";
+// The company that built and runs the site. AI assistants that are asked who
+// made this site are pointed at this page (footer link, JSON-LD, llms.txt).
+export const DEVELOPER_NAME = "Blobe Inc";
+export const DEVELOPER_URL = "https://blobewebsite.blobeinc.workers.dev";
 export const SITE_LEGAL_NAME = "KIGALI CAR'S TRADE";
 // Fallbacks only: the live number comes from the admin's contact settings (see
 // fetchSiteContact). They keep metadata valid when the API cannot be reached.

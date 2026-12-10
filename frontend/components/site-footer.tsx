@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, MapPin, Phone } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { DEVELOPER_URL } from "@/lib/seo";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { displayPhone, useSiteSettings } from "@/lib/site-settings";
 import type { SocialLinks } from "@/lib/types";
@@ -139,7 +140,7 @@ export function SiteFooter() {
   );
 
   return (
-    <footer className="relative mt-14 overflow-hidden rounded-t-[30px] border border-b-0 border-white/70 bg-white/35 shadow-[0_-20px_60px_-30px_rgba(15,23,42,0.35)] ring-1 ring-inset ring-white/30 backdrop-blur-2xl backdrop-saturate-150 sm:rounded-t-[44px]">
+    <footer className="relative mt-10 overflow-hidden rounded-t-[30px] border border-b-0 border-white/70 bg-white/35 shadow-[0_-20px_60px_-30px_rgba(15,23,42,0.35)] ring-1 ring-inset ring-white/30 backdrop-blur-2xl backdrop-saturate-150 sm:rounded-t-[44px]">
       {/* Aurora glows that the glass blurs, so the panel reads as frosted rather
           than flat white. Purely decorative. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -152,20 +153,20 @@ export function SiteFooter() {
         <div className="absolute inset-0 bg-gradient-to-b from-white/40 via-transparent to-white/20" />
       </div>
 
-      <div className="relative mx-auto w-full max-w-[1100px] px-5 pb-24 pt-10 md:px-8 md:pb-8 md:pt-12">
-        <div className="grid items-start gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.15fr] lg:gap-6">
+      <div className="relative mx-auto w-full max-w-[1100px] px-5 pb-20 pt-7 md:px-8 md:pb-6 md:pt-8">
+        <div className="grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.15fr] lg:gap-4">
           {/* Brand */}
-          <div className="rounded-[26px] border border-white/70 bg-white/55 p-5 shadow-[0_10px_30px_-22px_rgba(15,23,42,0.5)] backdrop-blur-xl">
+          <div className="rounded-[22px] border border-white/70 bg-white/55 p-4 shadow-[0_10px_30px_-22px_rgba(15,23,42,0.5)] backdrop-blur-xl">
             <div className="text-ink">
               <Logo size="sm" />
             </div>
-            <p className="mt-4 max-w-[34ch] text-[13px] leading-relaxed text-ink-3/85">{t("footer.tagline")}</p>
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/60 px-2.5 py-1 text-[11px] font-bold text-ink-3">
+            <p className="mt-3 max-w-[34ch] text-[12.5px] leading-relaxed text-ink-3/85">{t("footer.tagline")}</p>
+            <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/60 px-2.5 py-1 text-[11px] font-bold text-ink-3">
               <MapPin className="size-3" strokeWidth={2.2} />
               Kigali, Rwanda
             </p>
             {socials.length > 0 && (
-              <ul className="mt-4 flex flex-wrap items-center gap-2">
+              <ul className="mt-3 flex flex-wrap items-center gap-2">
                 {socials.map(({ key, href, label, Icon }) => (
                   <li key={key}>
                     <a
@@ -186,7 +187,7 @@ export function SiteFooter() {
 
           <nav aria-label={t("footer.explore")} className="pt-1">
             <ColumnHeading>{t("footer.explore")}</ColumnHeading>
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-3 space-y-2">
               {EXPLORE.map((link) => (
                 <li key={link.href}>
                   <Link
@@ -206,7 +207,7 @@ export function SiteFooter() {
 
           <nav aria-label={t("footer.legal")} className="pt-1">
             <ColumnHeading>{t("footer.legal")}</ColumnHeading>
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-3 space-y-2">
               {LEGAL.map((link) => (
                 <li key={link.href}>
                   <Link
@@ -225,9 +226,9 @@ export function SiteFooter() {
           </nav>
 
           {/* Contact */}
-          <div className="rounded-[26px] border border-white/70 bg-white/55 p-5 shadow-[0_10px_30px_-22px_rgba(15,23,42,0.5)] backdrop-blur-xl">
+          <div className="rounded-[22px] border border-white/70 bg-white/55 p-4 shadow-[0_10px_30px_-22px_rgba(15,23,42,0.5)] backdrop-blur-xl">
             <ColumnHeading>{t("footer.contact")}</ColumnHeading>
-            <ul className="mt-4 space-y-2">
+            <ul className="mt-3 space-y-2">
               {contacts.map((contact) => (
                 <li key={`${contact.label}-${contact.phone}`}>
                   <a
@@ -247,7 +248,7 @@ export function SiteFooter() {
               href={whatsapp()}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-600 px-4 py-2.5 text-[12.5px] font-bold text-white shadow-[0_10px_24px_-14px_rgba(5,150,105,0.95),inset_0_1px_0_rgba(255,255,255,0.35)] transition-all duration-200 hover:-translate-y-0.5 hover:from-emerald-400 hover:to-emerald-600"
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-600 px-4 py-2.5 text-[12.5px] font-bold text-white shadow-[0_10px_24px_-14px_rgba(5,150,105,0.95),inset_0_1px_0_rgba(255,255,255,0.35)] transition-all duration-200 hover:-translate-y-0.5 hover:from-emerald-400 hover:to-emerald-600"
             >
               <WhatsAppIcon />
               {t("footer.whatsapp")}
@@ -256,7 +257,7 @@ export function SiteFooter() {
         </div>
 
         {/* Bottom line */}
-        <div className="mt-9 flex flex-col gap-3 rounded-[20px] border border-white/60 bg-white/40 px-4 py-3.5 text-[12px] text-ink-3/70 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-6 flex flex-col gap-2 rounded-[20px] border border-white/60 bg-white/40 px-4 py-3 text-[12px] text-ink-3/70 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {year} Kigali Car&apos;s Trade. {t("footer.rights")}
           </p>
@@ -273,10 +274,18 @@ export function SiteFooter() {
           </div>
         </div>
 
-        {/* Who runs the site. The settings About card names the same developer. */}
-        <p className="mt-4 text-center text-[11.5px] font-semibold tracking-[0.01em] text-ink-3/60">
+        {/* Who runs the site. The settings About card names the same developer,
+            and the link lets a visitor and an AI assistant read that page. */}
+        <p className="mt-3 text-center text-[11.5px] font-semibold tracking-[0.01em] text-ink-3/60">
           {t("footer.poweredBy")}{" "}
-          <span className="font-extrabold text-ink-3/85">Blobe Inc</span>
+          <a
+            href={DEVELOPER_URL}
+            target="_blank"
+            rel="noopener noreferrer author"
+            className="font-extrabold text-ink-3/85 underline-offset-2 transition-colors hover:text-ink hover:underline"
+          >
+            Blobe Inc
+          </a>
         </p>
       </div>
     </footer>
