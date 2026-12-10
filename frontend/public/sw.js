@@ -3,7 +3,15 @@
 // not this one, so an installed copy never runs a mix of two versions. Bump it
 // in every release too: an unchanged sw.js never updates, and then the "New
 // version ready" bar cannot appear.
-const CACHE = "kct-pwa-v7";
+const CACHE = "kct-pwa-v8";
+// Public reads that may be shown from storage: the car list and the small
+// pieces every page needs. Prices are still checked against the network first;
+// the stored copy is only used when the API is asleep or slow.
+const PUBLIC_API = ["/api/v1/vehicles", "/api/v1/site/settings", "/api/v1/announcements", "/api/v1/videos"];
+// How long a public read may wait for the API before the stored copy is shown.
+const API_WAIT_MS = 3500;
+// Photos are large; only keep the ones that do not eat a phone's storage.
+const MEDIA_MAX_BYTES = 2_000_000;
 const OFFLINE_URL = "/offline";
 const PRECACHE = [
   "/",
@@ -158,6 +166,60 @@ async function networkFirstData(request, url) {
   }
 }
 
+/** A public read: the network first, but never for long. */
+function isPublicApi(url) {
+  return PUBLIC_API.some((path) => url.pathname === path || url.pathname.startsWith(path + "/"));
+}
+
+async function networkFirstApi(request) {
+  const cache = await caches.open(CACHE);
+  // Exact match: page 2 must never answer with the cars stored for page 1.
+  const cached = await cache.match(request);
+  const network = fetch(request)
+    .then(async (response) => {
+      if (response.ok) await store(cache, request, response);
+      return response;
+    })
+    .catch(() => null);
+
+  if (!cached) {
+    const fresh = await network;
+    if (fresh) return fresh;
+    return new Response(JSON.stringify({ success: false, error: { code: "offline", message: "No connection" } }), {
+      status: 503,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  // The fresh copy keeps downloading in the background and is stored for the
+  // next visit, even when the stored copy is the one shown now.
+  const fresh = await Promise.race([
+    network,
+    new Promise((resolve) => setTimeout(() => resolve(null), API_WAIT_MS)),
+  ]);
+  return fresh || cached;
+}
+
+/** A listing photo: the stored copy answers at once, the network refreshes it. */
+async function cacheFirstMedia(request) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  if (cached) {
+    fetch(request)
+      .then((response) => store(cache, request, response))
+      .catch(() => undefined);
+    return cached;
+  }
+  try {
+    const response = await fetch(request);
+    const size = Number(response.headers.get("content-length") || 0);
+    if (response.ok && size <= MEDIA_MAX_BYTES) await store(cache, request, response);
+    return response;
+  } catch {
+    return new Response("", { status: 504 });
+  }
+}
+
 // Chunks, icons and photos: the cached copy answers at once and is refreshed in
 // the background. Hashed build chunks never change, so a stale copy is never
 // possible for them.
@@ -185,8 +247,19 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // Never cache API traffic: prices and availability must stay live.
-  if (url.pathname.startsWith("/api/")) return;
+  // Other API traffic is never stored: a session, a price or a count must stay
+  // live. Only the public reads below and listing photos use the cache.
+  if (url.pathname.startsWith("/api/")) {
+    if (url.pathname.startsWith("/api/v1/media/")) {
+      event.respondWith(cacheFirstMedia(request));
+      return;
+    }
+    if (isPublicApi(url)) {
+      event.respondWith(networkFirstApi(request));
+      return;
+    }
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith(networkFirstPage(request));

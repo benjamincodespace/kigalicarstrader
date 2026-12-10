@@ -26,6 +26,7 @@ import type {
 } from "./types";
 
 const BASE = "/api/v1";
+const REQUEST_TIMEOUT_MS = 25_000;
 
 export class ApiError extends Error {
   status: number;
@@ -135,16 +136,32 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<{ data:
   // (embedded previews, strict privacy modes, a proxy that strips Set-Cookie),
   // so the token from the login response rides along as a fallback.
   const token = getSessionToken();
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    credentials: "include",
-    headers: {
-      ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init.headers ?? {}),
-    },
-    cache: "no-store",
-  });
+  // The API sleeps when it is idle, and its first request can then take several
+  // seconds. Past this limit the visitor gets a message they can act on instead
+  // of a page that waits with no end.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      ...init,
+      credentials: "include",
+      headers: {
+        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init.headers ?? {}),
+      },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (controller.signal.aborted) {
+      throw new ApiError(504, "timeout", "The server is slow. Wait a moment and try again.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (res.status === 204) return { data: undefined as T };
 
