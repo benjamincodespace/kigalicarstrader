@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, MapPin, Phone } from "lucide-react";
+import { ArrowUp, ArrowUpRight, MapPin, Phone } from "lucide-react";
+import pkg from "../package.json";
 import { Logo } from "@/components/logo";
 import { DEVELOPER_URL } from "@/lib/seo";
 import { useI18n, type MessageKey } from "@/lib/i18n";
@@ -271,6 +272,16 @@ export function SiteFooter() {
             <a href="/llms.txt" className="font-semibold transition-colors hover:text-ink">
               llms.txt
             </a>
+            <span className="font-semibold text-ink-3/50">{t("footer.version", { version: pkg.version })}</span>
+            {/* Phones only: the page can be long, and the nav bar is at the bottom. */}
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="inline-flex items-center gap-1 font-semibold transition-colors hover:text-ink sm:hidden"
+            >
+              <ArrowUp className="size-3.5" strokeWidth={2.6} />
+              {t("footer.backToTop")}
+            </button>
           </div>
         </div>
 
