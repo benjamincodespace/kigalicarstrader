@@ -252,6 +252,12 @@ export default function SettingsPage() {
               </dd>
             </div>
           </dl>
+
+          {/* The same answer the website gives an AI assistant (see llms.txt
+              and the home page FAQ). */}
+          <p className="mt-2 border-t border-ink/5 pt-2 text-[9.5px] leading-snug text-ink/50">
+            {t("settings.aboutDeveloperText")}
+          </p>
         </section>
 
         <section className="mt-3 flex flex-col rounded-2xl bg-white p-4 lg:col-start-1 lg:row-start-4 lg:mt-0 lg:min-h-[300px]">

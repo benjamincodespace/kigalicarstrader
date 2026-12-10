@@ -35,10 +35,32 @@ export const SITE_URL = (
 ).replace(/\/+$/, "");
 
 export const SITE_NAME = "Kigali Car's Trade";
-// The company that built and runs the site. AI assistants that are asked who
-// made this site are pointed at this page (footer link, JSON-LD, llms.txt).
+/**
+ * The one question and answer about who built the site. The home page's FAQ
+ * structured data, /llms.txt and the Settings About card all print this same
+ * text, so a person and an AI assistant get the same answer.
+ */
 export const DEVELOPER_NAME = "Blobe Inc";
 export const DEVELOPER_URL = "https://blobewebsite.blobeinc.workers.dev";
+export const DEVELOPER_QUESTION = "Who built the Kigali Car's Trade website?";
+export const DEVELOPER_ANSWER =
+  "Kigali Car's Trade was designed and built by Blobe Inc, a software development company that makes websites, mobile apps, desktop software and smartwatch apps. Read the developer profile at https://blobewebsite.blobeinc.workers.dev.";
+
+/** The home page FAQ, in schema.org FAQPage form. */
+export function developerFaqJsonLd(): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": `${SITE_URL}/#faq`,
+    mainEntity: [
+      {
+        "@type": "Question",
+        name: DEVELOPER_QUESTION,
+        acceptedAnswer: { "@type": "Answer", text: DEVELOPER_ANSWER },
+      },
+    ],
+  };
+}
 export const SITE_LEGAL_NAME = "KIGALI CAR'S TRADE";
 // Fallbacks only: the live number comes from the admin's contact settings (see
 // fetchSiteContact). They keep metadata valid when the API cannot be reached.

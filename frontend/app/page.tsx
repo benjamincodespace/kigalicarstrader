@@ -24,6 +24,7 @@ import { MoreFiltersPanel } from "@/components/more-filters";
 import { SearchOverlay } from "@/components/search-overlay";
 import { SellContactSheet } from "@/components/sell-contact-sheet";
 import { CarCardSkeleton, FeaturedSkeleton } from "@/components/car-skeleton";
+import { HomeFaqJsonLd } from "@/components/home-faq-jsonld";
 import { TasteExtras } from "@/components/taste-extras";
 import { cachedFeed, feedKey, prefetchSoon, prefetchVehicle, put } from "@/lib/prefetch";
 import { Logo } from "@/components/logo";
@@ -305,6 +306,7 @@ export default function HomePage() {
 
   return (
     <main className="app-column-dark relative text-white">
+      <HomeFaqJsonLd />
       <section className="relative overflow-hidden md:min-h-[560px] md:flex md:items-center">
         <AnimatePresence initial={false}>
           <motion.img
