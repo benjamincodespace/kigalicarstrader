@@ -16,6 +16,7 @@ import {
   Sparkles,
   Wallet,
 } from "lucide-react";
+import { InstallAppSettings } from "@/components/install-app-settings";
 import { LANGUAGES, useI18n } from "@/lib/i18n";
 import { CURRENCIES, useCurrency, type CurrencyCode } from "@/lib/currency";
 import { api } from "@/lib/api";
@@ -285,6 +286,8 @@ export default function SettingsPage() {
           </p>
           {note && <p className="mt-2 text-[9.5px] font-medium text-ink/60">{note}</p>}
         </section>
+
+        <InstallAppSettings />
 
         {user && (
           <Link

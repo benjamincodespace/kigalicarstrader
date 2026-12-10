@@ -295,7 +295,7 @@ export interface SocialLinks {
 
 export interface ContactEvent {
   id: string;
-  channel: "call" | "whatsapp";
+  channel: "call" | "whatsapp" | "install";
   vehicleId?: string;
   path?: string;
   createdAt: string;
@@ -307,6 +307,9 @@ export interface ContactStats {
   whatsapp: number;
   callsToday: number;
   whatsappToday: number;
+  /** Taps on an "Install app" button, site wide. */
+  installs: number;
+  installsToday: number;
 }
 
 export interface ListingDraft {

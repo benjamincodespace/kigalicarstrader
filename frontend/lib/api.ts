@@ -250,6 +250,13 @@ export const api = {
   contactEvents: (limit = 100) =>
     request<{ items: ContactEvent[]; stats: ContactStats }>(`/admin/contact-events?limit=${limit}`),
 
+  // One "Install app" tap, counted for the admin's analytics page.
+  trackInstall: (path: string) =>
+    request<{ recorded: boolean }>("/contact-events", {
+      method: "POST",
+      body: JSON.stringify({ channel: "install", path }),
+    }),
+
   // Admin storage diagnosis: which B2 variables are set, whether the signed
   // host resolves, how photos are served, and what one test write to the bucket
   // returns.

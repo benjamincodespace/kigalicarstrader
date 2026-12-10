@@ -10,13 +10,16 @@ import (
 	"github.com/kigalicarstrader/backend/internal/models"
 )
 
-// ContactStats counts every call and WhatsApp tap recorded on the site.
+// ContactStats counts every call, WhatsApp tap and app-install tap recorded on
+// the site.
 type ContactStats struct {
 	Total         int64 `json:"total"`
 	Calls         int64 `json:"calls"`
 	Whatsapp      int64 `json:"whatsapp"`
 	CallsToday    int64 `json:"callsToday"`
 	WhatsappToday int64 `json:"whatsappToday"`
+	Installs      int64 `json:"installs"`
+	InstallsToday int64 `json:"installsToday"`
 }
 
 // SiteContactEvents returns the newest taps, newest first.
@@ -71,6 +74,9 @@ func (s *Store) ContactStats(ctx context.Context) (ContactStats, error) {
 		case "whatsapp":
 			stats.Whatsapp += row.Total
 			stats.WhatsappToday += row.Today
+		case "install":
+			stats.Installs += row.Total
+			stats.InstallsToday += row.Today
 		}
 	}
 	return stats, nil

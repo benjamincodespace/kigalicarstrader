@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Car, Eye, Heart, MessageCircle, Phone, Share2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Car, Download, Eye, Heart, MessageCircle, Phone, Share2 } from "lucide-react";
 import { GlassSelect } from "@/components/glass-select";
 import { api, isOffline } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -66,6 +66,16 @@ export default function AnalyticsPage() {
   const [data, setData] = useState<AnalyticsOverview | null>(null);
   const [offline, setOffline] = useState(false);
   const [shareNote, setShareNote] = useState("");
+  // Install taps are site wide, so only the administrator sees them.
+  const [installs, setInstalls] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (user?.role !== "admin") return;
+    api
+      .contactEvents(1)
+      .then(({ data }) => setInstalls(data.stats?.installs ?? 0))
+      .catch(() => setInstalls(null));
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
@@ -187,6 +197,19 @@ export default function AnalyticsPage() {
             );
           })}
         </div>
+
+        {installs !== null && (
+          <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-4">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#F5F5F6]">
+              <Download className="size-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11.5px] font-extrabold">App install taps</p>
+              <p className="text-[9.5px] text-ink/50">Taps on an Install app button, all pages</p>
+            </div>
+            <p className="text-[16px] font-extrabold leading-none">{formatCompact(installs)}</p>
+          </div>
+        )}
 
         <div className="mt-3 rounded-2xl bg-white p-4">
           <div className="flex items-center justify-between">

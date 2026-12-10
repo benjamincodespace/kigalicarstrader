@@ -13,7 +13,8 @@ import (
 // RecordSiteContact logs a call or WhatsApp tap from any page, so the admin can
 // see how visitors reach for the phone. The path is kept trimmed to a site path.
 func (s *Service) RecordSiteContact(ctx context.Context, channel, path, vehicleID string, userID primitive.ObjectID) error {
-	if channel != "call" && channel != "whatsapp" {
+	// "install" counts a tap on an "Install app" button.
+	if channel != "call" && channel != "whatsapp" && channel != "install" {
 		return ErrInvalid
 	}
 	path = strings.TrimSpace(path)

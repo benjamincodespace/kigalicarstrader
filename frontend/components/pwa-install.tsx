@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Download, Plus, Share, Smartphone, X } from "lucide-react";
+import { api } from "@/lib/api";
 import { hasAnsweredTaste, isTasteSheetOpen, TASTE_EVENT } from "@/lib/taste";
 import {
   getInstallPrompt,
@@ -111,6 +112,8 @@ export function PwaInstall() {
 
   async function install() {
     if (!promptEvent) return;
+    // Counted with the footer card's taps, for the admin's analytics page.
+    void api.trackInstall(window.location.pathname).catch(() => undefined);
     setBusy(true);
     try {
       await promptEvent.prompt();
