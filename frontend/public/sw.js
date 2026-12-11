@@ -3,7 +3,7 @@
 // not this one, so an installed copy never runs a mix of two versions. Bump it
 // in every release too: an unchanged sw.js never updates, and then the "New
 // version ready" bar cannot appear.
-const CACHE = "kct-pwa-v8";
+const CACHE = "kct-pwa-v9";
 // Public reads that may be shown from storage: the car list and the small
 // pieces every page needs. Prices are still checked against the network first;
 // the stored copy is only used when the API is asleep or slow.

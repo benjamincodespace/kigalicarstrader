@@ -5,6 +5,7 @@ import { CurrencyProvider } from "@/lib/currency";
 import { LanguageProvider } from "@/lib/i18n";
 import { SiteSettingsProvider } from "@/lib/site-settings";
 import { BottomNav } from "@/components/bottom-nav";
+import { ChunkRecovery } from "@/components/chunk-recovery";
 import { ContactTracker } from "@/components/contact-tracker";
 import { InstallAppCard } from "@/components/install-app-card";
 import { PwaInstall } from "@/components/pwa-install";
@@ -280,6 +281,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <UpdatePrompt />
               <TasteOnboarding />
               <GlassDialogHost />
+              {/* Reloads once when the page asks for a build file the last
+                  deploy removed, so a visitor never keeps the error page. */}
+              <ChunkRecovery />
               {/* Server-rendered text links: crawlers (and AI readers that do
                   not run JavaScript) get a complete map of the public site. */}
               <nav aria-label="Site map" className="sr-only">
